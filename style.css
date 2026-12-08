@@ -18,7 +18,9 @@
     box-sizing: border-box;
     margin: 0.6em 0;
     padding: 0.6em 0.9em;
-    font-size: 0.93em;
+    /* Every size inside an object is relative to its root, so one multiplier here resizes the whole thing.
+       --eyemessage-scale is written by index.js from the setting; the chat's own text is left alone. */
+    font-size: calc(0.93em * var(--eyemessage-scale, 1));
     line-height: 1.4;
     overflow-wrap: anywhere;
 }
@@ -146,7 +148,7 @@
     max-width: 30em;
     padding: 0.6em 0.8em;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 0.88em;
+    font-size: calc(0.88em * var(--eyemessage-scale, 1));
     line-height: 1.45;
     color: #efeff1;
     background: #18181b;
@@ -186,7 +188,7 @@
     padding: 0 0 1em;
     overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 1em;
+    font-size: calc(1em * var(--eyemessage-scale, 1));
     line-height: 1.55;
     color: var(--element-ink);
     background: var(--element-layer);
@@ -291,7 +293,7 @@
     max-width: 34em;
     padding: 1.1em 1.4em;
     font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
-    font-size: 1em;
+    font-size: calc(1em * var(--eyemessage-scale, 1));
     line-height: 1.55;
     color: #2b2118;
     background: #f3ead8;
@@ -349,9 +351,9 @@
     padding: 0 0 0.8em;
     overflow: hidden;
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.86em;
+    font-size: calc(0.86em * var(--eyemessage-scale, 1));
     color: var(--SmartThemeBodyColor);
-    background: var(--element-layer);
+    background: var(--element-ground, var(--element-layer));
     border: 1px solid var(--element-line);
     border-radius: 6px;
 }
@@ -557,7 +559,7 @@
 /* ---- Built-in classes: class="banner pulse" on a screen or any tag in it, drawn as eye-x-name. Each takes the
    tag's colour (--element-tint), else the accent. A theme sets the screen's own background; brackets draw on ::before
    and scanlines on ::after, so they stack with a theme and with a style's own background. ---- */
-:is(.custom-eye-screen, .custom-eye-screen *):is(.custom-eye-x-banner, .custom-eye-x-glow, .custom-eye-x-brackets, .custom-eye-x-scanlines, .custom-eye-x-ticks) {
+:is(.custom-eye-screen, .custom-eye-screen *):is(.custom-eye-x-banner, .custom-eye-x-glow, .custom-eye-x-brackets, .custom-eye-x-scanlines, .custom-eye-x-ticks, .custom-eye-x-runes) {
     --element-x: var(--element-tint, var(--element-accent));
 }
 .custom-eye-screen .custom-eye-x-banner {
@@ -611,68 +613,115 @@
     background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--element-x) 8%, transparent) 0 1px, transparent 1px 4px);
 }
 
+/* class="runes": carving under the words. It is drawn on the body rather than on the screen, because a theme
+   has already taken the screen's ::before and ::after. Elder Futhark is in most system fonts, so no web font
+   is loaded for it; where it is missing the band simply does not show. A style carves its own with
+   --element-runes, which is any CSS string: --element-runes:"ᚱᛁᛒᚠ". */
+.custom-eye-x-runes :is(.custom-eye-sw, .custom-eye-body) { position: relative; }
+.custom-eye-x-runes :is(.custom-eye-sw, .custom-eye-body)::before {
+    content: var(--element-runes, "ᛇᚿᛅᛧᛟᛛᚰᛎᛔᛠᛣᛑᛏᚡᛛᛈᛇᛅᚹᛍᚩᚫᛂᚯᛜᚧᛧᛖᛝᛎᚷᛈᚡᛜᛪᛋᛢᛄᚭᚧᚮᛒᚵᛦᚬᛖᛧᛆᛨᚨᛟᚶᛝᚻᛁᚻᛕᛌᛓᚻᛨᚩᚯᚯᚴᛢᛐᚽᛈᛇᛃᚪᛞᛎᚬᚹᛔᛂᚿᛓᚩᚯᛅᚸᚴᛉᛃᛍᚨᛘᛥᛢᛩᛕᛤᚼ");
+    position: absolute;
+    inset: -0.6em -0.3em;
+    overflow: hidden;
+    pointer-events: none;
+    font-size: 1.2em;
+    line-height: 1.45;
+    letter-spacing: 0.3em;
+    word-break: break-all;
+    color: var(--element-x);
+    opacity: 0.14;
+}
+
 /* ---- Themes: class="hud" and the like on a screen. A style or color on the screen still comes after. Rules for
-   the parts inside use :where, so a built-in class on a part wins over its theme. ---- */
+   the parts inside use :where, so a built-in class on a part wins over its theme.
+   Every theme is mixed from two colours of its own: --element-shell, the colour it is built from, and
+   --element-base, the ground it sits on. A screen's `color` and `bg` replace them (render.js sets
+   --element-paint and --element-ground from those), so class="terminal" color="crimson" is a crimson
+   terminal rather than a green one with crimson bars. A theme whose accent stands against its shell, as the
+   console's orange does against its blue, gives a colour it is handed to both. ---- */
 .custom-eye-screen.custom-eye-x-hud {
-    --element-accent: #00e5ff;
+    --element-mix: 88%;
+    --element-shell: var(--element-paint, #00e5ff);
+    --element-base: var(--element-ground, #020a0e);
+    --element-accent: var(--element-shell);
     --element-x: var(--element-accent);
-    --element-ticks: #7fe8ff77;
-    --element-glow: drop-shadow(0 0 4px #00e5ffaa);
-    color: #aef7ff;
-    background: radial-gradient(ellipse at 50% 0, #0d3440, #020a0e 75%);
-    border: 1px solid #00e5ff99;
+    --element-ticks: color-mix(in srgb, var(--element-shell) 47%, transparent);
+    --element-glow: drop-shadow(0 0 4px color-mix(in srgb, var(--element-shell) 67%, transparent));
+    --element-edge: color-mix(in srgb, var(--element-shell) 40%, transparent);
+    color: color-mix(in srgb, var(--element-shell) 20%, #fff);
+    background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--element-shell) 20%, var(--element-base)), var(--element-base) 75%);
+    border: 1px solid color-mix(in srgb, var(--element-shell) 60%, transparent);
     border-radius: 0;
     clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
-    box-shadow: inset 0 0 30px #00e5ff30;
-    text-shadow: 0 0 6px #00e5ffaa;
+    box-shadow: inset 0 0 30px color-mix(in srgb, var(--element-shell) 19%, transparent);
+    text-shadow: 0 0 6px color-mix(in srgb, var(--element-shell) 67%, transparent);
     text-transform: uppercase;
     letter-spacing: 0.08em;
 }
-.custom-eye-x-hud > .custom-eye-title { font-weight: 700; letter-spacing: 0.3em; background: linear-gradient(90deg, #00e5ff40, #00e5ff00 70%); border-bottom-color: #00e5ff88; }
+.custom-eye-x-hud > .custom-eye-title {
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--element-shell) 25%, transparent), transparent 70%);
+    border-bottom-color: color-mix(in srgb, var(--element-shell) 53%, transparent);
+}
 .custom-eye-x-hud :where(.custom-eye-sw-group) {
     background:
-        linear-gradient(135deg, transparent 46%, #00e5ff66 46% 54%, transparent 54%) 0 0 / 0.7em 0.7em no-repeat border-box,
-        linear-gradient(-45deg, transparent 46%, #00e5ff66 46% 54%, transparent 54%) 100% 100% / 0.7em 0.7em no-repeat border-box,
-        #00e5ff0d;
-    border-color: #00e5ff66;
-    box-shadow: inset 0 0 12px #00e5ff22;
+        linear-gradient(135deg, transparent 46%, var(--element-edge) 46% 54%, transparent 54%) 0 0 / 0.7em 0.7em no-repeat border-box,
+        linear-gradient(-45deg, transparent 46%, var(--element-edge) 46% 54%, transparent 54%) 100% 100% / 0.7em 0.7em no-repeat border-box,
+        color-mix(in srgb, var(--element-shell) 5%, transparent);
+    border-color: var(--element-edge);
+    box-shadow: inset 0 0 12px color-mix(in srgb, var(--element-shell) 13%, transparent);
 }
 
+/* The console's accent stands against its shell, so its own two differ; a given colour takes both. */
 .custom-eye-screen.custom-eye-x-console {
-    --element-accent: #f29b4b;
-    color: #dceaf5;
-    background: linear-gradient(#ffffff1c, #ffffff00 7em), linear-gradient(160deg, #1a4566, #07111c 65%);
-    border-color: #3a6c8f;
+    --element-mix: 88%;
+    --element-shell: var(--element-paint, #4f93c8);
+    --element-base: var(--element-ground, #07111c);
+    --element-accent: var(--element-paint, #f29b4b);
+    color: color-mix(in srgb, var(--element-shell) 12%, #fff);
+    background: linear-gradient(#ffffff1c, #ffffff00 7em), linear-gradient(160deg, color-mix(in srgb, var(--element-shell) 38%, var(--element-base)), var(--element-base) 65%);
+    border-color: color-mix(in srgb, var(--element-shell) 68%, var(--element-base));
     border-radius: 14px;
     box-shadow: 0 14px 36px #000a, inset 0 1px #ffffff55;
 }
 
 .custom-eye-screen.custom-eye-x-terminal {
-    --element-accent: #39ff7a;
+    --element-mix: 88%;
+    --element-shell: var(--element-paint, #39ff7a);
+    --element-base: var(--element-ground, #010802);
+    --element-accent: var(--element-shell);
     --element-x: var(--element-accent);
-    color: #7dffa6;
-    background: radial-gradient(ellipse at 50% 40%, #06240f, #010802 85%);
-    border-color: #1f7a3c;
+    color: color-mix(in srgb, var(--element-shell) 72%, #fff);
+    background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--element-shell) 14%, var(--element-base)), var(--element-base) 85%);
+    border-color: color-mix(in srgb, var(--element-shell) 48%, var(--element-base));
     border-radius: 4px;
     box-shadow: inset 0 0 40px #000c;
-    text-shadow: 0 0 5px #39ff7a88;
+    text-shadow: 0 0 5px color-mix(in srgb, var(--element-shell) 53%, transparent);
 }
-.custom-eye-x-terminal .custom-eye-sw { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 1em; }
-.custom-eye-x-terminal > .custom-eye-title { background: #39ff7a1f; box-shadow: none; }
+.custom-eye-x-terminal .custom-eye-sw { font-family: var(--element-font, ui-monospace, "SF Mono", Menlo, Consolas, monospace); font-size: 1em; }
+.custom-eye-x-terminal > .custom-eye-title { background: color-mix(in srgb, var(--element-shell) 12%, transparent); box-shadow: none; }
 .custom-eye-x-terminal :where(.custom-eye-sw-group, .custom-eye-sw-cell) { background: none; border-style: dashed; border-radius: 0; box-shadow: none; }
 
+/* The one theme on light ground: its text is mixed towards ink rather than towards white.
+   ponytail: a theme's text follows its own register, not the ground it is handed, so a dark `bg` here
+   leaves dark ink on dark paper. CSS cannot yet pick a readable ink from a colour; the model is told
+   instead which themes are light and which dark. A contrast step would go here if that proves too thin. */
 .custom-eye-screen.custom-eye-x-parchment {
-    --element-accent: #8b2e16;
-    color: #3b2a17;
-    background: radial-gradient(ellipse at 50% 30%, #f7ecd2, #e2cd9c 90%);
-    border: 1px solid #8b6b3d;
+    --element-mix: 88%;
+    --element-shell: var(--element-paint, #8b6b3d);
+    --element-base: var(--element-ground, #fdf3dd);
+    --element-accent: var(--element-paint, #8b2e16);
+    color: color-mix(in srgb, var(--element-shell) 30%, #1d1308);
+    background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--element-shell) 6%, var(--element-base)), color-mix(in srgb, var(--element-shell) 30%, var(--element-base)) 90%);
+    border: 1px solid var(--element-shell);
     border-radius: 3px;
-    box-shadow: inset 0 0 28px #8b6b3d66, 0 6px 18px #0006;
+    box-shadow: inset 0 0 28px color-mix(in srgb, var(--element-shell) 40%, transparent), 0 6px 18px #0006;
     font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
 }
-.custom-eye-x-parchment .custom-eye-sw { font-family: inherit; }
-.custom-eye-x-parchment > .custom-eye-title { font-size: 1.15em; font-variant: small-caps; letter-spacing: 0.06em; text-align: center; background: none; border-bottom-color: #8b6b3d; box-shadow: none; }
-.custom-eye-x-parchment :where(.custom-eye-sw-group, .custom-eye-sw-cell) { background: #fffaf0; background: color-mix(in srgb, #fffaf0 45%, transparent); border-color: #8b6b3d66; box-shadow: none; }
+.custom-eye-x-parchment .custom-eye-sw { font-family: var(--element-font, inherit); }
+.custom-eye-x-parchment > .custom-eye-title { font-size: 1.15em; font-variant: small-caps; letter-spacing: 0.06em; text-align: center; background: none; border-bottom-color: color-mix(in srgb, var(--element-shell) 60%, transparent); box-shadow: none; }
+.custom-eye-x-parchment :where(.custom-eye-sw-group, .custom-eye-sw-cell) { background: color-mix(in srgb, var(--element-base) 60%, #fff); border-color: color-mix(in srgb, var(--element-shell) 40%, transparent); box-shadow: none; }
 .custom-eye-x-parchment .custom-eye-sw-heading { font-variant: small-caps; letter-spacing: 0.04em; text-transform: none; }
 
 /* ---- Settings panel: contact colours. Inherits the theme's own text and background. ---- */
@@ -694,5 +743,6 @@
 .eyemessage-group { margin-top: 8px; font-size: 0.85em; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; }
 .eyemessage-more > summary { cursor: pointer; font-size: 0.85em; opacity: 0.7; }
 .eyemessage-taught { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 2px 0 8px 22px; }
+.eyemessage-scale { display: block; width: 6em; margin: 2px 0 8px; }
 .eyemessage-styles { display: block; width: 100%; margin: 2px 0 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; resize: vertical; }
 .eyemessage-empty { opacity: 0.7; font-style: italic; margin: 6px 0; }

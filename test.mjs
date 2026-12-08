@@ -442,9 +442,9 @@ assert.ok(structuredBody('<a name="Q3 > Q2"><b2>x</b2></a>').includes('Q3 &gt; Q
 // ---- colour ----
 const valueOf = (tag) => structuredBody(`<x>${tag}</x>`).match(/<span class="eye-sw-value"[^>]*>/)[0];
 assert.equal(valueOf('<hp color=#ffffff>7</hp>'), '<span class="eye-sw-value" style="color:#ffffff">');
-assert.match(valueOf('<hp color="red">7</hp>'), /style="color:color-mix\(in srgb, #[\da-f]{6} 58%, var\(--element-ink\)\)"/, 'a colour name is mixed with the text colour, so it reads on a light or a dark theme');
+assert.match(valueOf('<hp color="red">7</hp>'), /style="color:color-mix\(in srgb, #[\da-f]{6} var\(--element-mix, 58%\), var\(--element-ink\)\)"/, 'a colour name is mixed with the text colour, so it reads on a light or a dark theme');
 assert.equal(valueOf('<hp color="White">7</hp>'), '<span class="eye-sw-value" style="color:var(--element-ink)">', 'white is the text colour');
-assert.ok(renderArtifacts('<screen title="T" color="teal">x</screen>').includes('style="--element-accent:color-mix('), 'a name works as the accent too');
+assert.ok(renderArtifacts('<screen title="T" color="teal">x</screen>').includes('style="--element-accent:#159aa5;--element-paint:#159aa5"'), 'a name on the screen paints it, unmixed');
 assert.ok(!INSTRUCTION.includes('dark background'), 'the model is not told that the background is dark');
 assert.ok(INSTRUCTION.includes('color="red"') && INSTRUCTION.includes('color="#3fc1ff"') && INSTRUCTION.includes('color="#5fe0c0b3"') && INSTRUCTION.includes('color="color-mix('), 'the example shows a colour name, a hex colour, one with alpha, and a mix');
 assert.deepEqual(cellsIn(structuredBody('<s><a1 color="red">1</a1><b1>2</b1></s>')), [2], 'a coloured value is still a cell');
@@ -460,10 +460,21 @@ for (const bad of ['red; background:url(x)', 'rgb(1 2 3);color:red', 'url(x)', '
     assert.equal(safeColour(bad), '', bad);
 assert.ok(structuredBody('<fuel value=6 max=10 chart=column color="color-mix(in srgb, orange 70%, gold)"/>').includes('--element-bar:color-mix(in srgb, orange 70%, gold)'), 'a bar takes a mixed colour');
 assert.ok(structuredBody('<quest color="#00ff00">Find it<reward>1</reward></quest>').includes('<span class="eye-sw-group" style="--element-accent:#00ff00"><span class="eye-sw-heading" style="color:#00ff00">Find it'), 'a section colours its heading');
-assert.ok(renderArtifacts('<screen title="T" color="#c13584">x</screen>').includes('<div class="eye eye-screen eye-in" style="--element-accent:#c13584">'), 'color on the screen is its accent');
+assert.ok(renderArtifacts('<screen title="T" color="#c13584">x</screen>').includes('<div class="eye eye-screen eye-in" style="--element-accent:#c13584;--element-paint:#c13584">'), 'color on the screen is the colour it is painted from');
+assert.ok(renderArtifacts('<screen title="T" class="hud" color="crimson" bg="#140306">x</screen>').includes('--element-accent:#d4203f;--element-paint:#d4203f;--element-ground:#140306'), 'a theme is given both the colour and the ground, as they were written');
+assert.ok(structuredBody('<hp value="4" max="8" color="crimson"/>').includes('--element-bar:color-mix(in srgb, #d4203f var(--element-mix, 58%), var(--element-ink))'), 'but a mark inside one is still mixed, by however much its surroundings ask for');
+assert.equal(safeColour('white', true), '#fff', 'white paints white rather than the text colour');
+assert.ok(renderArtifacts('<screen title="T" background="navy">x</screen>').includes('--element-ground:'), 'bg may be written as background');
+assert.ok(!renderArtifacts('<screen title="T" bg="chestnut">x</screen>').includes('--element-ground'), 'a ground that is not a colour is dropped');
+assert.ok(!renderArtifacts('<letter from="A" bg="navy">x</letter>').includes('--element-ground'), 'only a screen takes a ground');
+for (const word of ['crimson', 'magenta', 'indigo', 'turquoise', 'amber', 'lime'])
+    assert.ok(safeColour(word), `${word} is a colour a model may reach for`);
+assert.equal(safeColour('roan'), '', 'a word that is not a colour is still only a fact');
 assert.ok(!renderArtifacts('<screen title="T" color="x;y"><x><hp color="expression(1)">7</hp></x></screen>').includes('style='), 'a color that is not one is never CSS');
 assert.ok(!renderArtifacts('<sign color="#c13584">x</sign>').includes('style='), 'other objects take no accent');
 for (const word of ['color', 'style', 'align', 'section-style', '<styles>', 'class']) assert.ok(screenGuide.includes(`\`${word}`), word);
+assert.ok(renderArtifacts('<screen title="T" class="runes"><a><v1>1</v1></a></screen>').includes('eye-x-runes'), 'runes is a built-in look');
+assert.ok(screenGuide.includes('`runes`'), 'and it is taught');
 assert.ok(!onlySigns.includes('`color`'), 'taught only where it applies');
 
 // ---- section-style: one style for every section inside ----
@@ -564,7 +575,7 @@ assert.ok(structuredBody(`<x><a1 style="${CSS}">A value too long for any cell</a
 assert.ok(structuredBody(`<x style="${CSS}"><a1>1</a1></x>`).includes(`<span class="eye-sw-group" style="${CSS}">`), 'a section: its card');
 assert.ok(structuredBody(`<hp value="4" max="8" style="${CSS}"/>`).includes(`data-name="hp" style="${CSS}">`), 'a bar');
 assert.ok(renderArtifacts(`<screen title="T" style="${CSS}">x</screen>`).includes(`<div class="eye eye-screen eye-in" style="${CSS}">`), 'the screen itself');
-assert.ok(renderArtifacts(`<screen title="T" color="#c13584" style="${CSS}">x</screen>`).includes(`style="--element-accent:#c13584;${CSS}"`), 'beside a color');
+assert.ok(renderArtifacts(`<screen title="T" color="#c13584" style="${CSS}">x</screen>`).includes(`style="--element-accent:#c13584;--element-paint:#c13584;${CSS}"`), 'beside a color, which its own CSS still comes after');
 assert.ok(structuredBody("<x><a1 style='font-family:\"A B\"'>1</a1></x>").includes('style="font-family:&quot;A B&quot;"'), 'quote marks cannot end the attribute');
 assert.ok(structuredBody("<x><a1 style='a:b\"><img src=x>'>1</a1></x>").includes('style="a:b&quot;&gt;&lt;img src=x&gt;"'), 'nor can a tag be opened from it');
 assert.ok(structuredBody("<x><a1 style=\"content:'$&'\">1</a1></x>").includes("style=\"content:'$&amp;'\""), 'a "$" is only a "$"');

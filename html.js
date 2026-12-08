@@ -17,22 +17,33 @@ export function parseAttrs(text) {
     return attrs;
 }
 
-// The plain colour names. Each is mixed with the object's text colour, so it reads on a light or a dark theme.
+// The plain colour names. A mark on a background the model does not know is mixed with the object's text
+// colour, so it reads on a light or a dark theme; a colour that paints a whole display is taken as given.
+// A theme knows its own ground and turns that mix down with --element-mix.
 const COLOURS = {
-    red: '#f85149', orange: '#d9701f', gold: '#bd8c00', yellow: '#bd8c00', green: '#2ea043', teal: '#159aa5', cyan: '#159aa5',
-    blue: '#2f81f7', purple: '#a371f7', pink: '#e85aad', gray: '#7d8590', grey: '#7d8590',
+    red: '#f85149', crimson: '#d4203f', scarlet: '#ef4026', maroon: '#b4474a', rust: '#b5551d',
+    orange: '#d9701f', amber: '#cf8f00', gold: '#bd8c00', yellow: '#bd8c00', brown: '#a1702f',
+    green: '#2ea043', lime: '#5fbf24', olive: '#8a8f2a', emerald: '#13a16b',
+    teal: '#159aa5', cyan: '#159aa5', turquoise: '#12a89c', blue: '#2f81f7', navy: '#3b62c9',
+    indigo: '#6366f1', violet: '#9a6ef0', purple: '#a371f7', magenta: '#e35ac8', pink: '#e85aad',
+    gray: '#7d8590', grey: '#7d8590', silver: '#9aa3ab', black: '#4a4f55',
 };
 // A colour by its numbers, or a mix: rgb(255 0 0), hsl(200 80% 60% / 0.7), color-mix(in srgb, red 60%, gold).
 // One level of brackets inside, and only the characters a colour needs, so it can never end the CSS it is put in.
 const COLOUR_FUNCTION = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\((?:[\w\s.,%#/-]|\([\w\s.,%#/-]*\))*\)$/;
 
-/** A colour from a color attribute, as CSS: a hex colour, a colour function, or a plain name. Otherwise ''. */
-export function safeColour(value = '') {
+/**
+ * A colour from a color attribute, as CSS: a hex colour, a colour function, or a plain name. Otherwise ''.
+ * @param {boolean} [raw] Whether a plain name is given as it is, rather than mixed with the text colour: a
+ * screen's own `color` and `bg` paint its box, so `crimson` there is crimson and not a crimson-tinted grey.
+ */
+export function safeColour(value = '', raw = false) {
     const text = value.trim().toLowerCase();
     if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/.test(text)) return value.trim();
     if (COLOUR_FUNCTION.test(text) && !/\b(?:url|expression|var|env|attr)\(/.test(text)) return value.trim();
-    if (text === 'white') return 'var(--element-ink)';
-    return Object.hasOwn(COLOURS, text) ? `color-mix(in srgb, ${COLOURS[text]} 58%, var(--element-ink))` : '';
+    if (text === 'white') return raw ? '#fff' : 'var(--element-ink)';
+    if (!Object.hasOwn(COLOURS, text)) return '';
+    return raw ? COLOURS[text] : `color-mix(in srgb, ${COLOURS[text]} var(--element-mix, 58%), var(--element-ink))`;
 }
 
 /** Where the model asked for text to stand, as a text-align value: left, center or right. Otherwise ''. */

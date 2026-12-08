@@ -132,6 +132,10 @@ function moveLegacy() {
 // ---- Drawing. Registered first, so a fault further down cannot stop it. ----
 // Saved styles are kept for every chat, in the extension's settings: any message may use one.
 const savedStyles = () => scope().ext.styles ?? '';
+// How big the drawn elements are. SillyTavern's own font scale moves the whole chat; this moves only these,
+// for a display where they come out small beside text that reads fine.
+const SCALE = { min: 0.6, max: 2, step: 0.05, default: 1 };
+const elementScale = () => Math.min(SCALE.max, Math.max(SCALE.min, Number(scope().ext.scale) || SCALE.default));
 /** The Author's Notes in effect: the chat's own and its character's. */
 function authorsNotes() {
     const ctx = SillyTavern.getContext();
@@ -317,6 +321,7 @@ function applyPicks() {
         document.head.append(style);
     }
     style.textContent = [
+        `:root { --eyemessage-scale: ${elementScale()}; }`,
         ...pickRules(store()),
         ...Object.entries(store().icons).map(([key, saved]) => {
             const icon = readIcon(saved);
@@ -558,6 +563,13 @@ function addPanel() {
     const taughtList = el('div', { className: 'eyemessage-taught' },
         ...taughtBoxes.flatMap(({ tag, box }) => [el('label', { className: 'checkbox_label' }, box, el('span', { textContent: TAG_LABELS[tag] ?? tag })),
             ...(tag === 'screen' ? [hudLabel] : [])]));
+    const scale = el('input', { type: 'number', className: 'text_pole eyemessage-scale',
+        min: String(SCALE.min), max: String(SCALE.max), step: String(SCALE.step) });
+    scale.addEventListener('input', () => {
+        scope().ext.scale = Number(scale.value) || SCALE.default;
+        applyPicks();
+        SillyTavern.getContext().saveSettingsDebounced();
+    });
     const styles = el('textarea', { className: 'text_pole eyemessage-styles', rows: 3, spellcheck: false,
         placeholder: '<club>color:gold;background:#080808</club>' });
     styles.addEventListener('change', () => { scope().ext.styles = styles.value.trim(); SillyTavern.getContext().saveSettingsDebounced(); });
@@ -572,6 +584,8 @@ function addPanel() {
                 el('label', { className: 'checkbox_label', title: 'Adds the instructions for writing messages as tags to the system prompt. On unless you turn it off.' },
                     inject, el('span', { textContent: 'Instruct the model' })),
                 taughtList,
+                el('label', { title: 'How big the drawn elements are, as a multiple. SillyTavern\'s own font scale moves the whole chat; this moves only these.' },
+                    el('span', { textContent: 'Display element scale' }), scale),
                 el('label', { title: 'CSS by name, used with class="name" in any chat.' },
                     el('span', { textContent: 'Saved styles' }), styles),
                 el('label', { className: 'checkbox_label', title: 'Off: this chat keeps its own colours, aliases, icons and accounts, and its branches inherit them. On: every chat of this character uses one set.' },
@@ -594,6 +608,7 @@ function addPanel() {
         }
         hud.checked = store().hud;
         hud.disabled = s.kind === 'none' || !inject.checked || !(store().tags.screen ?? true);
+        scale.value = String(elementScale());
         styles.value = savedStyles();
         share.disabled = !s.key;
         where.textContent = s.kind === 'none' ? 'Open a chat.'
