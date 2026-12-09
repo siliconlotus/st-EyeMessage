@@ -601,9 +601,9 @@
 .custom-eye-sw-cell .custom-eye-sw-chips { flex-wrap: wrap; margin-left: 0.6em; vertical-align: middle; }
 .custom-eye-sw-cell .custom-eye-sw-chip { white-space: nowrap; }
 
-/* A rule across, as <hr>, and buttons in a row, as a dialog's. */
+/* A rule across, as <hr>, and buttons in a row, as a dialog's: one centred, several spread evenly. */
 .custom-eye-sw-rule { display: block; margin: 0.55em 0; border-top: 2px solid color-mix(in srgb, currentColor 60%, transparent); }
-.custom-eye-sw-buttons { display: flex; flex-wrap: wrap; gap: 0.4em; padding: 0.2em 0; }
+.custom-eye-sw-buttons { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0.4em; padding: 0.2em 0; }
 .custom-eye-sw-rows > * + .custom-eye-sw-buttons { margin-top: 0.35em; }
 .custom-eye-sw-button {
     padding: 0.2em 0.9em;
