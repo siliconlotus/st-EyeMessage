@@ -78,6 +78,8 @@ const css = (property, value) => value && `${property}:${value}`;
 const colourOf = ({ attrs }) => safeColour(attrs.color ?? attrs.colour);
 /** An element's align, as CSS. */
 const alignOf = ({ attrs }) => css('text-align', safeAlign(attrs.align ?? attrs['text-align']));
+/** The same, for a heading, whose name and lozenges are laid out side by side. */
+const justifyOf = ({ attrs }) => css('justify-content', safeAlign(attrs.align ?? attrs['text-align']));
 const coloured = (node, value) => withStyle(span('eye-sw-value', value), css('color', colourOf(node)));
 /** Attributes that are read as a look. A color or align that is only a fact about the thing (color="roan") is not one. */
 const lookKeys = ({ attrs }) => Object.keys(attrs).filter(key => key === 'style' || key === 'class'
@@ -197,10 +199,11 @@ function draw(node, listed, sectionStyle, widths) {
         const titled = before.length <= 40 && !before.includes('\n') && before;
         const heading = titled ? html(before) : escapeHtml(naming(node) || label(node.words));
         const within = [sectionStyle, node.attrs['section-style']].filter(Boolean).join(';');
+        const tags = chips(node, !titled);
         // An inline group reads as one field drawn compactly, so it is framed as a box, like the fields beside it.
         const inline = classNames(node.attrs).includes('inline');
         return look(`<span class="${inline ? 'eye-sw-cell eye-sw-boxed' : 'eye-sw-group'}">`, node, css('--element-accent', colourOf(node)), sectionStyle)
-            + `${withStyle(span('eye-sw-heading', heading + chips(node, !titled)), alignOf(node), css('color', colourOf(node)))}`
+            + `${withStyle(span('eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', colourOf(node)))}`
             + `${(inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809".

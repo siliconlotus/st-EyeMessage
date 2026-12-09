@@ -363,7 +363,7 @@ assert.ok(win.includes('<span class="eye-sw-bar" data-name="hp"><span class="eye
 assert.ok(win.includes('<span class="eye-sw-label">STR</span><span class="eye-sw-value">7</span>'), 'a short tag name is an abbreviation');
 assert.ok(win.includes('<span class="eye-sw-row"><span class="eye-sw-value">Night Sight</span><span class="eye-sw-chips"><span class="eye-sw-chip">Level 1</span><span class="eye-sw-chip">New</span></span></span>'), 'repeated tags are a list; other attributes are shown beside each');
 assert.ok(win.includes('<span class="eye-sw-heading">Quest log</span>'));
-assert.ok(win.includes('<span class="eye-sw-group"><span class="eye-sw-heading">Clear the cellar<span class="eye-sw-chip">Active</span></span><span class="eye-sw-rows"><span class="eye-sw-row"><span class="eye-sw-label">Reward</span><span class="eye-sw-value">40 silver</span></span></span></span>'), 'a tag with words and tags inside is a section headed by its words');
+assert.ok(win.includes('<span class="eye-sw-group"><span class="eye-sw-heading"><span>Clear the cellar</span><span class="eye-sw-chips"><span class="eye-sw-chip">Active</span></span></span><span class="eye-sw-rows"><span class="eye-sw-row"><span class="eye-sw-label">Reward</span><span class="eye-sw-value">40 silver</span></span></span></span>'), 'a tag with words and tags inside is a section headed by its words');
 assert.equal(structuredBody('Name: Alice\nLevel: 3 < 4\n[Skill gained: Appraisal]'), null, 'plain lines are not nested');
 assert.equal(structuredBody('A <b>bold</b> line and an <i>italic</i> one'), null, 'formatting tags are not structure');
 // the reader is forgiving
@@ -602,7 +602,7 @@ assert.deepEqual(chipsOf('badge="Platinum Seal +40%" alert="Cold chain"'), ['Pla
 const graded = structuredBody('<lot><volume>3 L</volume><grade badge="Platinum Seal +40%">Fraction</grade></lot>');
 assert.deepEqual(cellsIn(graded), [2], 'a short value with a badge is still a cell');
 assert.ok(graded.includes('<span class="eye-sw-value">Fraction</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-badge">Platinum Seal +40%</span></span></span>'), 'the badge is inside its cell');
-assert.ok(structuredBody('<lot name="One" alert="Hold"><id>1</id></lot>').includes('One<span class="eye-sw-chip eye-sw-alert">Hold</span></span>'), 'a section can carry one');
+assert.ok(structuredBody('<lot name="One" alert="Hold"><id>1</id></lot>').includes('<span>One</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-alert">Hold</span></span></span>'), 'a section can carry one');
 assert.ok(screenGuide.includes('badge="') && screenGuide.includes('alert="'), 'the model is shown badge and alert');
 
 // ---- attribute values without quotes ----
@@ -956,14 +956,14 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
 
 {
     const board = structuredBody('<x><option id="2" badge="$400"><cargo>Crates</cargo></option><berth id="TUE-14-0900"><ship>Corrigan</ship></berth><file id="File B: The Tank"><note>Sealed</note></file><parcel id="SH-1922">Boxes</parcel><gauge id="P-4" value="3" max="5"/><lot id="7" name="Overflow">Rope</lot></x>');
-    assert.ok(board.includes('<span class="eye-sw-heading">Option 2<span class="eye-sw-chip eye-sw-badge">$400</span>'), 'an id that is a number follows the name');
+    assert.ok(board.includes('<span class="eye-sw-heading"><span>Option 2</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-badge">$400</span>'), 'an id that is a number follows the name');
     assert.ok(board.includes('<span class="eye-sw-heading">Berth TUE-14-0900</span>'), 'so does an id that is a code');
     assert.ok(board.includes('<span class="eye-sw-heading">File B: The Tank</span>'), 'an id in words is the name');
     assert.ok(board.includes('<span class="eye-sw-label">Parcel SH-1922</span><span class="eye-sw-value">Boxes</span>'), 'a row is named by its id');
     assert.ok(board.includes('<span class="eye-sw-label">Gauge P-4</span>'), 'so is a bar');
     assert.ok(board.includes('<span class="eye-sw-label">Overflow</span><span class="eye-sw-value">Rope</span><span class="eye-sw-chips"><span class="eye-sw-chip">Id 7</span>'), 'a name wins, and the id is shown beside it');
     assert.ok(!/Id:? (2|TUE|File|SH|P-4)/.test(board), 'an id used as the name is not shown again');
-    assert.ok(structuredBody('<x><lot id="7">Rope<weight>2 kg</weight></lot></x>').includes('Rope<span class="eye-sw-chip">Id 7</span>'), 'an id not used as the name is still shown');
+    assert.ok(structuredBody('<x><lot id="7">Rope<weight>2 kg</weight></lot></x>').includes('<span>Rope</span><span class="eye-sw-chips"><span class="eye-sw-chip">Id 7</span>'), 'an id not used as the name is still shown');
     assert.ok(structuredBody('<x><item id="c1">Ana</item><item id="INV-809">Bo</item></x>').includes('<span class="eye-sw-value">INV-809 Bo</span>'), 'in a list, which shows no label, the id stands alone');
 }
 
@@ -1104,7 +1104,7 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
 // ---- a section's own text ----
 {
     const mixed = renderArtifacts('<screen><target_01 badge="Pride"><id>#519</id><name>Rory</name>Ladder 14, Thursday night.</target_01></screen>');
-    assert.ok(mixed.includes('<span class="eye-sw-heading">Target 01<span class="eye-sw-chip eye-sw-badge">Pride</span></span>'), 'text after its elements does not head a section');
+    assert.ok(mixed.includes('<span class="eye-sw-heading"><span>Target 01</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-badge">Pride</span></span></span>'), 'text after its elements does not head a section');
     assert.match(mixed, /Rory(<\/span>)+<span class="eye-sw-note">Ladder 14, Thursday night\.<\/span>/, 'it is a note in its place');
     assert.ok(renderArtifacts('<screen><bag>Backpack<item>Rope</item><item>Lamp</item></bag></screen>').includes('<span class="eye-sw-heading">Backpack</span>'), 'a short line before them still heads it');
     assert.ok(renderArtifacts('<screen><pack>A long line of text that is far too long to be a heading.<item>Rope</item></pack></screen>').includes('<span class="eye-sw-heading">Pack</span><span class="eye-sw-note">A long line'), 'a long one is a note too');
@@ -1149,5 +1149,8 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
 
 // ---- cut corners are a look, not the HUD's ----
 assert.ok(instructionFor(['screen'], { hud: true }).includes('class="hud cut"'), 'the HUD example asks for cut corners itself');
+
+// ---- a heading's name stays whole, its lozenges together ----
+assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="Pride"><age>31</age></target>').includes('<span class="eye-sw-heading"><span>Callahan, Rory</span><span class="eye-sw-chips"><span class="eye-sw-chip">Case #519-BOS</span><span class="eye-sw-chip eye-sw-badge">Pride</span></span></span>'), 'the name and its lozenges are two pieces, so they wrap as two');
 
 console.log('ok: all checks passed');

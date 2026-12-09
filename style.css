@@ -517,6 +517,8 @@
 .custom-eye-sw-rows + .custom-eye-sw-note,
 .custom-eye-sw-note + .custom-eye-sw-rows { margin-top: 0.65em; }
 .custom-eye-sw-note { opacity: 0.85; white-space: pre-wrap; }
+/* A section that opens another stands off its heading as from a section before it. */
+.custom-eye-sw-heading + .custom-eye-sw-rows > .custom-eye-sw-group:first-child { margin-top: 0.55em; }
 
 /* A section is a card. */
 /* Sections and cells are glass: a thin layer of the text colour with a white shine from above, so whatever
@@ -582,7 +584,10 @@
     border-color: color-mix(in srgb, var(--element-lozenge) 45%, transparent);
 }
 .custom-eye-sw-chip.custom-eye-sw-alert { --element-lozenge: color-mix(in srgb, #bd8c00 58%, var(--element-ink)); }
-.custom-eye-sw-heading .custom-eye-sw-chip { margin-left: 0.6em; font-weight: 400; }
+/* A heading's name stays whole, and its lozenges go to a line of their own together when it leaves them no room. */
+.custom-eye-sw-heading:has(> .custom-eye-sw-chips) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.6em; }
+.custom-eye-sw-heading > .custom-eye-sw-chips { flex-wrap: wrap; gap: 0.3em 0.45em; margin-left: 0; }
+.custom-eye-sw-heading .custom-eye-sw-chip { font-weight: 400; }
 .custom-eye-sw-heading .custom-eye-sw-chip:is(.custom-eye-sw-badge, .custom-eye-sw-alert) { font-size: 0.85em; font-weight: 700; }
 
 /* Short values, side by side, in as many even columns as fit: the renderer gives the width (--basis) from --w, a
@@ -756,16 +761,31 @@
 /* class="cut": two corners cut away, on the tag and on the sections inside it, deep enough to make the box a
    rhomboid rather than a rectangle with its corners trimmed, but never more than a third of a short box. */
 :is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-cut, .custom-eye-x-cut .custom-eye-sw-group) {
-    --cut: min(1.6em, 35%);
+    --cut-size: 1.6em;
+    --cut: min(var(--cut-size), 35%);
     border-radius: 0;
     clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
 }
 /* As specific as the rule above, so a screen's own depth wins. */
-:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-screen.custom-eye-x-cut { --cut: min(36px, 30%); }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-screen.custom-eye-x-cut { --cut-size: 36px; --cut: min(var(--cut-size), 30%); }
 .custom-eye-screen:where(.custom-eye-x-cut) {
     background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box, linear-gradient(to top left, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
         var(--element-ground, var(--element-layer));
 }
+/* What a cut box holds is set in by the cut's depth on all four sides, so it starts and ends at the cuts' inner
+   corners and none of it is cut off with them, in a frame as deep all round. The title's accent edge, which the cut
+   would leave as a stub, goes. */
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) { padding: var(--cut-size); }
+/* The heading's first letter is centred on the inner corner: its line is trimmed to the top of the capitals, then
+   lifted by half their height, and it hangs left by half a letter. Lozenges on a line below do not hang. */
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) > .custom-eye-sw-heading,
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) > .custom-eye-sw-heading > span:first-child { text-box: trim-start cap alphabetic; }
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) > .custom-eye-sw-heading { margin-top: -0.5cap; text-indent: -0.5ch; }
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) > .custom-eye-sw-heading > .custom-eye-sw-chips { text-indent: 0; }
+.custom-eye-screen.custom-eye-x-cut { padding-bottom: var(--cut-size); }
+.custom-eye-screen.custom-eye-x-cut > span:not(.custom-eye-title) { margin-left: var(--cut-size); margin-right: var(--cut-size); }
+.custom-eye-screen.custom-eye-x-cut > span:first-child:not(.custom-eye-title) { margin-top: var(--cut-size); }
+.custom-eye-screen.custom-eye-x-cut > .custom-eye-title { margin-bottom: var(--cut-size); padding-left: var(--cut-size); padding-right: var(--cut-size); box-shadow: none; }
 /* A line along each cut, so a section's border runs on round it. A theme draws its own. */
 .custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) {
     background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box, linear-gradient(to top left, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
