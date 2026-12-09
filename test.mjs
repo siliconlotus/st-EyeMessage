@@ -1110,4 +1110,14 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
     assert.ok(renderArtifacts('<screen><pack>A long line of text that is far too long to be a heading.<item>Rope</item></pack></screen>').includes('<span class="eye-sw-heading">Pack</span><span class="eye-sw-note">A long line'), 'a long one is a note too');
 }
 
+// ---- records of one name share a layout ----
+{
+    const t = (where, when) => `<target name="X"><where>${where}</where><when>${when}</when><build>6'1" / 215 lbs (Muscular / Ginger)</build></target>`;
+    const roster = structuredBody(`<targets>${t('Boston Fire Dept. Ladder 14', 'Thursday, 01:15')}${t('Private Luxury Yacht, Puget Sound', 'Saturday, 21:40')}</targets>`);
+    assert.ok(!roster.includes('eye-sw-cell'), 'a field too long in one record is a row in all of them');
+    const short = structuredBody(`<targets>${t('Ladder 14', 'Thursday, 01:15')}${t('Puget Sound', 'Saturday, 21:40')}</targets>`);
+    assert.equal(short.match(/eye-sw-cells"/g)?.length, 2, 'and a field short in all of them is a box in all');
+    assert.equal(structuredBody(`<a>${t('Private Luxury Yacht, Puget Sound', 'Sat')}</a><b><where>Ladder 14</where><when>Thu</when></b>`).match(/eye-sw-cells"/g)?.length, 1, 'records of other names are judged on their own');
+}
+
 console.log('ok: all checks passed');

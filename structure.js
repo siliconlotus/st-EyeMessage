@@ -104,7 +104,7 @@ function chips(node, named = true) {
 
 /** A short value with nothing else to it but a look or a modifier, such as <str>7</str>: one that fits half a
  *  screen's width, about 30 characters. A run of these is laid out side by side. */
-const isCell = node => !elements(node).length && Object.keys(node.attrs).every(key => MODIFIERS.has(key) || lookKeys(node).includes(key)) && textOf(node).length > 0 && textOf(node).length <= 30;
+const isCell = (node, length = textOf(node).length) => !elements(node).length && Object.keys(node.attrs).every(key => MODIFIERS.has(key) || lookKeys(node).includes(key)) && textOf(node).length > 0 && length <= 30;
 
 /** A bar drawn as a gauge: 'ring' for chart="ring" or "donut", 'column' for chart="column" or "vertical"; otherwise ''. */
 const gaugeOf = ({ attrs }) => /^(ring|donut)$/i.test(attrs.chart ?? '') ? 'ring' : /^(column|vertical)$/i.test(attrs.chart ?? '') ? 'column' : '';
@@ -185,7 +185,7 @@ function bar(node) {
  *   style. Any other text in it is a note in its place;
  * - otherwise: a row. One of several siblings with the same name is a list item and shows no label.
  */
-function draw(node, listed, sectionStyle) {
+function draw(node, listed, sectionStyle, widths) {
     if (isBar(node)) return bar(node);
     if (node.name === 'hr') return `${look('<span class="eye-sw-rule">', node, css('border-color', colourOf(node)))}</span>`;
     const inside = elements(node);
@@ -198,7 +198,7 @@ function draw(node, listed, sectionStyle) {
         const within = [sectionStyle, node.attrs['section-style']].filter(Boolean).join(';');
         return look('<span class="eye-sw-group">', node, css('--element-accent', colourOf(node)), sectionStyle)
             + `${withStyle(span('eye-sw-heading', heading + chips(node, !titled)), alignOf(node), css('color', colourOf(node)))}`
-            + `${drawMixed(titled ? node.children.slice(first) : node.children, within)}</span>`;
+            + `${drawMixed(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809".
     const title = listed ? givenName(node) || idName(node, true) || '' : naming(node);
@@ -214,14 +214,26 @@ const off = ({ attrs }) => attrs.disabled !== undefined && !/^(false|no|0)$/i.te
 const button = node => `${look(`<span class="eye-sw-button${off(node) ? ' eye-sw-disabled' : ''}">`, node, css('color', colourOf(node)))}`
     + `${html(textOf(node)) || escapeHtml(naming(node))}</span>`;
 
-/** The children of a node. Short plain values next to each other sit side by side; everything else is stacked. Loose text is a note. */
-function drawAll(parent, sectionStyle) {
+/**
+ * The children of a node. Short plain values next to each other sit side by side; everything else is stacked. Loose text is a note.
+ * @param {Map<string, number>} [widths] For a record among others like it, the longest value of each of its fields
+ *   in any of them, so a field is laid out the same in all, as a column of a table is.
+ */
+function drawAll(parent, sectionStyle, widths) {
     const inside = elements(parent);
     const counts = new Map();
     for (const node of inside) counts.set(node.words, (counts.get(node.words) ?? 0) + 1);
     const repeated = node => counts.get(node.words) > 1;
-    const allShort = inside.every(isCell);
-    const isShort = node => node && node.name !== 'button' && isCell(node) && (allShort || !repeated(node));
+    // Records of one name share their fields' widths.
+    const shared = new Map();
+    for (const node of inside.filter(node => repeated(node) && elements(node).length)) {
+        const fields = shared.get(node.words) ?? new Map();
+        for (const field of elements(node)) fields.set(field.words, Math.max(fields.get(field.words) ?? 0, textOf(field).length));
+        shared.set(node.words, fields);
+    }
+    const length = node => widths?.get(node.words) ?? textOf(node).length;
+    const allShort = inside.every(node => isCell(node, length(node)));
+    const isShort = node => node && node.name !== 'button' && isCell(node, length(node)) && (allShort || !repeated(node));
     const cell = node => look('<span class="eye-sw-cell">', node, alignOf(node)) + span('eye-sw-label', escapeHtml(label(node.words)))
         + `${coloured(node, html(textOf(node)))}${span('eye-sw-chips', chips(node))}</span>`;
     let out = '';
@@ -247,11 +259,11 @@ function drawAll(parent, sectionStyle) {
         while (isShort(inside[end])) end++;
         if (end - i > 1) {
             // The row knows its longest value, label or text, so long ones go two to a row rather than squeezing into one.
-            const longest = Math.max(...inside.slice(i, end).flatMap(node => [textOf(node).length, label(node.words).length]));
+            const longest = Math.max(...inside.slice(i, end).flatMap(node => [length(node), label(node.words).length]));
             out += `<span class="eye-sw-cells" style="--n:${end - i};--len:${longest}">${inside.slice(i, end).map(cell).join('')}</span>`;
             i = end;
         } else {
-            out += draw(inside[i], repeated(inside[i]), sectionStyle);
+            out += draw(inside[i], repeated(inside[i]), sectionStyle, shared.get(inside[i].words));
             i++;
         }
     }
@@ -259,10 +271,10 @@ function drawAll(parent, sectionStyle) {
 }
 
 /** Children in order: each run of elements drawn together, each stretch of text between them a note in its place. */
-function drawMixed(children, sectionStyle) {
+function drawMixed(children, sectionStyle, widths) {
     const parts = [];
     let run = [];
-    const flush = () => { if (run.length) { parts.push(drawAll({ name: '', attrs: {}, children: run }, sectionStyle)); run = []; } };
+    const flush = () => { if (run.length) { parts.push(drawAll({ name: '', attrs: {}, children: run }, sectionStyle, widths)); run = []; } };
     for (const child of children) {
         if (typeof child !== 'string') { run.push(child); continue; }
         if (!child.trim()) continue;
