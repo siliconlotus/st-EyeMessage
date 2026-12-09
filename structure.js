@@ -108,7 +108,7 @@ const isGauge = node => node && isBar(node) && gaugeOf(node);
 
 /** A bar; with chart="ring" (or "donut") drawn round, its count in the hole; with chart="column" (or "vertical") standing up. */
 // Classes the stylesheet draws, as eye-x-name: effects for any box, and themes for a screen.
-const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'hud', 'console', 'terminal', 'parchment']);
+export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'hud', 'console', 'terminal', 'parchment']);
 export const classNames = attrs => (attrs.class ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 /** The built-in classes a tag asks for, as the classes to put on its box. */
 export const builtIns = attrs => [...new Set(classNames(attrs).filter(name => BUILT_INS.has(name)))].map(name => `eye-x-${name}`);
@@ -118,6 +118,8 @@ export const builtIns = attrs => [...new Set(classNames(attrs).filter(name => BU
 let chatStyles = new Map();
 /** @param {Map<string, string>} styles From stylesInChat. */
 export const setChatStyles = styles => { chatStyles = styles; };
+/** The names of the chat's styles, lower-case. */
+export const chatStyleNames = () => [...chatStyles.keys()];
 let named = chatStyles;
 const definitions = node => elements(node).map(def => [def.name.toLowerCase(), textOf(def)]);
 /**
@@ -136,8 +138,10 @@ export const stylesInChat = (chat, saved = '') => new Map([{ mes: `<styles>${sav
  */
 export function stylesForReply(chat, type, saved = '', notes = []) {
     const kept = /^(swipe|regenerate)$/.test(type) && chat.at(-1)?.is_user === false ? chat.slice(0, -1) : chat;
-    const used = new Set([...notes, ...kept.map(message => message?.mes ?? '')].flatMap(text =>
-        [...text.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)].flatMap(([, a, b, c]) => classNames({ class: a ?? b ?? c }))));
+    const used = new Set([...notes, ...kept.map(message => message?.mes ?? '')].flatMap(text => [
+        ...[...text.matchAll(/\b(?:class|type)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)].flatMap(([, a, b, c]) => classNames({ class: a ?? b ?? c })),
+        // A style used as a tag of its own is used too.
+        ...[...text.matchAll(/<([a-z][\w-]*)/gi)].map(([, name]) => name.toLowerCase())]));
     return new Map([...[...stylesInChat([], saved)].filter(([name]) => used.has(name)), ...stylesInChat(kept)]);
 }
 /** The CSS an element is given: its classes' named styles, in order, then its own style. */

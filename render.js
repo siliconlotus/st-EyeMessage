@@ -1,6 +1,6 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
 import { escapeHtml, parseAttrs, inlineMarks, safeAlign, safeColour, span, unescapeHtml, withStyle } from './html.js';
-import { structuredBody, builtIns, ownCss, classNames } from './structure.js';
+import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames } from './structure.js';
 
 /**
  * The tags, each with the form shown to the model and what it is for.
@@ -85,10 +85,30 @@ When someone in the scene reads or looks at a written or on-screen thing, give i
 /** Number of sender hues. style.css defines one `.custom-eye-hue-N` class per bucket. */
 export const HUES = 24;
 
-/** Words a model may write for a taught tag, and what each is drawn as: the tag, then the class words the
- *  word implies, put before any the model wrote. They are not taught, so they cost nothing in the instruction.
- *  A former name that older chats still hold is the same mechanism. */
-const ALIAS = { system_window: ['screen'], letter: ['document', 'letter'] };
+/** The words a model may use for an object without being taught them: its kinds, each a tag of its own, and a
+ *  few plain names for the object itself. The word is added to the class, so <receipt> is <document
+ *  class="receipt">, and a saved style of that name restyles every one. None is taught, so they cost nothing in
+ *  the instruction. Where a word already means something in web code, that meaning wins: a card is a panel on a
+ *  screen, not a greeting card. No word is the name of an HTML element, so markup stays markup. A former name
+ *  that older chats still hold (system_window) is among them. */
+export const KINDS = {
+    document: ['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'memo', 'report', 'contract',
+        'newspaper', 'telegram', 'receipt', 'invoice', 'bill', 'ticket', 'doc', 'paper'],
+    sign: ['poster', 'placard', 'plaque', 'billboard', 'nameplate', 'noticeboard', 'chalkboard', 'blackboard',
+        'whiteboard', 'neon', 'graffiti', 'gravestone', 'headstone', 'tombstone'],
+    screen: ['hud', 'console', 'terminal', 'status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor',
+        'display', 'interface', 'log', 'notification', 'phone', 'system_window'],
+};
+const ALIAS = Object.fromEntries(Object.entries(KINDS).flatMap(([tag, words]) => words.map(word => [word, [tag, word]])));
+
+/** The names of HTML elements, which a message may hold as markup. No alias or style takes one as a tag. */
+export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article aside audio b base basefont bdi bdo big
+    blink blockquote body br button canvas caption center cite code col colgroup data datalist dd del details dfn dialog
+    dir div dl dt em embed fieldset figcaption figure font footer form frame frameset g h1 h2 h3 h4 h5 h6 head header
+    hgroup hr html i iframe img input ins kbd label legend li link main map mark marquee math menu meta meter nav nobr
+    noembed noframes noscript object ol optgroup option output p param path picture plaintext pre progress q rp rt ruby
+    s samp script search section select slot small source span strike strong style sub summary sup svg table tbody td
+    template textarea tfoot th thead time title tr track tt u ul var video wbr xmp`.split(/\s+/));
 
 /** The objects built on one surface. A document and a sign are built like a screen and take everything it
  *  can hold; they change only its defaults, such as keeping their own colours instead of the theme's. */
@@ -96,15 +116,26 @@ const SURFACES = new Set(['screen', 'document', 'sign']);
 
 // What set a document, and so its letterforms. A kind brings its own, and a maker named in the class
 // overrides it, the last one named if there are several. With neither, a document is printed.
-const KIND_MAKER = { letter: 'hand', note: 'hand' };
+const KIND_MAKER = { letter: 'hand', note: 'hand', postcard: 'hand', diary: 'hand', journal: 'hand' };
 const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand' };
 const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1)
     ?? words.map(w => KIND_MAKER[w]).find(Boolean) ?? 'printed';
 // Kinds that are prose: a tag written inside one is part of the writing, not a row of a form.
-const PROSE = new Set(['letter', 'note']);
+const PROSE = new Set(['letter', 'note', 'postcard', 'diary', 'journal', 'invitation']);
 
-// The attribute part allows ">" inside a quoted value, e.g. subject="Q3 > Q2".
-const TAG_RE = new RegExp(`<(${[...TAGS, 'thread', ...Object.keys(ALIAS)].join('|')})\\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\\s\\S]*?)</\\1>`, 'gi');
+// A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
+// a built-in look, a maker or an HTML element. Such a style still works as a class.
+const RESERVED = new Set([...TAGS, 'thread', 'styles', ...Object.keys(ALIAS), ...BUILT_INS, ...Object.keys(MAKER), ...HTML_ELEMENTS]);
+const styleTags = () => chatStyleNames().filter(name => /^[a-z][\w-]*$/.test(name) && !RESERVED.has(name));
+
+// The tags to find: the taught ones, their kinds, and the chat's styles. The attribute part allows ">" inside a
+// quoted value, e.g. subject="Q3 > Q2". Built again only when the chat's style names change.
+let tagRe, tagReFor;
+function tagPattern() {
+    const names = [...TAGS, 'thread', ...Object.keys(ALIAS), ...styleTags()].join('|');
+    if (names !== tagReFor) [tagRe, tagReFor] = [new RegExp(`<(${names})\\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\\s\\S]*?)</\\1>`, 'gi'), names];
+    return tagRe;
+}
 const CHAT_LINE = /^([^:\n]{1,32}?):\s+(\S.*)$/;
 
 // Code: a fenced block, or a span in backticks on one line. A tag in code is quoted, not written: "use the `<screen>` tag".
@@ -112,11 +143,14 @@ const CODE = /(```|~~~)[\s\S]*?\1|(`+)[^`\n]+?\2(?!`)/g;
 
 /**
  * The tags in a text, outside code, each as [whole, tag, attributes, body] with its index, as matchAll gives them.
- * Matching runs on a copy with the "<" in code hidden; what is returned is the text itself.
+ * Matching runs on a copy with the "<" in code and in <styles> hidden; what is returned is the text itself. A
+ * style's definition is read, not drawn, though its name may be a tag.
  */
+const hide = inside => inside.replace(/</g, '\u0001');
 function* tagsIn(text) {
-    const masked = text.includes('`') || text.includes('~~~') ? text.replace(CODE, code => code.replace(/</g, '\u0001')) : text;
-    for (const m of masked.matchAll(TAG_RE)) {
+    const masked = (text.includes('`') || text.includes('~~~') ? text.replace(CODE, hide) : text)
+        .replace(/(<styles>)([\s\S]*?)(?=<\/styles>)/gi, (_, open, inside) => open + hide(inside));
+    for (const m of masked.matchAll(tagPattern())) {
         const end = m.index + m[0].length;
         const bodyStart = end - m[1].length - 3 - m[3].length;
         const found = [text.slice(m.index, end), m[1], text.slice(m.index + 1 + m[1].length, bodyStart - 1), text.slice(bodyStart, end - m[1].length - 3)];
@@ -179,9 +213,10 @@ const threadTitle = t => t.title || t.name || t.display_name || t['display-name'
 function readMessage(rawTag, rawAttrs, thread = {}) {
     const a = parseAttrs(rawAttrs);
     let tag = rawTag.toLowerCase();
-    const [aliased, ...implied] = ALIAS[tag] ?? [];
+    const [aliased, ...implied] = ALIAS[tag] ?? (styleTags().includes(tag) ? ['screen', tag] : []);
     if (aliased) tag = aliased;
-    const cls = [...implied, a.class].filter(Boolean).join(' ');
+    // On a surface, type= is read as class: it is the word some models reach for to say what a thing is.
+    const cls = [...implied, a.class, SURFACES.has(tag) && a.type].filter(Boolean).join(' ');
     if (cls) a.class = cls;
     a.app ||= thread.app;
     if (isPhone(a.app)) {

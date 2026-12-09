@@ -983,4 +983,34 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(renderArtifacts('<document title="T" align="center" title-style="letter-spacing:0.3em">x</document>').includes('style="text-align:center;letter-spacing:0.3em"'), 'and align and title-style');
 }
 
+// ---- the vocabulary: kinds are tags, styles are tags, every colour name ----
+{
+    const same = (a, b, message) => assert.equal(renderArtifacts(a), renderArtifacts(b), message);
+    same('<receipt from="Harbour Café">Total 4.20</receipt>', '<document from="Harbour Café" class="receipt">Total 4.20</document>', 'a kind is a tag of its own');
+    same('<document type="receipt">x</document>', '<document class="receipt">x</document>', 'and type= is read as class');
+    assert.ok(renderArtifacts('<receipt>x</receipt>').includes('eye-printed"'), 'a receipt is printed');
+    const postcard = renderArtifacts('<postcard from="Ann"><wish>Wish you were here</wish></postcard>');
+    assert.ok(postcard.includes('eye-hand"') && !postcard.includes('eye-sw'), 'a postcard is handwritten prose');
+    assert.ok(renderArtifacts('<poster>WANTED</poster>').includes('eye-sign eye-surface'), 'a poster is a sign');
+    assert.ok(renderArtifacts('<card title="Ann"><hp value=3 max=5/></card>').includes('eye-screen eye-surface'), 'a card is a panel on a screen, as on the web');
+    assert.ok(renderArtifacts('<hud title="Ship">x</hud>').includes('eye-x-hud'), 'a theme is a tag too');
+    assert.ok(renderArtifacts('<system_window title="S">x</system_window>').includes('eye-screen'), 'a former name is one more alias');
+    assert.ok(!renderArtifacts('<banner>x</banner>').includes('eye-'), 'banner is a look, never a sign');
+    assert.ok(!renderArtifacts('<p>x</p>').includes('eye-'), 'and HTML stays HTML');
+
+    setChatStyles(stylesInChat([{ mes: '<styles><wanted>color:#8b0000</wanted><table>color:red</table><pulse>color:red</pulse></styles>' }]));
+    const wanted = renderArtifacts('<wanted title="Bo">Dead or alive</wanted>');
+    assert.ok(wanted.includes('eye-screen eye-surface') && wanted.includes('color:#8b0000'), 'a saved style is a tag, drawn as a screen of that style');
+    assert.ok(!renderArtifacts('<table>x</table>').includes('eye-') && !renderArtifacts('<pulse>x</pulse>').includes('eye-'), 'unless its name is already a word');
+    assert.ok(renderArtifacts('<styles><wanted>color:#8b0000</wanted></styles>').startsWith('<styles><wanted>'), 'a definition is read, not drawn');
+    assert.ok(stylesForReply([{ mes: '<wanted>x</wanted>' }], 'normal', '<wanted>color:#8b0000</wanted>').has('wanted'), 'a style used as a tag is used');
+    assert.ok(stylesForReply([{ mes: '<document type="wanted">x</document>' }], 'normal', '<wanted>color:#8b0000</wanted>').has('wanted'), 'and so is one named by type');
+    setChatStyles(new Map());
+
+    assert.equal(safeColour('tan', true), 'tan', 'every CSS colour name is a colour');
+    assert.equal(safeColour('RebeccaPurple', true), 'rebeccapurple', 'in any case');
+    assert.equal(safeColour('crimson', true), '#d4203f', 'the tuned ones keep their tuning');
+    assert.equal(safeColour('horse', true), '', 'and a word that is not one is not');
+}
+
 console.log('ok: all checks passed');

@@ -37,13 +37,30 @@ const COLOUR_FUNCTION = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\((?:
  * @param {boolean} [raw] Whether a plain name is given as it is, rather than mixed with the text colour: a
  * screen's own `color` and `bg` paint its box, so `crimson` there is crimson and not a crimson-tinted grey.
  */
+/** Every colour name CSS knows. One the table above does not tune is taken as the browser draws it. */
+export const CSS_COLOURS = new Set(`aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
+    blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan
+    darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon
+    darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey
+    dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey
+    honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral
+    lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue
+    lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine
+    mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise
+    mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered
+    orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple
+    rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue
+    slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow
+    yellowgreen`.split(/\s+/));
+
 export function safeColour(value = '', raw = false) {
     const text = value.trim().toLowerCase();
     if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/.test(text)) return value.trim();
     if (COLOUR_FUNCTION.test(text) && !/\b(?:url|expression|var|env|attr)\(/.test(text)) return value.trim();
     if (text === 'white') return raw ? '#fff' : 'var(--element-ink)';
-    if (!Object.hasOwn(COLOURS, text)) return '';
-    return raw ? COLOURS[text] : `color-mix(in srgb, ${COLOURS[text]} var(--element-mix, 58%), var(--element-ink))`;
+    const colour = Object.hasOwn(COLOURS, text) ? COLOURS[text] : CSS_COLOURS.has(text) && text;
+    if (!colour) return '';
+    return raw ? colour : `color-mix(in srgb, ${colour} var(--element-mix, 58%), var(--element-ink))`;
 }
 
 /** Where the model asked for text to stand, as a text-align value: left, center or right. Otherwise ''. */
