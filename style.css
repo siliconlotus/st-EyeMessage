@@ -585,12 +585,13 @@
 .custom-eye-sw-heading .custom-eye-sw-chip { margin-left: 0.6em; font-weight: 400; }
 .custom-eye-sw-heading .custom-eye-sw-chip:is(.custom-eye-sw-badge, .custom-eye-sw-alert) { font-size: 0.85em; font-weight: 700; }
 
-/* Short values, side by side: in one row when there is room for --n of them, each 4em or as wide as the longest
-   (--len characters), otherwise two to a row, the way rings and columns are. */
-.custom-eye-sw-cells { display: flex; flex-wrap: wrap; gap: 0.4em; }
+/* Short values, side by side, in as many even columns as fit: the renderer gives the width (--basis) from --w, a
+   box's least width, which holds the group's longest value or label (--len characters). */
+.custom-eye-sw-cells { --gap: 0.4em; --w: max(2.4em, calc(var(--len, 0) * 1ch + 1.4em)); display: flex; flex-wrap: wrap; gap: var(--gap); }
 .custom-eye-sw-cell {
     display: block;
-    flex: 1 1 clamp(0px, (var(--n) * max(4em, var(--len, 0) * 1ch + 1.4em) - 100%) * 999, 40%);
+    box-sizing: border-box;
+    flex: 0 0 var(--basis, 100%);
     padding: 0.25em 0.6em;
     font-weight: 600;
     border-radius: var(--element-radius, 5px);

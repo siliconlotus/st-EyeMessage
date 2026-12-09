@@ -216,6 +216,17 @@ const button = node => `${look(`<span class="eye-sw-button${off(node) ? ' eye-sw
     + `${html(textOf(node)) || escapeHtml(naming(node))}</span>`;
 
 /**
+ * The width of each of n boxes, as CSS: the most columns that fit, among those that split the boxes evenly, so six go
+ * 6, 3 + 3 or 2 + 2 + 2 and never 4 + 2. A count is ruled out by a basis too wide to use when its boxes, each at least
+ * the stylesheet's --w, do not fit, and min() takes the narrowest left. A browser cannot balance boxes by itself.
+ */
+function boxBasis(n) {
+    const counts = [...new Set(Array.from({ length: n }, (_, rows) => Math.ceil(n / (rows + 1))))].filter(c => c > 1);
+    return `min(100%, ${counts.map(c => `max(calc((100% - ${c - 1} * var(--gap)) / ${c} - 0.5px), `
+        + `calc((${c} * var(--w) + ${c - 1} * var(--gap) - 100%) * 999))`).join(', ')})`;
+}
+
+/**
  * The children of a node. Short plain values next to each other sit side by side; everything else is stacked. Loose text is a note.
  * @param {Map<string, number>} [widths] For a record among others like it, the longest value of each of its fields
  *   in any of them, so a field is laid out the same in all, as a column of a table is.
@@ -259,9 +270,9 @@ function drawAll(parent, sectionStyle, widths) {
         end = i;
         while (isShort(inside[end])) end++;
         if (end - i > 1) {
-            // The row knows its longest value, label or text, so long ones go two to a row rather than squeezing into one.
+            // The group knows its longest value or label, which sets the least width of each of its boxes.
             const longest = Math.max(...inside.slice(i, end).flatMap(node => [length(node), label(node.words).length]));
-            out += `<span class="eye-sw-cells" style="--n:${end - i};--len:${longest}">${inside.slice(i, end).map(cell).join('')}</span>`;
+            out += `<span class="eye-sw-cells" style="--len:${longest};--basis:${boxBasis(end - i)}">${inside.slice(i, end).map(cell).join('')}</span>`;
             i = end;
         } else {
             out += draw(inside[i], repeated(inside[i]), sectionStyle, shared.get(inside[i].words));
