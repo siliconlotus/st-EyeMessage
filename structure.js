@@ -113,7 +113,7 @@ const isGauge = node => node && isBar(node) && gaugeOf(node);
 
 /** A bar; with chart="ring" (or "donut") drawn round, its count in the hole; with chart="column" (or "vertical") standing up. */
 // Classes the stylesheet draws, as eye-x-name: effects for any box, and themes for a screen.
-export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'hud', 'dashboard', 'terminal']);
+export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'inline', 'hud', 'dashboard', 'terminal']);
 export const classNames = attrs => (attrs.class ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 /** The built-in classes a tag asks for, as the classes to put on its box. */
 // A word a model may write for a look, never taught: in web code a console is a text terminal.
@@ -199,7 +199,7 @@ function draw(node, listed, sectionStyle, widths) {
         const within = [sectionStyle, node.attrs['section-style']].filter(Boolean).join(';');
         return look('<span class="eye-sw-group">', node, css('--element-accent', colourOf(node)), sectionStyle)
             + `${withStyle(span('eye-sw-heading', heading + chips(node, !titled)), alignOf(node), css('color', colourOf(node)))}`
-            + `${drawMixed(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
+            + `${(classNames(node.attrs).includes('inline') ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809".
     const title = listed ? givenName(node) || idName(node, true) || '' : naming(node);
@@ -280,6 +280,33 @@ function drawAll(parent, sectionStyle, widths) {
         }
     }
     return `<span class="eye-sw-rows">${out}</span>`;
+}
+
+/** A field that can stand in a strip: one short value, with no bar, section or lines to it. */
+const isField = node => !elements(node).length && !isBar(node) && !['button', 'hr'].includes(node.name)
+    && textOf(node).length > 0 && textOf(node).length <= 60 && !textOf(node).includes('\n');
+/**
+ * A group's fields as one strip, as class="inline" asks: each a small label and its value, flowing like text. The
+ * fields stay tags, so a model fills in the same ones each time; only the drawing is closer. A field that is more
+ * than a short value, such as a bar or a section, is drawn as it would be, between strips.
+ */
+function strip(children, sectionStyle) {
+    const parts = [];
+    let run = [];
+    const flush = () => { if (run.length) { parts.push(`<span class="eye-sw-inline">${run.join('')}</span>`); run = []; } };
+    for (const child of children) {
+        if (typeof child === 'string') {
+            if (child.trim()) { flush(); parts.push(span('eye-sw-note', html(child))); }
+        } else if (isField(child)) {
+            run.push(`${look('<span class="eye-sw-field">', child)}${span('eye-sw-label', escapeHtml(naming(child) || label(child.words)))}`
+                + `${coloured(child, html(textOf(child)))}${chips(child)}</span>`);
+        } else {
+            flush();
+            parts.push(drawAll({ name: '', attrs: {}, children: [child] }, sectionStyle));
+        }
+    }
+    flush();
+    return parts.join('');
 }
 
 /** Children in order: each run of elements drawn together, each stretch of text between them a note in its place. */
