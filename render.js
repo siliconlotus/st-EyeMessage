@@ -89,7 +89,7 @@ When someone in the scene reads or looks at a written or on-screen thing, give i
         [threads, messages && `{{user}}'s own messages appear in the history as \`<sms to="…">\` or \`<dm to="…">\`.`].filter(Boolean).join(' '),
         surfaces.length && `${objects} nested tags of your own naming, one fact to a tag, and \`color\`, \`bg\`, \`align\`, \`style\` and \`class\` on any tag. Charts: \`chart=ring\`, \`column\` or \`segments\`, else a bar. Looks for \`class\`: banner, glow, pulse, blink, flicker, cut, brackets, scanlines, ticks, runes, caps${has('screen') ? '; on a screen, also the themes hud, dashboard and terminal' : ''}. \`<styles>\` names your own CSS for the whole chat: define each style once, and never repeat it.`,
         surfaces.length && defined && `Styles already defined in this chat, to use with \`class\`: ${defined}.`,
-        messages && `Example, ${has('sms') && has('dm') ? 'two conversations' : 'a conversation'} in one turn:\nTwo people answer while the kettle is still filling.\n${[has('sms') && SMS_EXAMPLE, has('dm') && DM_EXAMPLE].filter(Boolean).join('\n')}`,
+        messages && `Example, ${has('sms') && has('dm') ? 'two conversations' : 'a conversation'} in one turn:\n${has('sms') ? 'Two people answer' : 'A friend answers'} while the kettle is still filling.\n${[has('sms') && SMS_EXAMPLE, has('dm') && DM_EXAMPLE].filter(Boolean).join('\n')}`,
         has('screen') && SCREEN_EXAMPLE,
         (has('document') || has('sign')) && `Example, ${[has('document') && 'paper', has('sign') && 'a board'].filter(Boolean).join(' and ')}:\n${[has('document') && DOCUMENT_EXAMPLE, has('sign') && SIGN_EXAMPLE].filter(Boolean).join('\n')}`,
         has('screen') && hud && HUD_EXAMPLE,
@@ -246,6 +246,8 @@ const bodyHtml = raw => `<span class="eye-body">${inlineMarks(raw.trim()).replac
 // A tag in writing, with its attributes (">" allowed inside a quoted value) and what it holds.
 const RUN = /<([a-z][\w-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1>/gi;
 const COLOUR_OR_STYLE = /\s(?:style|colou?r)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+// HTML whose content is text as written, where a tag is quoted rather than meant.
+const VERBATIM = new Set(['code', 'pre', 'kbd', 'samp', 'script', 'style', 'textarea', 'xmp', 'plaintext']);
 /** Writing with tags in it: an HTML element is markup and stays inline, taking `color` as well, for a model that
  *  writes <span color="red">. Any other tag is a run of the writing on a line of its own, never labelled, which
  *  may take color, style, class and align. <title> is read as writing: in a message it could only be hidden. */
@@ -253,8 +255,12 @@ function runsIn(raw) {
     return raw.replace(RUN, (whole, name, rawAttrs, inside) => {
         const a = parseAttrs(rawAttrs);
         const colour = safeColour(a.color ?? a.colour ?? '');
-        if (HTML_ELEMENTS.has(name.toLowerCase()) && name.toLowerCase() !== 'title') {
-            return colour ? `${withStyle(`<${name}${rawAttrs.replace(COLOUR_OR_STYLE, '')}>`, `color:${colour}`, a.style)}${runsIn(inside)}</${name}>` : whole;
+        const lower = name.toLowerCase();
+        if (HTML_ELEMENTS.has(lower) && lower !== 'title') {
+            if (VERBATIM.has(lower)) return whole;
+            // The style goes at the end of the tag, built apart, since a quoted value may itself hold a ">".
+            const style = colour ? withStyle('<x>', `color:${colour}`, a.style).slice(2, -1) : '';
+            return `<${name}${colour ? rawAttrs.replace(COLOUR_OR_STYLE, '') : rawAttrs}${style}>${runsIn(inside)}</${name}>`;
         }
         const align = safeAlign(a.align ?? a['text-align']);
         const run = withStyle(`<span class="${['eye-run', ...builtIns(a)].join(' ')}">`, colour && `color:${colour}`, align && `text-align:${align}`, ownCss(a));

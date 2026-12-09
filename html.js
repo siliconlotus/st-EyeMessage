@@ -32,11 +32,6 @@ const COLOURS = {
 // One level of brackets inside, and only the characters a colour needs, so it can never end the CSS it is put in.
 const COLOUR_FUNCTION = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\((?:[\w\s.,%#/-]|\([\w\s.,%#/-]*\))*\)$/;
 
-/**
- * A colour from a color attribute, as CSS: a hex colour, a colour function, or a plain name. Otherwise ''.
- * @param {boolean} [raw] Whether a plain name is given as it is, rather than mixed with the text colour: a
- * screen's own `color` and `bg` paint its box, so `crimson` there is crimson and not a crimson-tinted grey.
- */
 /** Every colour name CSS knows. One the table above does not tune is taken as the browser draws it. */
 export const CSS_COLOURS = new Set(`aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
     blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan
@@ -53,6 +48,11 @@ export const CSS_COLOURS = new Set(`aliceblue antiquewhite aqua aquamarine azure
     slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow
     yellowgreen`.split(/\s+/));
 
+/**
+ * A colour from a color attribute, as CSS: a hex colour, a colour function, or a plain name. Otherwise ''.
+ * @param {boolean} [raw] Whether a plain name is given as it is, rather than mixed with the text colour: a
+ * screen's own `color` and `bg` paint its box, so `crimson` there is crimson and not a crimson-tinted grey.
+ */
 export function safeColour(value = '', raw = false) {
     const text = value.trim().toLowerCase();
     if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/.test(text)) return value.trim();
@@ -67,7 +67,8 @@ export function safeColour(value = '', raw = false) {
  *  shades: bg="black" is black. Anything but a name is read as safeColour reads it. */
 export function exactColour(value = '') {
     const name = value.trim().toLowerCase();
-    return CSS_COLOURS.has(name) ? name : safeColour(value, true);
+    // transparent, and currentColor, the colour the text already is, are colours too.
+    return CSS_COLOURS.has(name) || name === 'transparent' || name === 'currentcolor' ? name : safeColour(value, true);
 }
 
 /** Where the model asked for text to stand, as a text-align value: left, center or right. Otherwise ''. */
@@ -115,5 +116,6 @@ export function withStyle(html, ...css) {
  * stray quote in one bubble would pair with one in another and wrap across both. Quote marks in the
  * text of an object are written as character references, which that step does not see. Tags are left alone.
  */
-export const quoteSafe = html => html.replace(/<[^>]*>|["\u201C\u201D\u00AB\u00BB\u300C\u300D\u300E\u300F\uFF02]/g,
+// A tag is skipped whole, a ">" inside one of its quoted values included.
+export const quoteSafe = html => html.replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>|["\u201C\u201D\u00AB\u00BB\u300C\u300D\u300E\u300F\uFF02]/g,
     m => m.length > 1 ? m : `&#${m.codePointAt(0)};`);

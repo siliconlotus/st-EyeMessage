@@ -140,10 +140,9 @@ export const stylesInChat = (chat, saved = '') => new Map([{ mes: `<styles>${sav
  */
 export function stylesForReply(chat, type, saved = '', notes = []) {
     const kept = /^(swipe|regenerate)$/.test(type) && chat.at(-1)?.is_user === false ? chat.slice(0, -1) : chat;
-    const used = new Set([...notes, ...kept.map(message => message?.mes ?? '')].flatMap(text => [
-        ...[...text.matchAll(/\b(?:class|type)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)].flatMap(([, a, b, c]) => classNames({ class: a ?? b ?? c })),
-        // A style used as a tag of its own is used too.
-        ...[...text.matchAll(/<([a-z][\w-]*)/gi)].map(([, name]) => name.toLowerCase())]));
+    // Only class= counts: a tag or a type= of the same name may be a field or HTML that has nothing to do with it.
+    const used = new Set([...notes, ...kept.map(message => message?.mes ?? '')].flatMap(text =>
+        [...text.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)].flatMap(([, a, b, c]) => classNames({ class: a ?? b ?? c }))));
     return new Map([...[...stylesInChat([], saved)].filter(([name]) => used.has(name)), ...stylesInChat(kept)]);
 }
 /** The CSS an element is given: its classes' named styles, in order, then its own style. */

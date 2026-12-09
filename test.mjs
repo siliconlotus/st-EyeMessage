@@ -1005,8 +1005,7 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(wanted.includes('eye-screen eye-surface') && wanted.includes('color:#8b0000'), 'a saved style is a tag, drawn as a screen of that style');
     assert.ok(!renderArtifacts('<table>x</table>').includes('eye-') && !renderArtifacts('<pulse>x</pulse>').includes('eye-'), 'unless its name is already a word');
     assert.ok(renderArtifacts('<styles><wanted>color:#8b0000</wanted></styles>').startsWith('<styles><wanted>'), 'a definition is read, not drawn');
-    assert.ok(stylesForReply([{ mes: '<wanted>x</wanted>' }], 'normal', '<wanted>color:#8b0000</wanted>').has('wanted'), 'a style used as a tag is used');
-    assert.ok(stylesForReply([{ mes: '<document type="wanted">x</document>' }], 'normal', '<wanted>color:#8b0000</wanted>').has('wanted'), 'and so is one named by type');
+    assert.ok(!stylesForReply([{ mes: '<screen title="Guild"><club>Ravens</club></screen><input type="club">' }], 'normal', '<club>color:gold</club>').has('club'), 'a field or a type of the same name does not use a saved style');
     setChatStyles(new Map());
 
     assert.equal(safeColour('tan', true), 'tan', 'every CSS colour name is a colour');
@@ -1076,5 +1075,16 @@ assert.ok(INSTRUCTION.includes('text-shadow:0 0 6px currentColor') && INSTRUCTIO
 
 assert.ok(!renderArtifacts('<console title="Log"><styles><warn>color:red</warn></styles>$ make</console>').includes('color:red'), 'a <styles> in plain lines is read, not printed');
 assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear Ann,</letter>').includes('color:red'), 'nor in writing');
+
+// ---- review fixes ----
+{
+    const body = html => html.match(/<span class="eye-body">([\s\S]*)<\/span><\/div>/)[1];
+    assert.ok(body(renderArtifacts('<letter><span title="a > b" color="red">x</span></letter>')).startsWith('<span title="a > b" style="color:'), 'a ">" in a quoted value leaves the tag whole when it takes a colour');
+    assert.ok(renderArtifacts('<sms from="A">hi <span title="a > b">x</span> "q"</sms>').includes('<span title="a > b">x</span> &#34;q&#34;'), 'and quote marks are escaped only outside tags');
+    assert.equal(body(renderArtifacts('<letter>well.<b><signature>Bo</signature></b></letter>')), 'well.<b><span class="eye-run">Bo</span></b>', 'a run inside HTML is still a run');
+    assert.equal(body(renderArtifacts('<letter>use <code><greeting></code></letter>')), 'use <code><greeting></code>', 'but not inside code');
+    assert.ok(instructionFor(['dm']).includes('A friend answers') && instructionFor(['sms']).includes('Two people answer'), 'the example narration matches its threads');
+    assert.ok(renderArtifacts('<sign bg="transparent" color="currentColor">x</sign>').includes('--element-paint:currentcolor;--element-ground:transparent'), 'paper and boards take transparent and currentColor');
+}
 
 console.log('ok: all checks passed');
