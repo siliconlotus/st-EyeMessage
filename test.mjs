@@ -400,7 +400,7 @@ assert.ok(screenGuide.includes('chart=ring'), 'the model is taught the ring');
 // the advanced HUD example: off unless asked for, and only with screens
 assert.ok(!screenGuide.includes('ISV KESTREL'), 'the HUD example is off by default');
 const hudGuide = instructionFor(['screen'], { hud: true });
-assert.ok(hudGuide.includes('ISV KESTREL') && hudGuide.indexOf('ISV KESTREL') > hudGuide.indexOf('MV Corrigan'), 'when asked for, it comes after the console');
+assert.ok(hudGuide.includes('ISV KESTREL') && hudGuide.indexOf('ISV KESTREL') > hudGuide.indexOf('MV Corrigan'), 'when asked for, it comes after the dashboard');
 assert.ok(!instructionFor(['sms'], { hud: true }).includes('ISV KESTREL'), 'and only when screens are taught');
 const hud = renderArtifacts(hudGuide.slice(hudGuide.indexOf('<screen title="ISV')));
 assert.ok(screenGuide.includes('`segments`') && screenGuide.includes('title-style='), 'the model is told of segments, and shown title-style');
@@ -413,7 +413,7 @@ assert.ok(screenGuide.includes('Example, a screen with structure') && !onlySigns
 assert.ok(screenGuide.includes('plain lines'));
 const screen = renderArtifacts(screenGuide.slice(screenGuide.indexOf('<screen title="MV Corrigan')));
 assert.equal(screen.trim().split('\n').length, 1, 'the whole screen is one line');
-assert.ok(screen.includes('<div class="eye eye-screen eye-surface eye-in eye-x-console" style="--element-accent:#ffb000;--element-paint:#ffb000;--element-ground:#140b02">') && !screen.includes('eye-body'), 'a screen in a built-in theme, painted by its colour and ground');
+assert.ok(screen.includes('<div class="eye eye-screen eye-surface eye-in eye-x-dashboard" style="--element-accent:#ffb000;--element-paint:#ffb000;--element-ground:#140b02">') && !screen.includes('eye-body'), 'a screen in a built-in theme, painted by its colour and ground');
 assert.ok(screen.includes('<span class="eye-sw-cells" style="--n:3"><span class="eye-sw-cell"><span class="eye-sw-label">Heading</span>'), 'short values side by side');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-ring" data-name="port"') && screen.includes('<span class="eye-sw-chip eye-sw-badge">Vibration</span>'), 'a ring with a badge');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-column" data-name="lube_oil"') && screen.includes('<span class="eye-sw-chip eye-sw-alert">Low</span>'), 'a column with an alert');
@@ -979,7 +979,9 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(renderArtifacts('<sign><open>9 to 5</open></sign>').includes('eye-sw-row'), 'a sign holds structure too');
     assert.ok(renderArtifacts('<document class="pulse">x</document>').includes('eye-x-pulse'), 'and takes the built-in looks');
     assert.ok(renderArtifacts('<sign color="crimson" bg="#111">OPEN</sign>').includes('--element-paint:crimson;--element-ground:#111'), 'its colour and ground are its lettering and board, taken as given');
-    assert.ok(renderArtifacts('<screen title="S">' + STYLES + 'x</screen><sign class="loud">OPEN</sign>').includes('font-weight:800'), 'and a saved style');
+    setChatStyles(stylesInChat([{ mes: STYLES }]));
+    assert.ok(renderArtifacts('<sign class="loud">OPEN</sign>').includes('style="font-weight:800"'), 'and a saved style');
+    setChatStyles(new Map());
     assert.ok(renderArtifacts('<document title="T" align="center" title-style="letter-spacing:0.3em">x</document>').includes('style="text-align:center;letter-spacing:0.3em"'), 'and align and title-style');
 }
 
@@ -1064,5 +1066,15 @@ assert.ok(renderArtifacts('<plaque>Founded 1887</plaque>').includes('eye-k-plaqu
     for (const notation of ['color="navy"', 'bg="#e8eef5"', 'color="#d4203f"', 'bg="#3b0d0dcc"', 'color="#f00"', 'color="color-mix(']) assert.ok(INSTRUCTION.includes(notation), `the examples show ${notation}`);
     assert.ok(instructionFor(['document']).includes('Styles already') === false && instructionFor(['document'], { styles: ['hot'] }).includes('`hot`'), 'paper is told of the chat\'s styles too');
 }
+
+// ---- console is a terminal, as in web code; the gauge panel is a dashboard ----
+assert.ok(renderArtifacts('<console title="Shell">$ ls</console>').includes('eye-x-terminal') && renderArtifacts('<screen class="console">x</screen>').includes('eye-x-terminal'), 'console draws a terminal');
+assert.ok(!renderArtifacts('<screen class="console">x</screen>').includes('eye-x-console'), 'and is no theme of its own');
+assert.ok(renderArtifacts('<dashboard title="Plant">x</dashboard>').includes('eye-x-dashboard'), 'a dashboard is the gauge panel');
+assert.ok(!INSTRUCTION.includes('console'), 'console is never taught');
+assert.ok(INSTRUCTION.includes('text-shadow:0 0 6px currentColor') && INSTRUCTION.includes('class="warn"'), 'the screen example shows a style that takes its own colour');
+
+assert.ok(!renderArtifacts('<console title="Log"><styles><warn>color:red</warn></styles>$ make</console>').includes('color:red'), 'a <styles> in plain lines is read, not printed');
+assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear Ann,</letter>').includes('color:red'), 'nor in writing');
 
 console.log('ok: all checks passed');

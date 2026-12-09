@@ -108,10 +108,12 @@ const isGauge = node => node && isBar(node) && gaugeOf(node);
 
 /** A bar; with chart="ring" (or "donut") drawn round, its count in the hole; with chart="column" (or "vertical") standing up. */
 // Classes the stylesheet draws, as eye-x-name: effects for any box, and themes for a screen.
-export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'hud', 'console', 'terminal']);
+export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'hud', 'dashboard', 'terminal']);
 export const classNames = attrs => (attrs.class ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 /** The built-in classes a tag asks for, as the classes to put on its box. */
-export const builtIns = attrs => [...new Set(classNames(attrs).filter(name => BUILT_INS.has(name)))].map(name => `eye-x-${name}`);
+// A word a model may write for a look, never taught: in web code a console is a text terminal.
+const LOOK_ALIAS = { console: 'terminal' };
+export const builtIns = attrs => [...new Set(classNames(attrs).map(name => LOOK_ALIAS[name] ?? name).filter(name => BUILT_INS.has(name)))].map(name => `eye-x-${name}`);
 
 // Styles defined by <styles> anywhere in the open chat, set before drawing, and the named styles of the screen
 // being drawn: the chat's with the screen's own on top. CSS by lower-case name.

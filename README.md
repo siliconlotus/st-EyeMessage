@@ -42,7 +42,7 @@ Three kinds of name are kept apart:
 A screen can be plain lines, or nested tags of the model's own naming. Nothing in it is predefined; each tag is drawn by its shape, and each section is a card:
 
 ```
-<screen title="MV Corrigan · Engine Room" class="console">
+<screen title="MV Corrigan · Engine Room" class="dashboard">
 <heading>214°</heading><speed>11.2 kn</speed><rudder>3° port</rudder>
 <engines><port value=88 max=100 chart=ring color="red" badge="Vibration"/><starboard value=74 max=100 chart=ring color="#3fc1ff"/></engines>
 <tanks><fuel value=62 max=100 chart=column color="color-mix(in srgb, orange 70%, gold)"/><ballast value=40 max=100 chart=column color="blue"/><fresh_water value=85 max=100 chart=column color="#5fe0c0b3"/><lube_oil value=18 max=100 chart=column color="red" alert="Low"/></tanks>
@@ -68,7 +68,7 @@ A screen can be plain lines, or nested tags of the model's own naming. Nothing i
   - `ticks`: tick marks round the rings inside. `caps`: spaced capitals.
 - Built-in looks on a screen or any tag in it, combined as `class="banner pulse"` and coloured by the tag's `color`: `banner`, `glow`, `pulse`, `blink`, `flicker`, `cut`, `brackets`, `scanlines`, `ticks`, `runes` and `caps`.
 - **Display element scale** in the settings panel is how big the drawn elements are, as a multiple of their usual size. It moves only these elements, not the chat around them, for a display where they come out small beside text that reads fine. It writes `--eyemessage-scale`, so custom CSS can set it per chat or per character instead.
-- On the screen, `class` also takes a theme: `hud`, `console` or `terminal`, all three on dark ground. A theme draws the screen and its sections in its own colours, so it looks the same in a light or a dark SillyTavern theme.
+- On the screen, `class` also takes a theme: `hud`, `dashboard` (a panel of gauges) or `terminal`, all three on dark ground. `console` draws a terminal, as it means in web code. A theme draws the screen and its sections in its own colours, so it looks the same in a light or a dark SillyTavern theme.
 - A theme is mixed from two colours the screen hands it: `color`, the colour the whole display is built from, and `bg`, the ground it sits on. `<screen class="terminal" color="crimson">` is a crimson terminal rather than a green one with crimson bars, and `<screen class="hud" color="amber" bg="#140b02">` is an amber HUD on near-black. Give a `bg` in the theme's own register: a theme's text follows the theme, not the ground, so dark paper under `parchment` leaves dark ink on it. Both are taken as written, where a `color` on a tag *inside* the screen is mixed with the text colour so the mark reads on any theme. `style` on the screen still comes after both.
 - `<styles>` names your own CSS, for any tag to use with `class`: `<styles><warning>color:red;font-weight:bold</warning></styles>` and then `<fuel class="warning">Low</fuel>`. A style defined in any message lasts the whole chat, so the model writes it once; the model is told which names the chat already has. A later definition replaces an earlier one, and messages already on screen show it when they are next drawn, such as when the chat is reopened. A tag can take several names, as `class="warning big"`; built-in looks come first, then named styles, then the tag's own `style`. A style is also a tag of its own, drawn as a screen in that style, so `<wanted>` is `<screen class="wanted">`, unless its name is already a word: a tag, a kind below, a built-in look, or an HTML element. `type` is read as `class`. The CSS is copied onto each tag as it is drawn, so it never reaches the rest of the page.
 - Saved styles, in the EyeMessage panel, hold the same definitions without the `<styles>` tag, one per line: `<club>color:gold;background:#080808</club>`. They are kept for every chat, so any message can use one. The model is told a saved style's name, never its CSS, once a message or the Author's Note uses it with `class`, so a house style costs a word a turn in the chats that use it and nothing elsewhere. A `<styles>` definition in the chat replaces a saved one of the same name.
@@ -92,7 +92,7 @@ Each object also answers to the words a model is likely to reach for, none of th
 |---|---|
 | document | letter, note, postcard, diary, journal (handwritten); invitation; parchment, scroll (aged paper); receipt, invoice, bill, ticket (a narrow till roll); memo, report, contract, newspaper, poster, telegram, doc, paper |
 | sign | chalkboard, blackboard (black slate in a wooden frame); whiteboard (in the theme's colours, in marker); gravestone, headstone, tombstone (cut stone); plaque (brass); placard, billboard, nameplate, noticeboard, neon, graffiti |
-| screen | hud, console, terminal (themes as well), status, stats, statblock, card, window, panel, monitor, display, interface, log, notification, phone |
+| screen | hud, dashboard, terminal, console (themes as well), status, stats, statblock, card, window, panel, monitor, display, interface, log, notification, phone |
 
 A terminal or a feed is written as plain lines and keeps its spacing. Tag-like text that is never closed and carries no attributes, such as `cp <from> <to>`, is read as plain lines too.
 

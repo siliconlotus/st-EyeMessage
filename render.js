@@ -33,11 +33,12 @@ Seen 9:43 PM
 const DM_EXAMPLE = `<thread app="Signal"><dm from="@tobias" display_name="Tobias">Call me when you are free.</dm></thread>`;
 
 const SCREEN_EXAMPLE = `Example, a screen with structure:
-<screen title="MV Corrigan · Engine Room" class="console" color="#ffb000" bg="#140b02" title-style="letter-spacing:0.2em" section-style="border-radius:0">
+<screen title="MV Corrigan · Engine Room" class="dashboard" color="#ffb000" bg="#140b02" title-style="letter-spacing:0.2em" section-style="border-radius:0">
+<styles><warn>text-shadow:0 0 6px currentColor</warn></styles>
 <heading>214°</heading><speed>11.2 kn</speed><rudder>3° port</rudder>
 <engines><port value=88 max=100 chart=ring color="red" badge="Vibration"/><starboard value=74 max=100 chart=ring color="#3fc1ff"/></engines>
 <tanks><fuel value=62 max=100 chart=column color="color-mix(in srgb, orange 70%, gold)"/><ballast value=40 max=100 chart=column color="blue"/><fresh_water value=85 max=100 chart=column color="#5fe0c0b3"/><lube_oil value=18 max=100 chart=column color="#f00" alert="Low"/></tanks>
-<log><entry time="04:10">Bilge pump 2 cycled twice in ten minutes</entry><entry time="05:30">Chief Okafor took the watch</entry></log>
+<log><entry time="04:10" class="warn">Bilge pump 2 cycled twice in ten minutes</entry><entry time="05:30">Chief Okafor took the watch</entry></log>
 </screen>`;
 
 const DOCUMENT_EXAMPLE = `<document title="FORM 66-B" class="typed" align="center" color="navy" bg="#e8eef5"><applicant>Nicholas Parsons</applicant><status badge="Pending">Unbound soul</status><sin_affinity value=84 max=100 chart=segments color="#d4203f"/></document>
@@ -48,7 +49,7 @@ const SIGN_EXAMPLE = `<sign color="gold" bg="#3b0d0dcc" class="glow">THE GILDED 
 
 const HUD_EXAMPLE = `Example, a screen in a built-in theme, with built-in classes and one style of its own:
 <screen title="ISV KESTREL // BRIDGE" class="hud">
-<styles><hot>color:#ff3b3b;text-shadow:0 0 8px #ff3b3b</hot></styles>
+<styles><hot>color:#ff3b3b;text-shadow:0 0 8px currentColor</hot></styles>
 <condition class="banner pulse" color="#ff3b3b" alert="Hull breach · Deck 4">Red alert</condition>
 <shields><fore value=34 max=100 chart=ring color="#ff3b3b"/><aft value=91 max=100 chart=ring/><port value=78 max=100 chart=ring/><starboard value=80 max=100 chart=ring/></shields>
 <power><engines value=6 max=10 chart=column/><weapons value=9 max=10 chart=column color="#ff3b3b"/><shields value=8 max=10 chart=column color="#5ab0ff"/><life_support value=3 max=10 chart=column color="#ffb000" alert="Rerouted"/></power>
@@ -86,7 +87,7 @@ export function instructionFor(tags = TAGS, { hud = false, styles = [] } = {}) {
 When someone in the scene reads or looks at a written or on-screen thing, give its words inside one of these tags, where a blockquote would otherwise go. Inside the tag go only the object's own words, in its writer's voice; narration stays outside. A turn in which nobody reads anything uses none.`,
         [...taught.map(tag => `- \`${TAG_GUIDE[tag][0]}\` ${TAG_GUIDE[tag][1]}`), kinds].filter(Boolean).join('\n'),
         [threads, messages && `{{user}}'s own messages appear in the history as \`<sms to="…">\` or \`<dm to="…">\`.`].filter(Boolean).join(' '),
-        surfaces.length && `${objects} nested tags of your own naming, one fact to a tag, and \`color\`, \`bg\`, \`align\`, \`style\` and \`class\` on any tag. Charts: \`chart=ring\`, \`column\` or \`segments\`, else a bar. Looks for \`class\`: banner, glow, pulse, blink, flicker, cut, brackets, scanlines, ticks, runes, caps${has('screen') ? '; on a screen, also the themes hud, console and terminal' : ''}. \`<styles>\` names your own CSS for the whole chat: define each style once, and never repeat it.`,
+        surfaces.length && `${objects} nested tags of your own naming, one fact to a tag, and \`color\`, \`bg\`, \`align\`, \`style\` and \`class\` on any tag. Charts: \`chart=ring\`, \`column\` or \`segments\`, else a bar. Looks for \`class\`: banner, glow, pulse, blink, flicker, cut, brackets, scanlines, ticks, runes, caps${has('screen') ? '; on a screen, also the themes hud, dashboard and terminal' : ''}. \`<styles>\` names your own CSS for the whole chat: define each style once, and never repeat it.`,
         surfaces.length && defined && `Styles already defined in this chat, to use with \`class\`: ${defined}.`,
         messages && `Example, ${has('sms') && has('dm') ? 'two conversations' : 'a conversation'} in one turn:\nTwo people answer while the kettle is still filling.\n${[has('sms') && SMS_EXAMPLE, has('dm') && DM_EXAMPLE].filter(Boolean).join('\n')}`,
         has('screen') && SCREEN_EXAMPLE,
@@ -109,7 +110,7 @@ export const KINDS = {
         'newspaper', 'poster', 'telegram', 'receipt', 'invoice', 'bill', 'ticket', 'doc', 'paper'],
     sign: ['placard', 'plaque', 'billboard', 'nameplate', 'noticeboard', 'chalkboard', 'blackboard',
         'whiteboard', 'neon', 'graffiti', 'gravestone', 'headstone', 'tombstone'],
-    screen: ['hud', 'console', 'terminal', 'status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor',
+    screen: ['hud', 'dashboard', 'terminal', 'console', 'status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor',
         'display', 'interface', 'log', 'notification', 'phone', 'system_window'],
 };
 const ALIAS = Object.fromEntries(Object.entries(KINDS).flatMap(([tag, words]) => words.map(word => [word, [tag, word]])));
@@ -412,7 +413,9 @@ function objectHtml(tag, a, rawBody, w, own, group = '') {
     const align = surface && safeAlign(a.align ?? a['text-align']);
     const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && `text-align:${align}`, surface && a['title-style']);
     const nested = structured ? structuredBody(rawBody, { sectionStyle: a['section-style'] }) : null;
-    return `\n\n${boxOpen(tag, a, w, surface)}${top}${w.head}${title}${nested ?? (writing ? writingHtml(rawBody) : bodyHtml(rawBody))}</div>\n\n`;
+    // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
+    const text = rawBody.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
+    return `\n\n${boxOpen(tag, a, w, surface)}${top}${w.head}${title}${nested ?? (writing ? writingHtml(text) : bodyHtml(text))}</div>\n\n`;
 }
 
 /**

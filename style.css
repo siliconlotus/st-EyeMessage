@@ -756,7 +756,7 @@
    --element-base, the ground it sits on. A screen's `color` and `bg` replace them (render.js sets
    --element-paint and --element-ground from those), so class="terminal" color="crimson" is a crimson
    terminal rather than a green one with crimson bars. A theme whose accent stands against its shell, as the
-   console's orange does against its blue, gives a colour it is handed to both. ---- */
+   dashboard's orange does against its blue, gives a colour it is handed to both. ---- */
 .custom-eye-screen.custom-eye-x-hud {
     --element-mix: 88%;
     --element-shell: var(--element-paint, #00e5ff);
@@ -791,8 +791,9 @@
     box-shadow: inset 0 0 12px color-mix(in srgb, var(--element-shell) 13%, transparent);
 }
 
-/* The console's accent stands against its shell, so its own two differ; a given colour takes both. */
-.custom-eye-screen.custom-eye-x-console {
+/* A dashboard: a panel of gauges. Its accent stands against its shell, so its own two differ; a given colour
+   takes both. */
+.custom-eye-screen.custom-eye-x-dashboard {
     --element-mix: 88%;
     --element-shell: var(--element-paint, #4f93c8);
     --element-base: var(--element-ground, #07111c);
