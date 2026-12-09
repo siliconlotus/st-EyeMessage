@@ -19,7 +19,7 @@ It needs a SillyTavern build that has the message formatter hook (`getContext().
 | `<thread>` | one conversation: the texts or app messages inside it share a panel, and emails share a card. `app` names its app once; `title` names a group |
 | `<chat title="Channel or stream">` | a live text chat with many participants, one `Name: message` per line |
 | `<email from="Sender" subject="Subject line">` | an email. `attachments` names the files on it |
-| `<letter from="Sender">` | anything on paper, in handwriting; add `typed` for print, as on a receipt, drawn in typewriter letters with its spacing kept |
+| `<document from="Sender">` | anything on paper, printed unless its `class` says otherwise: `letter` and `note` are written by hand, and `printed`, `typed` or `handwritten` says how any of them was made. `<letter>` is short for `<document class="letter">` |
 | `<sign>` | anything posted or painted |
 | `<screen title="What it is">` | anything else on a display, or the status window of a game-like System |
 
@@ -84,6 +84,8 @@ Behind the built-in looks are pieces a style can use directly:
 
 `<system_window>`, as older chats have it, is drawn as a screen.
 
+A document and a sign are built like a screen and take everything it does: nested structure, `color`, `bg`, `style`, `align`, `title-style` and `class`, built-in looks and saved styles included. They keep their own colours rather than the theme's, so on them `color` is the ink or the lettering and `bg` the paper or the board. A letter or a note is prose: a tag written inside one is part of the writing rather than a row.
+
 A terminal or a feed is written as plain lines and keeps its spacing. Tag-like text that is never closed and carries no attributes, such as `cp <from> <to>`, is read as plain lines too.
 
 About emails:
@@ -101,7 +103,7 @@ About conversations:
 - Messages outside a `<thread>` are grouped by who is in them.
 - `time` is optional on any message.
 - A plain line between the messages of a thread is drawn as a note.
-- An email, letter, sign, screen or live chat inside a thread is drawn as itself, outside the panel. With no messages before it, it carries the thread's title.
+- An email, document, sign, screen or live chat inside a thread is drawn as itself, outside the panel. With no messages before it, it carries the thread's title.
 - Each sender gets a stable colour from a hash of the name.
 
 ## Telling the model
@@ -245,7 +247,7 @@ Screens take their colours from your SillyTavern theme: the main text colour, sh
 .custom-eye-screen { --element-ink: #dcdcd2; --element-accent: #58a6ff; }
 ```
 
-A screen also reads `--element-layer` (the shade behind sections), `--element-line` (rules and borders), `--element-muted` (labels), `--element-font` (the font inside it), `--element-label-font` (its labels and section headings) and `--element-radius` (the corners of its sections and cells). Set in a named style, these make a house style for one place, as `<styles><club>--element-accent:#f2c335;--element-font:Georgia,serif;--element-radius:0;background:#080808;color:#f4f4f2</club></styles>`.
+A screen, a document or a sign also reads `--element-layer` (the shade behind sections), `--element-line` (rules and borders), `--element-muted` (labels), `--element-font` (the font inside it), `--element-label-font` (its labels and section headings) and `--element-radius` (the corners of its sections and cells). Set in a named style, these make a house style for one place, as `<styles><club>--element-accent:#f2c335;--element-font:Georgia,serif;--element-radius:0;background:#080808;color:#f4f4f2</club></styles>`.
 
 Every other object sets both its background and its text colour, so it reads the same on a light or a dark theme. Keep that pairing when you change one.
 

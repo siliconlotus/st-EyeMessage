@@ -1,6 +1,6 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
 import { escapeHtml, parseAttrs, inlineMarks, safeAlign, safeColour, span, unescapeHtml, withStyle } from './html.js';
-import { structuredBody, builtIns, ownCss } from './structure.js';
+import { structuredBody, builtIns, ownCss, classNames } from './structure.js';
 
 /**
  * The tags, each with the form shown to the model and what it is for.
@@ -11,7 +11,7 @@ const TAG_GUIDE = {
     dm: ['<dm app="App name" from="@handle" display_name="Display name">', 'a direct message inside an app, one tag per message. `from` is the account\'s handle. `display_name` is the name that account shows; give it on the account\'s first message in a thread.'],
     chat: ['<chat title="Channel or stream">', 'a live text chat with many participants: a stream chat, a guild channel, a comment thread. Inside it, one line per message, written `Name: message`.'],
     email: ['<email from="Sender" subject="Subject line">', 'an email. An optional `attachments` names the files on it, with commas between.'],
-    letter: ['<letter from="Sender">', 'anything on paper: a letter, a note, a card, a receipt. It is drawn handwritten; mark printed paper, such as a receipt or a typed letter, with `typed`: `<letter from="Harbour Café" typed>`.'],
+    document: ['<document from="Sender">', 'anything on paper. It is printed unless its `class` says otherwise: a `letter` or a `note` is written by hand, and `printed`, `typed` or `handwritten` says how any of them was made, combined as `class="letter typed"`. A letter may also be its own tag: `<letter from="Mara">`.'],
     sign: ['<sign>', 'anything posted or painted: a sign, a placard, a chalkboard.'],
     screen: ['<screen title="What it is">', 'anything else on a display: a terminal, a feed, an app, a record, the status window of a game-like System. A record, form or listing gets structure, with nested tags of your own naming; a tag with `value` and `max` is drawn as a bar, as a ring with `chart=ring`, standing up with `chart=column`, or in blocks with `chart=segments`. A terminal or a running feed stays as plain lines.'],
 };
@@ -21,7 +21,7 @@ export const TAGS = Object.keys(TAG_GUIDE);
 
 /** What each tag is called in the settings panel. */
 export const TAG_LABELS = {
-    sms: 'Texts', dm: 'App messages', chat: 'Live chats', email: 'Emails', letter: 'Letters and notes',
+    sms: 'Texts', dm: 'App messages', chat: 'Live chats', email: 'Emails', document: 'Letters and documents',
     sign: 'Signs', screen: 'Screens',
 };
 
@@ -85,11 +85,26 @@ When someone in the scene reads or looks at a written or on-screen thing, give i
 /** Number of sender hues. style.css defines one `.custom-eye-hue-N` class per bucket. */
 export const HUES = 24;
 
-/** Tags no longer taught that older chats hold, and the tag each is drawn as. */
-const FORMER = { system_window: 'screen' };
+/** Words a model may write for a taught tag, and what each is drawn as: the tag, then the class words the
+ *  word implies, put before any the model wrote. They are not taught, so they cost nothing in the instruction.
+ *  A former name that older chats still hold is the same mechanism. */
+const ALIAS = { system_window: ['screen'], letter: ['document', 'letter'] };
+
+/** The objects built on one surface. A document and a sign are built like a screen and take everything it
+ *  can hold; they change only its defaults, such as keeping their own colours instead of the theme's. */
+const SURFACES = new Set(['screen', 'document', 'sign']);
+
+// What set a document, and so its letterforms. A kind brings its own, and a maker named in the class
+// overrides it, the last one named if there are several. With neither, a document is printed.
+const KIND_MAKER = { letter: 'hand', note: 'hand' };
+const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand' };
+const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1)
+    ?? words.map(w => KIND_MAKER[w]).find(Boolean) ?? 'printed';
+// Kinds that are prose: a tag written inside one is part of the writing, not a row of a form.
+const PROSE = new Set(['letter', 'note']);
 
 // The attribute part allows ">" inside a quoted value, e.g. subject="Q3 > Q2".
-const TAG_RE = new RegExp(`<(${[...TAGS, 'thread', ...Object.keys(FORMER)].join('|')})\\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\\s\\S]*?)</\\1>`, 'gi');
+const TAG_RE = new RegExp(`<(${[...TAGS, 'thread', ...Object.keys(ALIAS)].join('|')})\\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\\s\\S]*?)</\\1>`, 'gi');
 const CHAT_LINE = /^([^:\n]{1,32}?):\s+(\S.*)$/;
 
 // Code: a fenced block, or a span in backticks on one line. A tag in code is quoted, not written: "use the `<screen>` tag".
@@ -164,10 +179,11 @@ const threadTitle = t => t.title || t.name || t.display_name || t['display-name'
 function readMessage(rawTag, rawAttrs, thread = {}) {
     const a = parseAttrs(rawAttrs);
     let tag = rawTag.toLowerCase();
-    tag = FORMER[tag] ?? tag;
+    const [aliased, ...implied] = ALIAS[tag] ?? [];
+    if (aliased) tag = aliased;
+    const cls = [...implied, a.class].filter(Boolean).join(' ');
+    if (cls) a.class = cls;
     a.app ||= thread.app;
-    // A letter is handwritten; `typed`, a bare word, marks one that is printed.
-    if (tag === 'letter' && /(?:^|\s)typed(?=\s|$)/i.test(rawAttrs.replace(/"[^"]*"|'[^']*'/g, ''))) a.typed ||= 'typed';
     if (isPhone(a.app)) {
         a.app = '';
         if (tag === 'dm') tag = 'sms';
@@ -261,18 +277,21 @@ function emailBody(raw, attachments = '') {
     return span('eye-body', paragraphs + span('eye-par eye-signoff', signoff)) + span('eye-files', files);
 }
 
-/** The start of an object's container. A screen may paint itself with `color` and `bg`, and override anything with `style`. */
+/** The start of an object's container. A surface (a screen, a document, a sign) may paint itself with `color`
+ *  and `bg`, take built-in looks and saved styles by `class`, and override anything with `style`. */
 function boxOpen(tag, a, w, themed) {
-    const classes = ['eye', `eye-${tag}`, w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls, a.app && `eye-app-${normaliseName(a.app)}`, ...(tag === 'screen' ? builtIns(a) : []), tag === 'letter' && a.typed && 'eye-typed'];
-    // On a screen the two colours are a vocabulary of their own: --element-paint is the colour it is built
-    // from and --element-ground the ground it sits on, which every theme mixes its own look out of. Both
-    // paint the box itself, so they are taken as given rather than mixed towards the reader's text colour.
-    const screen = tag === 'screen';
-    const accent = themed && safeColour(a.color ?? a.colour, screen);
-    const ground = screen && safeColour(a.bg ?? a.background, true);
+    const surface = SURFACES.has(tag);
+    const classes = ['eye', `eye-${tag}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
+        a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []), tag === 'document' && `eye-${makerOf(classNames(a))}`];
+    // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
+    // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the
+    // display's ground, the paper, the board). Both paint the box itself, so they are taken as given rather
+    // than mixed towards the reader's text colour.
+    const accent = themed && safeColour(a.color ?? a.colour, surface);
+    const ground = surface && safeColour(a.bg ?? a.background, true);
     return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, accent && `--element-accent:${accent}`,
-        screen && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
-        themed && (screen ? ownCss(a) : a.style));
+        surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
+        themed && (surface ? ownCss(a) : a.style));
 }
 
 const subjectOf = a => a.subject || a.title || '';
@@ -307,12 +326,14 @@ function objectHtml(tag, a, rawBody, w, own, group = '') {
     }
     const top = span('eye-thread', span('eye-group', escapeHtml(group))
         + span('eye-to', w.outgoing && a.to ? `To ${escapeHtml(people(a.to).join(', '))}` : ''));
-    const structured = tag === 'screen';
-    const align = structured && safeAlign(a.align ?? a['text-align']);
-    const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && `text-align:${align}`, structured && a['title-style']);
-    // A screen may hold nested tags; it is then drawn as a hierarchy, not as lines.
+    // A surface holds nested tags as a hierarchy rather than lines, unless it is prose: a tag in a letter is
+    // part of the writing.
+    const surface = SURFACES.has(tag);
+    const structured = surface && !(tag === 'document' && classNames(a).some(word => PROSE.has(word)));
+    const align = surface && safeAlign(a.align ?? a['text-align']);
+    const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && `text-align:${align}`, surface && a['title-style']);
     const nested = structured ? structuredBody(rawBody, { sectionStyle: a['section-style'] }) : null;
-    return `\n\n${boxOpen(tag, a, w, structured)}${top}${w.head}${title}${nested ?? bodyHtml(rawBody)}</div>\n\n`;
+    return `\n\n${boxOpen(tag, a, w, surface)}${top}${w.head}${title}${nested ?? bodyHtml(rawBody)}</div>\n\n`;
 }
 
 /**

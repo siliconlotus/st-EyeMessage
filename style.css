@@ -298,38 +298,55 @@
     color: var(--element-muted);
 }
 
-/* ---- Letter, note, card, receipt ---- */
-.custom-eye-letter {
+/* ---- Surface: what a screen, a document and a sign are all built on ----
+   Its layers, lines and muted text are mixed from its own text colour, so whatever sets that colour and a
+   background carries through to everything drawn on it: the structure inside, the built-in looks, a saved
+   style. A screen takes its colour from the SillyTavern theme; a document and a sign bring their own. */
+.custom-eye-surface {
+    --element-ink: currentColor;
+    --element-accent: currentColor;
+    --element-layer: color-mix(in srgb, currentColor 5%, transparent);
+    --element-line: color-mix(in srgb, currentColor 18%, transparent);
+    --element-muted: color-mix(in srgb, currentColor 68%, transparent);
+}
+/* Structure on paper or a board is set in that object's own face, unless a style names one. */
+:is(.custom-eye-document, .custom-eye-sign) .custom-eye-sw { font-family: var(--element-font, inherit); }
+
+/* ---- Document: a letter, a note, a form, any paper ----
+   Paper keeps its own colours on any theme: color is its ink and bg its paper. */
+.custom-eye-document {
     max-width: var(--eyemessage-w-paper);
     padding: 1.1em 1.4em;
     font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
     font-size: calc(1em * var(--eyemessage-scale, 1));
     line-height: 1.55;
-    color: #2b2118;
-    background: #f3ead8;
-    border: 1px solid #d9cbb0;
+    color: var(--element-paint, #2b2118);
+    background: var(--element-ground, #f3ead8);
+    border: 1px solid var(--element-line);
     box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.3);
 }
 /* SillyTavern shadows the text of every element, which smudges ink on paper. */
-.custom-eye-letter, .custom-eye-letter * { text-shadow: none; }
-.custom-eye-letter .custom-eye-head {
+.custom-eye-document, .custom-eye-document * { text-shadow: none; }
+.custom-eye-document .custom-eye-head {
     font-variant: small-caps;
     letter-spacing: 0.04em;
-    color: #6b5a45;
+    color: var(--element-muted);
 }
-/* Typed: a typewriter's or a till's letters, each the same width, with the spacing kept, so columns line up. */
-.custom-eye-letter.custom-eye-typed .custom-eye-body { font-family: "Courier New", Courier, ui-monospace, monospace; font-size: 0.95em; white-space: pre-wrap; }
-/* Handwritten in pen, from whatever hand the reader's system has, unless it is typed. font-size-adjust
-   evens out the sizes of the different hands. */
-.custom-eye-letter:not(.custom-eye-typed) :is(.custom-eye-body, .custom-eye-title) {
+/* Printed is the paper's own face, above. Typed: a typewriter's letters, each the same width, with the
+   spacing kept, so columns line up. */
+.custom-eye-document.custom-eye-typed .custom-eye-body { font-family: "Courier New", Courier, ui-monospace, monospace; font-size: 0.95em; white-space: pre-wrap; }
+/* Written in pen, from whatever hand the reader's system has, in a blue-black ink unless it is given another.
+   font-size-adjust evens out the sizes of the different hands. */
+.custom-eye-document.custom-eye-hand :is(.custom-eye-body, .custom-eye-title) {
     font-family: "Bradley Hand", "Segoe Print", Noteworthy, "Ink Free", casual, cursive;
     font-size-adjust: 0.5;
     font-size: 1.08em;
     line-height: 1.5;
-    color: #22304f;
+    color: var(--element-paint, #22304f);
 }
 
-/* ---- Sign, placard, chalkboard ---- */
+/* ---- Sign, placard, chalkboard ----
+   A board keeps its own colours on any theme: color is its lettering and bg its board. */
 .custom-eye-sign {
     width: fit-content;
     max-width: 100%;
@@ -340,10 +357,10 @@
     font-family: "Gill Sans", "Trebuchet MS", sans-serif;
     font-weight: 600;
     letter-spacing: 0.06em;
-    color: #f0e9d6;
-    background: #2a2f36;
-    border: 2px solid #f0e9d6;
-    outline: 3px solid #2a2f36;
+    color: var(--element-paint, #f0e9d6);
+    background: var(--element-ground, #2a2f36);
+    border: 2px solid currentColor;
+    outline: 3px solid var(--element-ground, #2a2f36);
 }
 
 /* ---- Screen: terminal, feed, app, record ----
@@ -352,11 +369,7 @@
    text colour, so a style that sets a background and a colour carries through. A color attribute on the screen, or on
    a section inside it, sets --element-accent. */
 .custom-eye-screen {
-    --element-ink: currentColor;
     --element-accent: var(--SmartThemeQuoteColor);
-    --element-layer: color-mix(in srgb, currentColor 5%, transparent);
-    --element-line: color-mix(in srgb, currentColor 18%, transparent);
-    --element-muted: color-mix(in srgb, currentColor 68%, transparent);
     max-width: var(--eyemessage-w-wide);
     padding: 0 0 0.8em;
     overflow: hidden;
@@ -563,16 +576,16 @@
 @keyframes eye-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 @keyframes eye-flicker { 0%, 100% { opacity: 1; } 8% { opacity: 0.6; } 10% { opacity: 1; } 52% { opacity: 0.8; } 54% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-    .custom-eye-screen, .custom-eye-screen * { animation: none !important; }
+    .custom-eye-surface, .custom-eye-surface * { animation: none !important; }
 }
 
-/* ---- Built-in classes: class="banner pulse" on a screen or any tag in it, drawn as eye-x-name. Each takes the
+/* ---- Built-in classes: class="banner pulse" on a screen, a document or a sign, or any tag in one, drawn as eye-x-name. Each takes the
    tag's colour (--element-tint), else the accent. A theme sets the screen's own background; brackets draw on ::before
    and scanlines on ::after, so they stack with a theme and with a style's own background. ---- */
-:is(.custom-eye-screen, .custom-eye-screen *):is(.custom-eye-x-banner, .custom-eye-x-glow, .custom-eye-x-brackets, .custom-eye-x-scanlines, .custom-eye-x-ticks, .custom-eye-x-runes) {
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-banner, .custom-eye-x-glow, .custom-eye-x-brackets, .custom-eye-x-scanlines, .custom-eye-x-ticks, .custom-eye-x-runes) {
     --element-x: var(--element-tint, var(--element-accent));
 }
-.custom-eye-screen .custom-eye-x-banner {
+.custom-eye-surface .custom-eye-x-banner {
     margin: 0.3em 0 0.5em;
     padding: 0.45em 0.8em;
     font-size: 1.3em;
@@ -585,20 +598,20 @@
     border: 1px solid var(--element-x);
     box-shadow: 0 0 16px color-mix(in srgb, var(--element-x) 40%, transparent), inset 0 0 18px color-mix(in srgb, var(--element-x) 25%, transparent);
 }
-.custom-eye-screen .custom-eye-x-banner, .custom-eye-screen .custom-eye-x-banner * { overflow-wrap: normal; }
-.custom-eye-screen .custom-eye-x-banner > .custom-eye-sw-label { flex-basis: auto; align-self: center; font-size: 0.6em; letter-spacing: 0.15em; }
-:is(.custom-eye-screen, .custom-eye-screen *).custom-eye-x-glow { text-shadow: 0 0 6px var(--element-x); --element-glow: drop-shadow(0 0 4px var(--element-x)); }
-:is(.custom-eye-screen, .custom-eye-screen *).custom-eye-x-ticks { --element-ticks: color-mix(in srgb, var(--element-x) 55%, transparent); }
-:is(.custom-eye-screen, .custom-eye-screen *).custom-eye-x-caps { text-transform: uppercase; letter-spacing: 0.08em; }
-:is(.custom-eye-screen, .custom-eye-screen *).custom-eye-x-pulse { animation: eye-pulse 1.6s ease-in-out infinite; }
-:is(.custom-eye-screen, .custom-eye-screen *).custom-eye-x-blink { animation: eye-blink 1s infinite; }
-:is(.custom-eye-screen, .custom-eye-screen *).custom-eye-x-flicker { animation: eye-flicker 3s infinite; }
-:is(.custom-eye-screen, .custom-eye-screen *):is(.custom-eye-x-cut, .custom-eye-x-hud .custom-eye-sw-group) {
+.custom-eye-surface .custom-eye-x-banner, .custom-eye-surface .custom-eye-x-banner * { overflow-wrap: normal; }
+.custom-eye-surface .custom-eye-x-banner > .custom-eye-sw-label { flex-basis: auto; align-self: center; font-size: 0.6em; letter-spacing: 0.15em; }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-glow { text-shadow: 0 0 6px var(--element-x); --element-glow: drop-shadow(0 0 4px var(--element-x)); }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-ticks { --element-ticks: color-mix(in srgb, var(--element-x) 55%, transparent); }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-caps { text-transform: uppercase; letter-spacing: 0.08em; }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-pulse { animation: eye-pulse 1.6s ease-in-out infinite; }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-blink { animation: eye-blink 1s infinite; }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-flicker { animation: eye-flicker 3s infinite; }
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-cut, .custom-eye-x-hud .custom-eye-sw-group) {
     border-radius: 0;
     clip-path: polygon(0.7em 0, 100% 0, 100% calc(100% - 0.7em), calc(100% - 0.7em) 100%, 0 100%, 0 0.7em);
 }
-:is(.custom-eye-screen, .custom-eye-screen *):is(.custom-eye-x-brackets, .custom-eye-x-scanlines, .custom-eye-x-hud, .custom-eye-x-terminal) { position: relative; }
-:is(.custom-eye-screen, .custom-eye-screen *):is(.custom-eye-x-brackets, .custom-eye-x-hud)::before {
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-brackets, .custom-eye-x-scanlines, .custom-eye-x-hud, .custom-eye-x-terminal) { position: relative; }
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-brackets, .custom-eye-x-hud)::before {
     content: "";
     position: absolute;
     inset: -1px;
@@ -610,12 +623,12 @@
         conic-gradient(from 270deg at calc(100% - 2px) calc(100% - 2px), transparent 90deg, var(--element-x) 0) 100% 100% / 14px 14px no-repeat;
 }
 /* With cut corners, only the two corners left standing. */
-:is(.custom-eye-screen, .custom-eye-screen *):is(.custom-eye-x-cut.custom-eye-x-brackets, .custom-eye-x-hud)::before {
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-cut.custom-eye-x-brackets, .custom-eye-x-hud)::before {
     background:
         conic-gradient(from 180deg at calc(100% - 2px) 2px, transparent 90deg, var(--element-x) 0) 100% 0 / 18px 18px no-repeat,
         conic-gradient(from 0deg at 2px calc(100% - 2px), transparent 90deg, var(--element-x) 0) 0 100% / 18px 18px no-repeat;
 }
-:is(.custom-eye-screen, .custom-eye-screen *):is(.custom-eye-x-scanlines, .custom-eye-x-hud, .custom-eye-x-terminal)::after {
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-scanlines, .custom-eye-x-hud, .custom-eye-x-terminal)::after {
     content: "";
     position: absolute;
     inset: 0;

@@ -109,7 +109,7 @@ const isGauge = node => node && isBar(node) && gaugeOf(node);
 /** A bar; with chart="ring" (or "donut") drawn round, its count in the hole; with chart="column" (or "vertical") standing up. */
 // Classes the stylesheet draws, as eye-x-name: effects for any box, and themes for a screen.
 const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'hud', 'console', 'terminal', 'parchment']);
-const classNames = attrs => (attrs.class ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+export const classNames = attrs => (attrs.class ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 /** The built-in classes a tag asks for, as the classes to put on its box. */
 export const builtIns = attrs => [...new Set(classNames(attrs).filter(name => BUILT_INS.has(name)))].map(name => `eye-x-${name}`);
 

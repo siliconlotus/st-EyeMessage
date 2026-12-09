@@ -1,4 +1,4 @@
-// EyeMessage: draws message and object tags (<thread>, <sms>, <dm>, <chat>, <email>, <letter>, <sign>, <screen>)
+// EyeMessage: draws message and object tags (<thread>, <sms>, <dm>, <chat>, <email>, <document>, <sign>, <screen>)
 // as styled objects in chat. The tags themselves are listed in render.js.
 // The chat file and the prompt keep the plain tags; only the display changes. The look lives in style.css.
 import {

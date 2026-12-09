@@ -182,12 +182,8 @@ assert.equal(panels(renderArtifacts('<sms from="Mara">a</sms>\n<sms from="Mara">
     assert.ok(!renderArtifacts('<email from="B">Buy:\n\n- milk</email>').includes('eye-signoff'), 'a list is not one');
     assert.ok(!renderArtifacts(`<email from="B">Hi\n\n— ${'and on '.repeat(20)}</email>`).includes('eye-signoff'), 'nor is a long line');
     assert.ok(/<div class="eye eye-email[^"]*"[^>]* style="--element-accent:color-mix\([^"]*;background:#fff">/.test(renderArtifacts('<email from="B" color="red" style="background:#fff">x</email>')), 'a color or a style on the tag overrides the theme');
-    assert.ok(!renderArtifacts('<letter from="B" style="background:#fff">x</letter>').includes('style='), 'other objects still take none');
-    assert.ok(!renderArtifacts('<letter from="Mara">Hi</letter>').includes('eye-typed'), 'a letter is handwritten');
-    assert.ok(instructionFor(['letter']).includes('`typed`') && !instructionFor(['sms']).includes('`typed`'), 'the model is told how to mark print');
-    assert.ok(renderArtifacts('<letter from="Harbour Café" typed>Total 4.20</letter>').includes('eye-typed"'), 'unless it is typed');
-    assert.ok(renderArtifacts('<letter typed="yes" from="A">x</letter>').includes('eye-typed"'), 'written either way');
-    assert.ok(!renderArtifacts('<letter from="Mara typed it">x</letter>').includes('eye-typed') && !renderArtifacts('<sms from="A" typed>x</sms>').includes('eye-typed'), 'but not inside a value, nor on anything else');
+    assert.ok(!renderArtifacts('<sms from="B" style="background:#fff">x</sms>').includes('style='), 'a message still takes none');
+    assert.ok(instructionFor(['document']).includes('`typed`') && !instructionFor(['sms']).includes('`typed`'), 'the model is told how paper was made');
     assert.ok(instructionFor(['email']).includes('`attachments`'));
 }
 
@@ -246,7 +242,7 @@ assert.equal(panels(renderArtifacts('<sms from="Mara">a</sms>\n<sms from="Mara">
     assert.equal(conversationsIn('<thread app="Chatter"><email from="Frank">a</email></thread>')[0].app, '', 'a thread\'s app is not an email\'s');
     assert.deepEqual(subjects(renderArtifacts(`<thread>${mail('A')}\nTwo days later\n${mail('B')}</thread>`)), ['Lease', 'Lease'], 'a new card names its subject again');
     assert.deepEqual(order(renderArtifacts(`${mail('A')}\n<sms from="Bob">t</sms>\n${mail('B')}`)), [E, 'eye-convo', E]);
-    assert.ok(instructionFor(['email']).includes('`<thread>`') && !instructionFor(['letter']).includes('<thread>'), 'the model is told emails can go in a thread');
+    assert.ok(instructionFor(['email']).includes('`<thread>`') && !instructionFor(['document']).includes('<thread>'), 'the model is told emails can go in a thread');
 }
 
 // ---- <thread>: an explicit conversation ----
@@ -342,7 +338,7 @@ assert.ok(INSTRUCTION.includes('display_name="Display name"') && INSTRUCTION.inc
 
 // ---- a system window, as older chats have it, is a screen ----
 const status = renderArtifacts('The air chimes.\n<system_window title="Status">Name: Alice\nLevel: 3  →  4\n[Skill gained: Appraisal]</system_window>\nShe blinks.');
-assert.ok(status.includes('<div class="eye eye-screen eye-in">') && status.includes('<span class="eye-title">Status</span>'));
+assert.ok(status.includes('<div class="eye eye-screen eye-surface eye-in">') && status.includes('<span class="eye-title">Status</span>'));
 assert.ok(status.includes('Name: Alice<br>Level: 3  →  4<br>[Skill gained: Appraisal]'), 'its lines are kept as written');
 assert.ok(status.startsWith('The air chimes.') && status.endsWith('She blinks.'));
 assert.equal(renderArtifacts('<system>not ours</system>'), '<system>not ours</system>', 'a bare <system> tag is left alone');
@@ -417,7 +413,7 @@ assert.ok(screenGuide.includes('Example, a screen with structure') && !onlySigns
 assert.ok(screenGuide.includes('plain lines'));
 const screen = renderArtifacts(screenGuide.slice(screenGuide.indexOf('<screen title="MV Corrigan')));
 assert.equal(screen.trim().split('\n').length, 1, 'the whole screen is one line');
-assert.ok(screen.includes('<div class="eye eye-screen eye-in eye-x-console">') && !screen.includes('eye-body'), 'a screen in a built-in theme, with no CSS of its own');
+assert.ok(screen.includes('<div class="eye eye-screen eye-surface eye-in eye-x-console">') && !screen.includes('eye-body'), 'a screen in a built-in theme, with no CSS of its own');
 assert.ok(screen.includes('<span class="eye-sw-cells" style="--n:3"><span class="eye-sw-cell"><span class="eye-sw-label">Heading</span>'), 'short values side by side');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-ring" data-name="port"') && screen.includes('<span class="eye-sw-chip eye-sw-badge">Vibration</span>'), 'a ring with a badge');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-column" data-name="lube_oil"') && screen.includes('<span class="eye-sw-chip eye-sw-alert">Low</span>'), 'a column with an alert');
@@ -460,18 +456,19 @@ for (const bad of ['red; background:url(x)', 'rgb(1 2 3);color:red', 'url(x)', '
     assert.equal(safeColour(bad), '', bad);
 assert.ok(structuredBody('<fuel value=6 max=10 chart=column color="color-mix(in srgb, orange 70%, gold)"/>').includes('--element-bar:color-mix(in srgb, orange 70%, gold)'), 'a bar takes a mixed colour');
 assert.ok(structuredBody('<quest color="#00ff00">Find it<reward>1</reward></quest>').includes('<span class="eye-sw-group" style="--element-accent:#00ff00"><span class="eye-sw-heading" style="color:#00ff00">Find it'), 'a section colours its heading');
-assert.ok(renderArtifacts('<screen title="T" color="#c13584">x</screen>').includes('<div class="eye eye-screen eye-in" style="--element-accent:#c13584;--element-paint:#c13584">'), 'color on the screen is the colour it is painted from');
+assert.ok(renderArtifacts('<screen title="T" color="#c13584">x</screen>').includes('<div class="eye eye-screen eye-surface eye-in" style="--element-accent:#c13584;--element-paint:#c13584">'), 'color on the screen is the colour it is painted from');
 assert.ok(renderArtifacts('<screen title="T" class="hud" color="crimson" bg="#140306">x</screen>').includes('--element-accent:#d4203f;--element-paint:#d4203f;--element-ground:#140306'), 'a theme is given both the colour and the ground, as they were written');
 assert.ok(structuredBody('<hp value="4" max="8" color="crimson"/>').includes('--element-bar:color-mix(in srgb, #d4203f var(--element-mix, 58%), var(--element-ink))'), 'but a mark inside one is still mixed, by however much its surroundings ask for');
 assert.equal(safeColour('white', true), '#fff', 'white paints white rather than the text colour');
 assert.ok(renderArtifacts('<screen title="T" background="navy">x</screen>').includes('--element-ground:'), 'bg may be written as background');
 assert.ok(!renderArtifacts('<screen title="T" bg="chestnut">x</screen>').includes('--element-ground'), 'a ground that is not a colour is dropped');
-assert.ok(!renderArtifacts('<letter from="A" bg="navy">x</letter>').includes('--element-ground'), 'only a screen takes a ground');
+assert.ok(renderArtifacts('<letter from="A" bg="navy">x</letter>').includes('--element-ground'), 'paper takes a ground too, as its paper');
+assert.ok(!renderArtifacts('<email from="A" bg="navy">x</email>').includes('--element-ground'), 'but an email does not');
 for (const word of ['crimson', 'magenta', 'indigo', 'turquoise', 'amber', 'lime'])
     assert.ok(safeColour(word), `${word} is a colour a model may reach for`);
 assert.equal(safeColour('roan'), '', 'a word that is not a colour is still only a fact');
 assert.ok(!renderArtifacts('<screen title="T" color="x;y"><x><hp color="expression(1)">7</hp></x></screen>').includes('style='), 'a color that is not one is never CSS');
-assert.ok(!renderArtifacts('<sign color="#c13584">x</sign>').includes('style='), 'other objects take no accent');
+assert.ok(renderArtifacts('<sign color="#c13584">x</sign>').includes('--element-paint:#c13584'), 'a sign takes its lettering colour');
 for (const word of ['color', 'style', 'align', 'section-style', '<styles>', 'class']) assert.ok(screenGuide.includes(`\`${word}`), word);
 assert.ok(renderArtifacts('<screen title="T" class="runes"><a><v1>1</v1></a></screen>').includes('eye-x-runes'), 'runes is a built-in look');
 assert.ok(screenGuide.includes('`runes`'), 'and it is taught');
@@ -537,7 +534,7 @@ assert.ok(structuredBody('<a1 color="#ff0000" class="p">1</a1>').includes('<span
 assert.ok(structuredBody('<styles><banner>x:1</banner></styles><a class="banner"><v1>1</v1></a>').includes('<span class="eye-sw-group eye-x-banner" style="x:1">'), 'a style of the same name is put on top');
 assert.ok(structuredBody('<hp value=1 max=2 class="glow" color="#00ff00"/>').includes('<span class="eye-sw-bar eye-x-glow" data-name="hp" style="--element-tint:#00ff00;--element-bar:#00ff00">'), 'on bars too');
 assert.ok(structuredBody('<a1 class="cut">1</a1><b1>2</b1>').includes('<span class="eye-sw-cell eye-x-cut">'), 'and cells');
-assert.ok(renderArtifacts('<screen title="T" class="terminal glow">$ ls</screen>').includes('<div class="eye eye-screen eye-in eye-x-terminal eye-x-glow">'), 'a theme is a class on the screen, even of plain lines');
+assert.ok(renderArtifacts('<screen title="T" class="terminal glow">$ ls</screen>').includes('<div class="eye eye-screen eye-surface eye-in eye-x-terminal eye-x-glow">'), 'a theme is a class on the screen, even of plain lines');
 assert.ok(!renderArtifacts('<email from="a" subject="s" class="hud">x</email>').includes('eye-x-hud'), 'and only on a screen');
 
 // ---- styles defined anywhere in the chat ----
@@ -574,13 +571,13 @@ assert.ok(structuredBody(`<a1 style="${CSS}">1</a1><b1>2</b1>`).includes(`<span 
 assert.ok(structuredBody(`<x><a1 style="${CSS}">A value too long for any cell</a1></x>`).includes(`<span class="eye-sw-row" style="${CSS}">`), 'a longer value: its row');
 assert.ok(structuredBody(`<x style="${CSS}"><a1>1</a1></x>`).includes(`<span class="eye-sw-group" style="${CSS}">`), 'a section: its card');
 assert.ok(structuredBody(`<hp value="4" max="8" style="${CSS}"/>`).includes(`data-name="hp" style="${CSS}">`), 'a bar');
-assert.ok(renderArtifacts(`<screen title="T" style="${CSS}">x</screen>`).includes(`<div class="eye eye-screen eye-in" style="${CSS}">`), 'the screen itself');
+assert.ok(renderArtifacts(`<screen title="T" style="${CSS}">x</screen>`).includes(`<div class="eye eye-screen eye-surface eye-in" style="${CSS}">`), 'the screen itself');
 assert.ok(renderArtifacts(`<screen title="T" color="#c13584" style="${CSS}">x</screen>`).includes(`style="--element-accent:#c13584;--element-paint:#c13584;${CSS}"`), 'beside a color, which its own CSS still comes after');
 assert.ok(structuredBody("<x><a1 style='font-family:\"A B\"'>1</a1></x>").includes('style="font-family:&quot;A B&quot;"'), 'quote marks cannot end the attribute');
 assert.ok(structuredBody("<x><a1 style='a:b\"><img src=x>'>1</a1></x>").includes('style="a:b&quot;&gt;&lt;img src=x&gt;"'), 'nor can a tag be opened from it');
 assert.ok(structuredBody("<x><a1 style=\"content:'$&'\">1</a1></x>").includes("style=\"content:'$&amp;'\""), 'a "$" is only a "$"');
 assert.equal(renderArtifacts('<screen title="T" style="color:red;\n\n  top:0">x</screen>').trim().split('\n').length, 1, 'line breaks in it do not break the block');
-assert.ok(!renderArtifacts('<sign style="color:red">x</sign>').includes('style='), 'only on tags that hold structure');
+assert.ok(renderArtifacts('<sign style="color:red">x</sign>').includes('style="color:red"'), 'a sign takes a style, as a screen does');
 
 // ---- align: where an element's own words stand ----
 assert.ok(renderArtifacts('<screen title="T" align="center">x</screen>').includes('<span class="eye-title" style="text-align:center">T</span>'), 'on a screen it places the title');
@@ -964,6 +961,26 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(!/Id:? (2|TUE|File|SH|P-4)/.test(board), 'an id used as the name is not shown again');
     assert.ok(structuredBody('<x><lot id="7">Rope<weight>2 kg</weight></lot></x>').includes('Rope<span class="eye-sw-chip">Id 7</span>'), 'an id not used as the name is still shown');
     assert.ok(structuredBody('<x><item id="c1">Ana</item><item id="INV-809">Bo</item></x>').includes('<span class="eye-sw-value">INV-809 Bo</span>'), 'in a list, which shows no label, the id stands alone');
+}
+
+// ---- a document and a sign are built like a screen, and change only its defaults ----
+{
+    const doc = renderArtifacts('<document from="A">x</document>');
+    assert.ok(doc.includes('eye-document eye-surface') && doc.includes('eye-printed"'), 'a document is a surface, printed unless it says otherwise');
+    assert.equal(renderArtifacts('<letter from="Mara">Hi</letter>'), renderArtifacts('<document from="Mara" class="letter">Hi</document>'), '<letter> is a document of the letter kind');
+    assert.ok(renderArtifacts('<letter from="Mara">Hi</letter>').includes('eye-hand"'), 'which is written by hand');
+    assert.ok(renderArtifacts('<document from="A" class="letter typed">x</document>').includes('eye-typed"'), 'unless a maker says otherwise');
+    assert.ok(renderArtifacts('<document from="A" class="handwritten">x</document>').includes('eye-hand"'), 'and a maker needs no kind');
+    assert.ok(renderArtifacts('<document from="A" class="typed handwritten">x</document>').includes('eye-hand"'), 'the last maker named wins');
+    const form = renderArtifacts('<document title="Form 66-B"><applicant>Parsons</applicant><hp value="4" max="8"/></document>');
+    assert.ok(form.includes('eye-sw-row') && form.includes('eye-sw-bar'), 'a document holds structure');
+    const letter = renderArtifacts('<letter from="Bo"><greeting>Dear Ann,</greeting> I hope you are well.</letter>');
+    assert.ok(!letter.includes('eye-sw') && letter.includes('Dear Ann,'), 'but a letter is prose: a tag in it is part of the writing');
+    assert.ok(renderArtifacts('<sign><open>9 to 5</open></sign>').includes('eye-sw-row'), 'a sign holds structure too');
+    assert.ok(renderArtifacts('<document class="pulse">x</document>').includes('eye-x-pulse'), 'and takes the built-in looks');
+    assert.ok(renderArtifacts('<sign color="crimson" bg="#111">OPEN</sign>').includes('--element-paint:#d4203f;--element-ground:#111'), 'its colour and ground are its lettering and board, taken as given');
+    assert.ok(renderArtifacts('<screen title="S">' + STYLES + 'x</screen><sign class="loud">OPEN</sign>').includes('font-weight:800'), 'and a saved style');
+    assert.ok(renderArtifacts('<document title="T" align="center" title-style="letter-spacing:0.3em">x</document>').includes('style="text-align:center;letter-spacing:0.3em"'), 'and align and title-style');
 }
 
 console.log('ok: all checks passed');
