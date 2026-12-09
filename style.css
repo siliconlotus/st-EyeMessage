@@ -298,6 +298,19 @@
     font: 900 0.9em "Font Awesome 6 Free";
     color: var(--element-muted);
 }
+/* What the file is, by its extension or the icon named for it. */
+.custom-eye-file-file::before { content: "\f15b"; }
+.custom-eye-file-lines::before { content: "\f15c"; }
+.custom-eye-file-pdf::before { content: "\f1c1"; }
+.custom-eye-file-word::before { content: "\f1c2"; }
+.custom-eye-file-excel::before { content: "\f1c3"; }
+.custom-eye-file-powerpoint::before { content: "\f1c4"; }
+.custom-eye-file-image::before { content: "\f1c5"; }
+.custom-eye-file-zipper::before { content: "\f1c6"; }
+.custom-eye-file-audio::before { content: "\f1c7"; }
+.custom-eye-file-video::before { content: "\f1c8"; }
+.custom-eye-file-code::before { content: "\f1c9"; }
+.custom-eye-file-csv::before { content: "\f6dd"; }
 
 /* ---- Surface: what a screen, a document and a sign are all built on ----
    Its layers, lines and muted text are mixed from its own text colour, so whatever sets that colour and a

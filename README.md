@@ -18,7 +18,7 @@ It needs a SillyTavern build that has the message formatter hook (`getContext().
 | `<dm app="App name" from="@handle" display_name="Display name">` | a direct message inside an app |
 | `<thread>` | one conversation: the texts or app messages inside it share a panel, and emails share a card. `app` names its app once; `title` names a group |
 | `<chat title="Channel or stream">` | a live text chat with many participants, one `Name: message` per line |
-| `<email from="Sender" subject="Subject line">` | an email. `attachments` names the files on it |
+| `<email from="Sender" subject="Subject line">` | an email. Each file on it is an `<attachment filename="…"/>` inside |
 | `<document from="Sender">` | anything on paper, printed unless its `class` says otherwise: `letter` and `note` are written by hand, and `printed`, `typed` or `handwritten` says how any of them was made. `<letter>` is short for `<document class="letter">` |
 | `<sign>` | anything posted or painted |
 | `<screen title="What it is">` | anything else on a display, or the status window of a game-like System |
@@ -98,7 +98,7 @@ A terminal or a feed is written as plain lines and keeps its spacing. Tag-like t
 
 About emails:
 
-- The sender may be a name, an address, or both, as `from="Frank Stone <frank@example.com>"`; the address is drawn on its own line. `to`, `time` and `attachments` are optional. `attachments` is a list of file names with commas between.
+- The sender may be a name, an address, or both, as `from="Frank Stone <frank@example.com>"`; the address is drawn on its own line. `to` and `time` are optional. A file on the email is `<attachment filename="plan.pdf"/>` in its body (`name`, or the name between the tags, also works), drawn with an icon for its kind: by its extension, or by a Font Awesome file icon given as `icon="fa-file-pdf"`. An `attachments` attribute, a list with commas between, works too.
 - A leading `RE:` or `FWD:` in the subject is drawn as a pill. A short last line that starts with a long dash or `--`, such as `— Frank`, is drawn as the sign-off.
 - Emails that follow each other in a `<thread>` are drawn as one card, and so are emails outside one that follow each other on the same subject. A subject is shown once, until it changes; `RE:` and `FWD:` do not count as a change. A text, a screen or a plain line between two emails ends the card.
 - Its colours come from the SillyTavern theme. The badge and the edge are in the sender's colour. `color` on the tag changes the edge, and `style` (inline CSS) changes anything else: `style="background:#fff;color:#222"` is a white page.

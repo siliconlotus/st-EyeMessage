@@ -166,7 +166,7 @@ assert.equal(panels(renderArtifacts('<sms from="Mara">a</sms>\n<sms from="Mara">
     assert.ok(mail.includes('<span class="eye-time">9:41 AM</span>'));
     assert.deepEqual([...mail.matchAll(/<span class="eye-par">(.*?)<\/span>/g)].map(m => m[1]), ['Alice —', 'One,<br>still one. She said &#34;yes', 'No&#34; then.'], 'a paragraph each; SillyTavern would squash a blank line made of line breaks');
     assert.ok(mail.includes('<span class="eye-par eye-signoff">— Frank</span>'));
-    assert.ok(mail.includes('<span class="eye-files"><span class="eye-file">plan.pdf</span><span class="eye-file">sizes &lt;1&gt;.xlsx</span></span>'));
+    assert.ok(mail.includes('<span class="eye-files"><span class="eye-file eye-file-pdf">plan.pdf</span><span class="eye-file eye-file-excel">sizes &lt;1&gt;.xlsx</span></span>'));
     assert.equal(mail.trim().split('\n').length, 1, 'one line, so Markdown leaves it alone');
 
     const sent = renderArtifacts('<email to="Gina (Print Works)" subject="Re: Posters">tonight</email>', me, 'Alice');
@@ -184,7 +184,10 @@ assert.equal(panels(renderArtifacts('<sms from="Mara">a</sms>\n<sms from="Mara">
     assert.ok(/<div class="eye eye-email[^"]*"[^>]* style="--element-accent:color-mix\([^"]*;background:#fff">/.test(renderArtifacts('<email from="B" color="red" style="background:#fff">x</email>')), 'a color or a style on the tag overrides the theme');
     assert.ok(!renderArtifacts('<sms from="B" style="background:#fff">x</sms>').includes('style='), 'a message still takes none');
     assert.ok(instructionFor(['document']).includes('typed, handwritten') && !instructionFor(['sms']).includes('typed'), 'the model is told how paper was made');
-    assert.ok(instructionFor(['email']).includes('attachments="report.pdf"'), 'the model is shown attachments');
+    assert.ok(instructionFor(['email']).includes('<attachment filename="…"/>') && !instructionFor(['email']).includes('.pdf'), 'the model is shown attachments, with no file name to copy');
+    const files = renderArtifacts('<email from="Ana">See attached.\n<attachments><attachment filename="example.pdf" icon="fa-file-pdf" />\n<attachment name="shot.PNG"/><attachment>notes.weird</attachment><attachment filename="x" icon="fa-file-zipper"></attachment></attachments></email>');
+    assert.ok(files.includes('<span class="eye-par">See attached.</span>'), 'the attachment tags leave the body');
+    assert.ok(files.includes('<span class="eye-files"><span class="eye-file eye-file-pdf">example.pdf</span><span class="eye-file eye-file-image">shot.PNG</span><span class="eye-file">notes.weird</span><span class="eye-file eye-file-zipper">x</span></span>'), 'each is a chip, its icon by extension or named');
 }
 
 // ---- A tag in code is quoted, not written ----

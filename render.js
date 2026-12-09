@@ -10,7 +10,7 @@ const TAG_GUIDE = {
     sms: ['<sms from="Contact name">', 'a phone text, one tag per message.'],
     dm: ['<dm app="App name" from="@handle" display_name="Display name">', 'a direct message in an app, one tag per message; `display_name` on the account\'s first message in a thread.'],
     chat: ['<chat title="Channel or stream">', 'a live chat with many people, one `Name: message` line each.'],
-    email: ['<email from="Sender" subject="Subject line" attachments="report.pdf">', 'an email.'],
+    email: ['<email from="Sender" subject="Subject line">', 'an email. A file sent with it goes inside, as `<attachment filename="…"/>`.'],
     document: ['<document from="Sender">', 'anything on paper. Kinds: letter, note, postcard, receipt, parchment, memo. Made: printed, typed, handwritten.'],
     sign: ['<sign>', 'anything posted, painted or carved. Kinds: chalkboard, whiteboard, gravestone, plaque.'],
     screen: ['<screen title="What it is">', 'anything else on a display: a terminal, a feed, an app, a record, a game-like System\'s status window. A terminal or a running feed stays as plain lines.'],
@@ -348,13 +348,35 @@ function emailSubject(subject) {
     return span('eye-re', prefix.toUpperCase()) + escapeHtml(rest);
 }
 
-/** An email's paragraphs, with a closing line such as "— Frank" apart from them, and its attachments. */
+// What a file is, for its icon: by its extension, or by a Font Awesome name a model gives as `icon`.
+const FILE_KIND = Object.fromEntries(Object.entries({
+    pdf: 'pdf', word: 'doc docx odt rtf pages', excel: 'xls xlsx ods numbers', csv: 'csv tsv', powerpoint: 'ppt pptx odp key',
+    image: 'png jpg jpeg gif webp svg heic bmp tif tiff', zipper: 'zip rar 7z tar gz tgz', audio: 'mp3 wav m4a ogg flac aac',
+    video: 'mp4 mov avi mkv webm', code: 'js ts py html css json xml c cpp h java rb go rs sh', lines: 'txt md log',
+}).flatMap(([kind, exts]) => exts.split(' ').map(ext => [ext, kind])));
+const ICON_KIND = new Set([...Object.values(FILE_KIND), 'file', 'paperclip']);
+const fileKind = (name, icon = '') => {
+    const named = icon.toLowerCase().match(/^fa-(?:file-)?([\w-]+)$/)?.[1];
+    return ICON_KIND.has(named) ? named : FILE_KIND[name.toLowerCase().match(/\.(\w+)$/)?.[1]] ?? '';
+};
+// A file on an email: <attachment filename="plan.pdf"/>, or the name between the tags.
+const ATTACHMENT = /<attachment\b((?:[^>"']|"[^"]*"|'[^']*')*?)\/?>(?:([^<]*)<\/attachment>)?/gi;
+
+/** An email's paragraphs, with a closing line such as "— Frank" apart from them, and its attachments: the
+ *  <attachment> tags in it, and the older `attachments` attribute, a list with commas between. */
 function emailBody(raw, attachments = '') {
+    const found = people(attachments).map(name => [name, '']);
+    raw = raw.replace(ATTACHMENT, (_, rawAttrs, inside = '') => {
+        const a = parseAttrs(rawAttrs);
+        const name = (a.filename || a.name || a.file || inside).trim();
+        if (name) found.push([name, a.icon ?? '']);
+        return '';
+    }).replace(/<\/?attachments\b[^>]*>/gi, '');
     const text = inlineMarks(raw.trim());
     const [, main, signoff] = text.match(/^([\s\S]*\S)\s*\n[ \t]*((?:[—–]|--).{1,60})$/) ?? ['', text, ''];
     // SillyTavern squashes a blank line made of <br>s, so each paragraph is a block of its own.
     const paragraphs = main.split(/\r?\n(?:[ \t]*\r?\n)+/).map(p => span('eye-par', p.replace(/\r?\n/g, '<br>'))).join('');
-    const files = people(attachments).map(f => span('eye-file', escapeHtml(f))).join('');
+    const files = found.map(([name, icon]) => span(['eye-file', fileKind(name, icon) && `eye-file-${fileKind(name, icon)}`].filter(Boolean).join(' '), escapeHtml(name))).join('');
     return span('eye-body', paragraphs + span('eye-par eye-signoff', signoff)) + span('eye-files', files);
 }
 
