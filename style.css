@@ -598,7 +598,7 @@
 }
 .custom-eye-sw-cells + *,
 .custom-eye-sw-rows > * + .custom-eye-sw-cells { margin-top: 0.35em; }
-.custom-eye-sw-cell .custom-eye-sw-label { display: block; font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.05em; }
+.custom-eye-sw-cell > .custom-eye-sw-label { display: block; font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.05em; }
 .custom-eye-sw-cell .custom-eye-sw-chips { flex-wrap: wrap; margin-left: 0.6em; vertical-align: middle; }
 .custom-eye-sw-cell .custom-eye-sw-chip { white-space: nowrap; }
 
@@ -615,16 +615,22 @@
 }
 .custom-eye-sw-disabled { opacity: 0.45; }
 
-/* A group as one strip, as class="inline" asks: small labels before their values, dots between, wrapping as text. */
+/* A group as one strip, as class="inline" asks: small labels before their values, dots between, wrapping as text.
+   The group is framed as a box, like the fields beside it, and headed as a section inside a section. */
+.custom-eye-sw-boxed { padding: 0.45em 0.7em 0.55em; }
+.custom-eye-sw-boxed > .custom-eye-sw-heading { font-size: 1em; letter-spacing: 0; text-transform: none; color: inherit; margin-bottom: 0.15em; }
+.custom-eye-sw-rows > * + .custom-eye-sw-boxed,
+.custom-eye-sw-boxed + * { margin-top: 0.35em; }
 .custom-eye-sw-inline { display: block; padding: 0.15em 0; line-height: 1.75; }
 /* Each field is one unit, so a line breaks only between fields; its dot ends the line before. */
 .custom-eye-sw-field { display: inline-block; max-width: 100%; font-weight: 600; }
 .custom-eye-sw-field:not(:last-child)::after { content: "·"; margin: 0 0.55em; font-weight: 400; opacity: 0.5; }
 .custom-eye-sw-field .custom-eye-sw-label { margin-right: 0.4em; font-size: 0.72em; font-weight: 400; text-transform: uppercase; letter-spacing: 0.05em; }
 .custom-eye-sw-field .custom-eye-sw-chip { margin-left: 0.4em; }
-/* class="inline stacked": each label above its value, the fields side by side as columns of their own width. */
+/* class="inline stacked": each label above its value, the fields side by side, each its own width and then sharing
+   what room is left, so a line is filled. */
 .custom-eye-x-stacked > .custom-eye-sw-inline { display: flex; flex-wrap: wrap; gap: 0.3em 1.4em; line-height: 1.35; }
-.custom-eye-x-stacked > .custom-eye-sw-inline > .custom-eye-sw-field { display: flex; flex-direction: column; align-items: flex-start; }
+.custom-eye-x-stacked > .custom-eye-sw-inline > .custom-eye-sw-field { display: flex; flex: 1 0 auto; flex-direction: column; align-items: flex-start; }
 .custom-eye-x-stacked > .custom-eye-sw-inline > .custom-eye-sw-field::after { content: none; }
 .custom-eye-x-stacked > .custom-eye-sw-inline .custom-eye-sw-label { margin-right: 0; }
 .custom-eye-x-stacked > .custom-eye-sw-inline .custom-eye-sw-value { flex: none; }
@@ -777,22 +783,20 @@
     background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--element-x) 8%, transparent) 0 1px, transparent 1px 4px);
 }
 
-/* class="runes": carving under the words. It is drawn on the body rather than on the screen, because a theme
-   has already taken the screen's ::before and ::after. Elder Futhark is in most system fonts, so no web font
-   is loaded for it; where it is missing the band simply does not show. A style carves its own with
-   --element-runes, which is any CSS string: --element-runes:"ᚱᛁᛒᚠ". */
+/* class="runes": carving under the words, a tile of runes repeated to fill the box however tall it is. It is
+   drawn on the body rather than on the screen, because a theme has already taken the screen's ::before and
+   ::after. The tile is a mask, so the carving takes the tag's colour. Elder Futhark is in most system fonts, so no
+   web font is loaded for it; where it is missing the band simply does not show. */
 .custom-eye-x-runes :is(.custom-eye-sw, .custom-eye-body) { position: relative; }
 .custom-eye-x-runes :is(.custom-eye-sw, .custom-eye-body)::before {
-    content: var(--element-runes, "ᛇᚿᛅᛧᛟᛛᚰᛎᛔᛠᛣᛑᛏᚡᛛᛈᛇᛅᚹᛍᚩᚫᛂᚯᛜᚧᛧᛖᛝᛎᚷᛈᚡᛜᛪᛋᛢᛄᚭᚧᚮᛒᚵᛦᚬᛖᛧᛆᛨᚨᛟᚶᛝᚻᛁᚻᛕᛌᛓᚻᛨᚩᚯᚯᚴᛢᛐᚽᛈᛇᛃᚪᛞᛎᚬᚹᛔᛂᚿᛓᚩᚯᛅᚸᚴᛉᛃᛍᚨᛘᛥᛢᛩᛕᛤᚼ");
+    content: "";
     position: absolute;
     inset: -0.6em -0.3em;
-    overflow: hidden;
     pointer-events: none;
-    font-size: 1.2em;
-    line-height: 1.45;
-    letter-spacing: 0.3em;
-    word-break: break-all;
-    color: var(--element-x);
+    background: var(--element-x);
+    --runes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='116' font-family='serif' font-size='19'%3E%3Ctext x='4' y='22' textLength='462' lengthAdjust='spacing'%3E%E1%9B%87%E1%9A%BF%E1%9B%85%E1%9B%A7%E1%9B%9F%E1%9B%9B%E1%9A%B0%E1%9B%8E%E1%9B%94%E1%9B%A0%E1%9B%A3%E1%9B%91%E1%9B%8F%E1%9A%A1%E1%9B%9B%E1%9B%88%E1%9B%87%E1%9B%85%E1%9A%B9%E1%9B%8D%E1%9A%A9%E1%9A%AB%E1%9B%82%E1%9A%AF%3C/text%3E%3Ctext x='14' y='51' textLength='462' lengthAdjust='spacing'%3E%E1%9B%9C%E1%9A%A7%E1%9B%A7%E1%9B%96%E1%9B%9D%E1%9B%8E%E1%9A%B7%E1%9B%88%E1%9A%A1%E1%9B%9C%E1%9B%AA%E1%9B%8B%E1%9B%A2%E1%9B%84%E1%9A%AD%E1%9A%A7%E1%9A%AE%E1%9B%92%E1%9A%B5%E1%9B%A6%E1%9A%AC%E1%9B%96%E1%9B%A7%E1%9B%86%3C/text%3E%3Ctext x='4' y='80' textLength='462' lengthAdjust='spacing'%3E%E1%9B%A8%E1%9A%A8%E1%9B%9F%E1%9A%B6%E1%9B%9D%E1%9A%BB%E1%9B%81%E1%9A%BB%E1%9B%95%E1%9B%8C%E1%9B%93%E1%9A%BB%E1%9B%A8%E1%9A%A9%E1%9A%AF%E1%9A%AF%E1%9A%B4%E1%9B%A2%E1%9B%90%E1%9A%BD%E1%9B%88%E1%9B%87%E1%9B%83%E1%9A%AA%3C/text%3E%3Ctext x='14' y='109' textLength='462' lengthAdjust='spacing'%3E%E1%9B%9E%E1%9B%8E%E1%9A%AC%E1%9A%B9%E1%9B%94%E1%9B%82%E1%9A%BF%E1%9B%93%E1%9A%A9%E1%9A%AF%E1%9B%85%E1%9A%B8%E1%9A%B4%E1%9B%89%E1%9B%83%E1%9B%8D%E1%9A%A8%E1%9B%98%E1%9B%A5%E1%9B%A2%E1%9B%A9%E1%9B%95%E1%9B%A4%E1%9A%BC%3C/text%3E%3C/svg%3E");
+    -webkit-mask: var(--runes) 0 0 / 24em auto repeat;
+    mask: var(--runes) 0 0 / 24em auto repeat;
     opacity: 0.14;
 }
 

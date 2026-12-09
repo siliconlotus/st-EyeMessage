@@ -197,9 +197,11 @@ function draw(node, listed, sectionStyle, widths) {
         const titled = before.length <= 40 && !before.includes('\n') && before;
         const heading = titled ? html(before) : escapeHtml(naming(node) || label(node.words));
         const within = [sectionStyle, node.attrs['section-style']].filter(Boolean).join(';');
-        return look('<span class="eye-sw-group">', node, css('--element-accent', colourOf(node)), sectionStyle)
+        // An inline group reads as one field drawn compactly, so it is framed as a box, like the fields beside it.
+        const inline = classNames(node.attrs).includes('inline');
+        return look(`<span class="${inline ? 'eye-sw-cell eye-sw-boxed' : 'eye-sw-group'}">`, node, css('--element-accent', colourOf(node)), sectionStyle)
             + `${withStyle(span('eye-sw-heading', heading + chips(node, !titled)), alignOf(node), css('color', colourOf(node)))}`
-            + `${(classNames(node.attrs).includes('inline') ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
+            + `${(inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809".
     const title = listed ? givenName(node) || idName(node, true) || '' : naming(node);
