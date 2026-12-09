@@ -1101,4 +1101,13 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
     assert.ok(renderArtifacts('<screen><x>1</x><button title="disabled" label="Go"/></screen>').includes('<span class="eye-sw-button">Go</span>'), 'disabled in a quoted value is not the flag');
 }
 
+// ---- a section's own text ----
+{
+    const mixed = renderArtifacts('<screen><target_01 badge="Pride"><id>#519</id><name>Rory</name>Ladder 14, Thursday night.</target_01></screen>');
+    assert.ok(mixed.includes('<span class="eye-sw-heading">Target 01<span class="eye-sw-chip eye-sw-badge">Pride</span></span>'), 'text after its elements does not head a section');
+    assert.match(mixed, /Rory(<\/span>)+<span class="eye-sw-note">Ladder 14, Thursday night\.<\/span>/, 'it is a note in its place');
+    assert.ok(renderArtifacts('<screen><bag>Backpack<item>Rope</item><item>Lamp</item></bag></screen>').includes('<span class="eye-sw-heading">Backpack</span>'), 'a short line before them still heads it');
+    assert.ok(renderArtifacts('<screen><pack>A long line of text that is far too long to be a heading.<item>Rope</item></pack></screen>').includes('<span class="eye-sw-heading">Pack</span><span class="eye-sw-note">A long line'), 'a long one is a note too');
+}
+
 console.log('ok: all checks passed');

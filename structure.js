@@ -179,8 +179,9 @@ function bar(node) {
 /**
  * One element, drawn by its shape:
  * - with value and max: a bar, a ring or a column;
- * - with elements inside: a section, headed by its own text if it has any, else by its name, and styled by the
- *   section-style of the screen and the sections around it, then by its own style;
+ * - with elements inside: a section, headed by a short line of text before its first element if it has one,
+ *   else by its name, and styled by the section-style of the screen and the sections around it, then by its own
+ *   style. Any other text in it is a note in its place;
  * - otherwise: a row. One of several siblings with the same name is a list item and shows no label.
  */
 function draw(node, listed, sectionStyle) {
@@ -189,10 +190,14 @@ function draw(node, listed, sectionStyle) {
     const inside = elements(node);
     const text = textOf(node);
     if (inside.length) {
-        const heading = text ? html(text) : escapeHtml(naming(node) || label(node.words));
+        const first = node.children.indexOf(inside[0]);
+        const before = node.children.slice(0, first).join('').trim();
+        const titled = before.length <= 40 && !before.includes('\n') && before;
+        const heading = titled ? html(before) : escapeHtml(naming(node) || label(node.words));
         const within = [sectionStyle, node.attrs['section-style']].filter(Boolean).join(';');
         return look('<span class="eye-sw-group">', node, css('--element-accent', colourOf(node)), sectionStyle)
-            + `${withStyle(span('eye-sw-heading', heading + chips(node, !text)), alignOf(node), css('color', colourOf(node)))}${drawAll(node, within)}</span>`;
+            + `${withStyle(span('eye-sw-heading', heading + chips(node, !titled)), alignOf(node), css('color', colourOf(node)))}`
+            + `${drawMixed(titled ? node.children.slice(first) : node.children, within)}</span>`;
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809".
     const title = listed ? givenName(node) || idName(node, true) || '' : naming(node);
@@ -250,6 +255,21 @@ function drawAll(parent, sectionStyle) {
     return `<span class="eye-sw-rows">${out}</span>`;
 }
 
+/** Children in order: each run of elements drawn together, each stretch of text between them a note in its place. */
+function drawMixed(children, sectionStyle) {
+    const parts = [];
+    let run = [];
+    const flush = () => { if (run.length) { parts.push(drawAll({ name: '', attrs: {}, children: run }, sectionStyle)); run = []; } };
+    for (const child of children) {
+        if (typeof child !== 'string') { run.push(child); continue; }
+        if (!child.trim()) continue;
+        flush();
+        parts.push(span('eye-sw-note', html(child)));
+    }
+    flush();
+    return parts.join('');
+}
+
 /**
  * Whether the text is built of tags. Words that only look like tags are never closed and carry no
  * attributes, as in a terminal's `cp <from> <to>`.
@@ -271,16 +291,5 @@ export function structuredBody(rawBody, { sectionStyle } = {}) {
     root.children = root.children.filter(c => !styles.includes(c));
     named = new Map([...chatStyles, ...styles.flatMap(definitions)]);
     if (!elements(root).length) return null;
-    // Text that stands between the top-level elements is kept, each stretch as a note in its place.
-    const parts = [];
-    let run = [];
-    const flush = () => { if (run.length) { parts.push(drawAll({ name: '', attrs: {}, children: run }, sectionStyle)); run = []; } };
-    for (const child of root.children) {
-        if (typeof child !== 'string') { run.push(child); continue; }
-        if (!child.trim()) continue;
-        flush();
-        parts.push(span('eye-sw-note', html(child)));
-    }
-    flush();
-    return `<span class="eye-sw">${parts.join('')}</span>`;
+    return `<span class="eye-sw">${drawMixed(root.children, sectionStyle)}</span>`;
 }
