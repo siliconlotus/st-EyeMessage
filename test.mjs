@@ -978,7 +978,7 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(!letter.includes('eye-sw') && letter.includes('Dear Ann,'), 'but a letter is prose: a tag in it is part of the writing');
     assert.ok(renderArtifacts('<sign><open>9 to 5</open></sign>').includes('eye-sw-row'), 'a sign holds structure too');
     assert.ok(renderArtifacts('<document class="pulse">x</document>').includes('eye-x-pulse'), 'and takes the built-in looks');
-    assert.ok(renderArtifacts('<sign color="crimson" bg="#111">OPEN</sign>').includes('--element-paint:#d4203f;--element-ground:#111'), 'its colour and ground are its lettering and board, taken as given');
+    assert.ok(renderArtifacts('<sign color="crimson" bg="#111">OPEN</sign>').includes('--element-paint:crimson;--element-ground:#111'), 'its colour and ground are its lettering and board, taken as given');
     assert.ok(renderArtifacts('<screen title="S">' + STYLES + 'x</screen><sign class="loud">OPEN</sign>').includes('font-weight:800'), 'and a saved style');
     assert.ok(renderArtifacts('<document title="T" align="center" title-style="letter-spacing:0.3em">x</document>').includes('style="text-align:center;letter-spacing:0.3em"'), 'and align and title-style');
 }
@@ -1024,5 +1024,12 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(scroll.includes('eye-document') && scroll.includes('eye-k-parchment') && scroll.includes('eye-sw-row'), 'parchment is paper that holds structure');
     assert.ok(!renderArtifacts('<screen class="parchment">x</screen>').includes('eye-x-parchment'), 'and no longer a screen theme');
 }
+
+// ---- paper and boards take a colour name exactly as CSS has it; a screen takes the tuned one ----
+assert.ok(renderArtifacts('<document bg="black">x</document>').includes('--element-ground:black'), 'black paper is black');
+assert.ok(renderArtifacts('<sign color="Navy">x</sign>').includes('--element-paint:navy'), 'navy lettering is navy');
+assert.ok(renderArtifacts('<letter color="#1d2a44">x</letter>').includes('--element-paint:#1d2a44'), 'and hex is as written');
+assert.ok(renderArtifacts('<screen class="hud" color="crimson">x</screen>').includes('--element-paint:#d4203f'), 'a screen keeps the tuning');
+assert.ok(renderArtifacts('<document title="T"><fee color="red">4</fee></document>').includes('color-mix(in srgb, #f85149'), 'and a tag inside paper still mixes towards its ink');
 
 console.log('ok: all checks passed');

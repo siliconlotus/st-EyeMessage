@@ -63,6 +63,13 @@ export function safeColour(value = '', raw = false) {
     return raw ? colour : `color-mix(in srgb, ${colour} var(--element-mix, 58%), var(--element-ink))`;
 }
 
+/** A colour as CSS itself defines it, for an object that brings its own colours, such as paper, which no theme
+ *  shades: bg="black" is black. Anything but a name is read as safeColour reads it. */
+export function exactColour(value = '') {
+    const name = value.trim().toLowerCase();
+    return CSS_COLOURS.has(name) ? name : safeColour(value, true);
+}
+
 /** Where the model asked for text to stand, as a text-align value: left, center or right. Otherwise ''. */
 export function safeAlign(value = '') {
     const text = value.trim().toLowerCase().replace('centre', 'center');

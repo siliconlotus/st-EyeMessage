@@ -1,5 +1,5 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
-import { escapeHtml, parseAttrs, inlineMarks, safeAlign, safeColour, span, unescapeHtml, withStyle } from './html.js';
+import { escapeHtml, parseAttrs, inlineMarks, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
 import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames } from './structure.js';
 
 /**
@@ -324,9 +324,11 @@ function boxOpen(tag, a, w, themed) {
     // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
     // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the
     // display's ground, the paper, the board). Both paint the box itself, so they are taken as given rather
-    // than mixed towards the reader's text colour.
-    const accent = themed && safeColour(a.color ?? a.colour, surface);
-    const ground = surface && safeColour(a.bg ?? a.background, true);
+    // than mixed towards the reader's text colour. A screen sits on the reader's theme, so its names are the
+    // tuned ones; paper and boards have colours of their own, so theirs are the names exactly as CSS has them.
+    const colour = tag === 'document' || tag === 'sign' ? exactColour : value => safeColour(value, surface);
+    const accent = themed && colour(a.color ?? a.colour);
+    const ground = surface && colour(a.bg ?? a.background);
     return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, accent && `--element-accent:${accent}`,
         surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
         themed && (surface ? ownCss(a) : a.style));
