@@ -426,10 +426,10 @@ assert.ok(renderArtifacts('<screen title="Card"><email>bob@example.com</email><s
 
 // ---- nested tags: short values among long ones, names with spaces, a quote left open ----
 const cellsIn = html => [...html.matchAll(/eye-sw-cells" style="--n:\d+;--len:\d+">(.*?)<\/span><\/span><\/span>/g)].map(m => m[1].match(/eye-sw-cell"/g)?.length);
-const lotBody = structuredBody('<lot><name>Bob</name><volume>3 L</volume><grade>A long value that is no cell, being far too long for one</grade><solo>x</solo></lot>');
+const lotBody = structuredBody('<lot><name>Bob</name><volume>3 L</volume><grade>A long value that is no cell, being far too long for two lines of one</grade><solo>x</solo></lot>');
 assert.deepEqual(cellsIn(lotBody), [2], 'short values next to each other are cells even when a long one follows');
 assert.ok(lotBody.includes('<span class="eye-sw-label">Grade</span>') && lotBody.includes('<span class="eye-sw-row"><span class="eye-sw-label">Solo</span>'), 'a long value, and a short one on its own, are rows');
-assert.deepEqual(cellsIn(structuredBody('<a><avoid>Cold</avoid><avoid>Noise</avoid><why>A long value that is no cell, being far too long for one</why></a>')), [], 'repeated tags among others stay a list');
+assert.deepEqual(cellsIn(structuredBody('<a><avoid>Cold</avoid><avoid>Noise</avoid><why>A long value that is no cell, being far too long for two lines of one</why></a>')), [], 'repeated tags among others stay a list');
 const spaced = structuredBody('<lot><Donor ID>#1</Donor ID><Total Volume>7 L</Total Volume></lot>');
 assert.ok(spaced.includes('>Donor ID</span>') && spaced.includes('>Total Volume</span>'), 'a name with spaces is kept whole');
 assert.ok(structuredBody('<Storage used value="3" max="5"/>').includes('<span class="eye-sw-label">Storage used</span>'), 'on a self-closing tag too');
@@ -1113,11 +1113,11 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
 // ---- records of one name share a layout ----
 {
     const t = (where, when) => `<target name="X"><where>${where}</where><when>${when}</when><build>6'1" / 215 lbs (Muscular / Ginger)</build></target>`;
-    const roster = structuredBody(`<targets>${t('Boston Fire Dept. Ladder 14', 'Thursday, 01:15')}${t('Private Luxury Yacht, Puget Sound', 'Saturday, 21:40')}</targets>`);
-    assert.ok(!roster.includes('eye-sw-cell'), 'a field too long in one record is a row in all of them');
+    const roster = structuredBody(`<targets>${t('Boston Fire Dept. Ladder 14', 'Thursday, 01:15')}${t('Private Luxury Yacht moored off Bainbridge Island, Puget Sound', 'Saturday, 21:40')}</targets>`);
+    assert.equal(roster.match(/eye-sw-row"><span class="eye-sw-label">Where/g)?.length, 2, 'a field too long in one record is a row in all of them');
     const short = structuredBody(`<targets>${t('Ladder 14', 'Thursday, 01:15')}${t('Puget Sound', 'Saturday, 21:40')}</targets>`);
     assert.equal(short.match(/eye-sw-cells"/g)?.length, 2, 'and a field short in all of them is a box in all');
-    assert.equal(structuredBody(`<a>${t('Private Luxury Yacht, Puget Sound', 'Sat')}</a><b><where>Ladder 14</where><when>Thu</when></b>`).match(/eye-sw-cells"/g)?.length, 1, 'records of other names are judged on their own');
+    assert.equal(structuredBody(`<a>${t('Private Luxury Yacht moored off Bainbridge Island, Puget Sound', 'Sat')}</a><b><where>Ladder 14</where><when>Thu</when></b>`).match(/eye-sw-cells"/g)?.length, 2, 'records of other names are judged on their own');
 }
 
 console.log('ok: all checks passed');

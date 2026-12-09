@@ -102,9 +102,9 @@ function chips(node, named = true) {
     }).join('');
 }
 
-/** A short value with nothing else to it but a look or a modifier, such as <str>7</str>: one that fits half a
- *  screen's width, about 30 characters. A run of these is laid out side by side. */
-const isCell = (node, length = textOf(node).length) => !elements(node).length && Object.keys(node.attrs).every(key => MODIFIERS.has(key) || lookKeys(node).includes(key)) && textOf(node).length > 0 && length <= 30;
+/** A short value with nothing else to it but a look or a modifier, such as <str>7</str>: one that fits two lines
+ *  of half a screen's width, about 60 characters. A run of these is laid out side by side, wrapping where long. */
+const isCell = (node, length = textOf(node).length) => !elements(node).length && Object.keys(node.attrs).every(key => MODIFIERS.has(key) || lookKeys(node).includes(key)) && textOf(node).length > 0 && length <= 60;
 
 /** A bar drawn as a gauge: 'ring' for chart="ring" or "donut", 'column' for chart="column" or "vertical"; otherwise ''. */
 const gaugeOf = ({ attrs }) => /^(ring|donut)$/i.test(attrs.chart ?? '') ? 'ring' : /^(column|vertical)$/i.test(attrs.chart ?? '') ? 'column' : '';
