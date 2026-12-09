@@ -20,6 +20,7 @@
     --eyemessage-w-paper: 34em;  /* a sheet of letter paper */
     --eyemessage-w-panel: 30em;  /* a chat panel */
     --eyemessage-w-phone: 26em;  /* a phone's bubble; the panel around it adds its own padding */
+    --eyemessage-w-till: 24em;   /* the most a till roll grows to; it sizes to its own widest line */
 }
 
 .custom-eye {
@@ -312,16 +313,29 @@
 /* Structure on paper or a board is set in that object's own face, unless a style names one. */
 :is(.custom-eye-document, .custom-eye-sign) .custom-eye-sw { font-family: var(--element-font, inherit); }
 
+/* ---- Contrast: paper and boards keep their own colours, so a model that gives only one of the two must not
+   get it on a default that hides it. Given the ink, the paper is derived from it, light under dark ink and dark
+   under light; given the paper, the ink. Only lightness is taken from the colour given; the derived one keeps
+   the object's own tint. A derived colour is defined only when the colour it comes from is, so with neither
+   given the object's defaults (--eye-paper, --eye-ink) stand. */
+.custom-eye-document, .custom-eye-sign {
+    --eye-paper-for-ink: oklch(from var(--element-paint) clamp(0.27, (0.62 - l) * 1000, 0.94) 0.02 var(--eye-paper-hue));
+    --eye-ink-for-paper: oklch(from var(--element-ground) clamp(0.25, (0.62 - l) * 1000, 0.93) 0.02 var(--eye-ink-hue));
+    --eye-sheet: var(--element-ground, var(--eye-paper-for-ink, var(--eye-paper)));
+    color: var(--element-paint, var(--eye-ink-for-paper, var(--eye-ink)));
+    background: var(--eye-sheet);
+}
+
 /* ---- Document: a letter, a note, a form, any paper ----
    Paper keeps its own colours on any theme: color is its ink and bg its paper. */
 .custom-eye-document {
+    --eye-paper: #f3ead8; --eye-paper-hue: 85;
+    --eye-ink: #2b2118; --eye-ink-hue: 60;
     max-width: var(--eyemessage-w-paper);
     padding: 1.1em 1.4em;
     font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
     font-size: calc(1em * var(--eyemessage-scale, 1));
     line-height: 1.55;
-    color: var(--element-paint, #2b2118);
-    background: var(--element-ground, #f3ead8);
     border: 1px solid var(--element-line);
     box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.3);
 }
@@ -332,22 +346,44 @@
     letter-spacing: 0.04em;
     color: var(--element-muted);
 }
-/* Printed is the paper's own face, above. Typed: a typewriter's letters, each the same width, with the
-   spacing kept, so columns line up. */
-.custom-eye-document.custom-eye-typed .custom-eye-body { font-family: "Courier New", Courier, ui-monospace, monospace; font-size: 0.95em; white-space: pre-wrap; }
+/* What made it, and so its letterforms. Printed is the paper's own face, above. A typewriter and a till keep
+   their spacing, so columns line up: a typewriter in its slab face, which reads more easily than Courier, and a
+   till in the system's monospace, whose letters are all one width. */
+.custom-eye-document:is(.custom-eye-typed, .custom-eye-till) .custom-eye-body { font-size: 0.95em; white-space: pre-wrap; }
+.custom-eye-document.custom-eye-typed .custom-eye-body { font-family: "American Typewriter", Rockwell, "Courier New", ui-monospace, monospace; }
+.custom-eye-document.custom-eye-till .custom-eye-body { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
 /* Written in pen, from whatever hand the reader's system has, in a blue-black ink unless it is given another.
    font-size-adjust evens out the sizes of the different hands. */
+.custom-eye-document.custom-eye-hand { --eye-ink: #22304f; --eye-ink-hue: 265; }
 .custom-eye-document.custom-eye-hand :is(.custom-eye-body, .custom-eye-title) {
     font-family: "Bradley Hand", "Segoe Print", Noteworthy, "Ink Free", casual, cursive;
     font-size-adjust: 0.5;
     font-size: 1.08em;
     line-height: 1.5;
-    color: var(--element-paint, #22304f);
 }
+/* A till roll: narrow, as wide as its widest line up to a cap, with a torn foot. */
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill, .custom-eye-k-ticket) {
+    --eye-paper: #fbfaf6; --eye-paper-hue: 95;
+    width: fit-content;
+    max-width: min(100%, var(--eyemessage-w-till));
+    padding: 0.9em 1.1em 1.2em;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+/* Parchment and scrolls: aged and darkened towards the edges, with a centred title in small capitals. */
+.custom-eye-document:is(.custom-eye-k-parchment, .custom-eye-k-scroll) {
+    --eye-paper: #f1e2bd; --eye-ink: #3a2412;
+    background: radial-gradient(ellipse at 50% 30%, var(--eye-sheet), color-mix(in srgb, #8b6b3d 30%, var(--eye-sheet)) 90%);
+    border-color: color-mix(in srgb, #8b6b3d 70%, transparent);
+    border-radius: 3px;
+    box-shadow: inset 0 0 28px color-mix(in srgb, #8b6b3d 40%, transparent), 0 6px 18px #0006;
+}
+.custom-eye-document:is(.custom-eye-k-parchment, .custom-eye-k-scroll) > .custom-eye-title { display: block; font-size: 1.15em; font-variant: small-caps; letter-spacing: 0.06em; text-align: center; }
 
 /* ---- Sign, placard, chalkboard ----
    A board keeps its own colours on any theme: color is its lettering and bg its board. */
 .custom-eye-sign {
+    --eye-paper: #2a2f36; --eye-paper-hue: 255;
+    --eye-ink: #f0e9d6; --eye-ink-hue: 90;
     width: fit-content;
     max-width: 100%;
     margin-left: auto;
@@ -357,10 +393,19 @@
     font-family: "Gill Sans", "Trebuchet MS", sans-serif;
     font-weight: 600;
     letter-spacing: 0.06em;
-    color: var(--element-paint, #f0e9d6);
-    background: var(--element-ground, #2a2f36);
     border: 2px solid currentColor;
-    outline: 3px solid var(--element-ground, #2a2f36);
+    outline: 3px solid var(--eye-sheet);
+}
+/* A chalkboard: dark green slate in a wooden frame, lettered in chalk. */
+.custom-eye-sign:is(.custom-eye-k-chalkboard, .custom-eye-k-blackboard) {
+    --eye-paper: #27352b; --eye-paper-hue: 150;
+    --eye-ink: #ecebe2;
+    font-family: "Chalkboard SE", Chalkboard, "Segoe Print", casual, cursive;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    border: 0.45em solid #7b5836;
+    outline: none;
+    box-shadow: inset 0 0 18px #0008, 0 3px 8px #0006;
 }
 
 /* ---- Screen: terminal, feed, app, record ----
@@ -725,27 +770,6 @@
 .custom-eye-x-terminal .custom-eye-sw { font-family: var(--element-font, ui-monospace, "SF Mono", Menlo, Consolas, monospace); font-size: 1em; }
 .custom-eye-x-terminal > .custom-eye-title { background: color-mix(in srgb, var(--element-shell) 12%, transparent); box-shadow: none; }
 .custom-eye-x-terminal :where(.custom-eye-sw-group, .custom-eye-sw-cell) { background: none; border-style: dashed; border-radius: 0; box-shadow: none; }
-
-/* The one theme on light ground: its text is mixed towards ink rather than towards white.
-   ponytail: a theme's text follows its own register, not the ground it is handed, so a dark `bg` here
-   leaves dark ink on dark paper. CSS cannot yet pick a readable ink from a colour; the model is told
-   instead which themes are light and which dark. A contrast step would go here if that proves too thin. */
-.custom-eye-screen.custom-eye-x-parchment {
-    --element-mix: 88%;
-    --element-shell: var(--element-paint, #8b6b3d);
-    --element-base: var(--element-ground, #fdf3dd);
-    --element-accent: var(--element-paint, #8b2e16);
-    color: color-mix(in srgb, var(--element-shell) 30%, #1d1308);
-    background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--element-shell) 6%, var(--element-base)), color-mix(in srgb, var(--element-shell) 30%, var(--element-base)) 90%);
-    border: 1px solid var(--element-shell);
-    border-radius: 3px;
-    box-shadow: inset 0 0 28px color-mix(in srgb, var(--element-shell) 40%, transparent), 0 6px 18px #0006;
-    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
-}
-.custom-eye-x-parchment .custom-eye-sw { font-family: var(--element-font, inherit); }
-.custom-eye-x-parchment > .custom-eye-title { font-size: 1.15em; font-variant: small-caps; letter-spacing: 0.06em; text-align: center; background: none; border-bottom-color: color-mix(in srgb, var(--element-shell) 60%, transparent); box-shadow: none; }
-.custom-eye-x-parchment :where(.custom-eye-sw-group, .custom-eye-sw-cell) { background: color-mix(in srgb, var(--element-base) 60%, #fff); border-color: color-mix(in srgb, var(--element-shell) 40%, transparent); box-shadow: none; }
-.custom-eye-x-parchment .custom-eye-sw-heading { font-variant: small-caps; letter-spacing: 0.04em; text-transform: none; }
 
 /* ---- Settings panel: contact colours. Inherits the theme's own text and background. ---- */
 .eyemessage-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }

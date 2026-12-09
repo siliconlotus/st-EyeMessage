@@ -70,7 +70,7 @@ export function instructionFor(tags = TAGS, { hud = false, styles = [] } = {}) {
         `[Diegetic Artifacts: Tags]
 When someone in the scene reads or looks at a written or on-screen thing, give its words inside one of these tags, where a blockquote would otherwise go. The interface draws the object. Write no HTML or markdown for it.`,
         taught.map(tag => `- \`${TAG_GUIDE[tag][0]}\` ${TAG_GUIDE[tag][1]}`).join('\n'),
-        has('screen') && `In a screen's structure, put each fact in a tag of its own. A \`badge\` or \`alert\` attribute is a short modifier drawn as a lozenge beside the value it is on. Its tags, and the screen itself, may carry \`color\` (a plain name such as \`red\` or \`crimson\`, hex, which may carry alpha, or a CSS colour function such as \`color-mix()\` or \`hsl()\`), \`align\` and \`style\` (inline CSS) where the display itself would show it. Colours otherwise follow the reader's theme, light or dark, so a \`style\` that sets a background sets the text colour with it. \`align\` on the screen places its title, and \`title-style\` styles it. \`section-style\` on the screen, or on a section, styles every section inside it. \`class\` takes built-in looks, combined as \`class=\"banner pulse\"\` and coloured by the tag's \`color\`: \`banner\`, \`glow\`, \`pulse\`, \`blink\`, \`flicker\`, \`cut\`, \`brackets\`, \`scanlines\`, \`ticks\` (round rings), \`runes\` (carving faint under the words) and \`caps\`. On the screen it also takes a theme: \`hud\`, \`console\`, \`terminal\` (dark) or \`parchment\` (light). A theme is painted by two attributes of its own: \`color\` is the colour the whole display is built from, and \`bg\` the ground it sits on. \`class=\"terminal\" color=\"crimson\"\` is a crimson terminal, not a green one with crimson bars, and \`class=\"hud\" color=\"amber\" bg=\"#140b02\"\` is an amber HUD on near-black: pick the theme nearest the thing and hand it the colours it should be, rather than writing its CSS out. A \`bg\` belongs to its theme's own register, dark for a dark theme and light for \`parchment\`. A \`<styles>\` tag in a screen names your own CSS for the whole chat, as \`<styles><warning>color:red;font-weight:bold</warning></styles>\`, for this and any later tag to use with \`class=\"warning\"\`: define a style once, and never repeat it.`,
+        has('screen') && `In a screen's structure, put each fact in a tag of its own. A \`badge\` or \`alert\` attribute is a short modifier drawn as a lozenge beside the value it is on. Its tags, and the screen itself, may carry \`color\` (a plain name such as \`red\` or \`crimson\`, hex, which may carry alpha, or a CSS colour function such as \`color-mix()\` or \`hsl()\`), \`align\` and \`style\` (inline CSS) where the display itself would show it. Colours otherwise follow the reader's theme, light or dark, so a \`style\` that sets a background sets the text colour with it. \`align\` on the screen places its title, and \`title-style\` styles it. \`section-style\` on the screen, or on a section, styles every section inside it. \`class\` takes built-in looks, combined as \`class=\"banner pulse\"\` and coloured by the tag's \`color\`: \`banner\`, \`glow\`, \`pulse\`, \`blink\`, \`flicker\`, \`cut\`, \`brackets\`, \`scanlines\`, \`ticks\` (round rings), \`runes\` (carving faint under the words) and \`caps\`. On the screen it also takes a theme: \`hud\`, \`console\` or \`terminal\`. A theme is painted by two attributes of its own: \`color\` is the colour the whole display is built from, and \`bg\` the ground it sits on. \`class=\"terminal\" color=\"crimson\"\` is a crimson terminal, not a green one with crimson bars, and \`class=\"hud\" color=\"amber\" bg=\"#140b02\"\` is an amber HUD on near-black: pick the theme nearest the thing and hand it the colours it should be, rather than writing its CSS out. A theme's \`bg\` is dark. A \`<styles>\` tag in a screen names your own CSS for the whole chat, as \`<styles><warning>color:red;font-weight:bold</warning></styles>\`, for this and any later tag to use with \`class=\"warning\"\`: define a style once, and never repeat it.`,
         messages && `Texts and app messages go inside \`<thread>\`, one \`<thread>\` per conversation, with its messages in order. A different person or group is a different thread. An app thread can name its app once, as \`<thread app="App name">\`. A group conversation that has a name carries it as \`<thread title="Group name">\`. A message can optionally carry a timestamp, as \`time="9:41 PM"\`. A plain line between messages in a thread is shown as a note, such as a date or \`Seen 2:14 PM\`.`,
         has('email') && `An exchange of several emails goes inside one \`<thread>\`, in order.`,
         messages && `{{user}}'s own sent messages appear in the history as \`<sms to="Recipient">\` or \`<dm to="Recipient">\`, with {{user}}'s own handle as \`from\` where one is used.`,
@@ -92,7 +92,7 @@ export const HUES = 24;
  *  screen, not a greeting card. No word is the name of an HTML element, so markup stays markup. A former name
  *  that older chats still hold (system_window) is among them. */
 export const KINDS = {
-    document: ['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'memo', 'report', 'contract',
+    document: ['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'parchment', 'scroll', 'memo', 'report', 'contract',
         'newspaper', 'telegram', 'receipt', 'invoice', 'bill', 'ticket', 'doc', 'paper'],
     sign: ['poster', 'placard', 'plaque', 'billboard', 'nameplate', 'noticeboard', 'chalkboard', 'blackboard',
         'whiteboard', 'neon', 'graffiti', 'gravestone', 'headstone', 'tombstone'],
@@ -116,8 +116,9 @@ const SURFACES = new Set(['screen', 'document', 'sign']);
 
 // What set a document, and so its letterforms. A kind brings its own, and a maker named in the class
 // overrides it, the last one named if there are several. With neither, a document is printed.
-const KIND_MAKER = { letter: 'hand', note: 'hand', postcard: 'hand', diary: 'hand', journal: 'hand' };
-const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand' };
+const KIND_MAKER = { letter: 'hand', note: 'hand', postcard: 'hand', diary: 'hand', journal: 'hand',
+    receipt: 'till', invoice: 'till', bill: 'till', ticket: 'till' };
+const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' };
 const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1)
     ?? words.map(w => KIND_MAKER[w]).find(Boolean) ?? 'printed';
 // Kinds that are prose: a tag written inside one is part of the writing, not a row of a form.
@@ -317,7 +318,9 @@ function emailBody(raw, attachments = '') {
 function boxOpen(tag, a, w, themed) {
     const surface = SURFACES.has(tag);
     const classes = ['eye', `eye-${tag}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
-        a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []), tag === 'document' && `eye-${makerOf(classNames(a))}`];
+        a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []),
+        // A kind of paper or board may bring a look of its own, such as a receipt's narrow roll or a chalkboard's frame.
+        ...classNames(a).filter(word => tag !== 'screen' && KINDS[tag]?.includes(word)).map(word => `eye-k-${word}`), tag === 'document' && `eye-${makerOf(classNames(a))}`];
     // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
     // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the
     // display's ground, the paper, the board). Both paint the box itself, so they are taken as given rather

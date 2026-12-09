@@ -988,7 +988,7 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     const same = (a, b, message) => assert.equal(renderArtifacts(a), renderArtifacts(b), message);
     same('<receipt from="Harbour Café">Total 4.20</receipt>', '<document from="Harbour Café" class="receipt">Total 4.20</document>', 'a kind is a tag of its own');
     same('<document type="receipt">x</document>', '<document class="receipt">x</document>', 'and type= is read as class');
-    assert.ok(renderArtifacts('<receipt>x</receipt>').includes('eye-printed"'), 'a receipt is printed');
+    assert.ok(renderArtifacts('<memo>x</memo>').includes('eye-printed"'), 'a memo is printed');
     const postcard = renderArtifacts('<postcard from="Ann"><wish>Wish you were here</wish></postcard>');
     assert.ok(postcard.includes('eye-hand"') && !postcard.includes('eye-sw'), 'a postcard is handwritten prose');
     assert.ok(renderArtifacts('<poster>WANTED</poster>').includes('eye-sign eye-surface'), 'a poster is a sign');
@@ -1011,6 +1011,18 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.equal(safeColour('RebeccaPurple', true), 'rebeccapurple', 'in any case');
     assert.equal(safeColour('crimson', true), '#d4203f', 'the tuned ones keep their tuning');
     assert.equal(safeColour('horse', true), '', 'and a word that is not one is not');
+}
+
+// ---- a kind may bring a look; paper's letterforms come from what made it ----
+{
+    const receipt = renderArtifacts('<receipt from="Harbour Café">Tea  2.10</receipt>');
+    assert.ok(receipt.includes('eye-k-receipt') && receipt.includes('eye-till"'), 'a receipt is a till roll');
+    assert.ok(renderArtifacts('<receipt class="handwritten">x</receipt>').includes('eye-k-receipt eye-hand"'), 'which a maker may still write by hand');
+    assert.ok(renderArtifacts('<document class="till">x</document>').includes('eye-till"'), 'and till is a maker of its own');
+    assert.ok(renderArtifacts('<chalkboard>Soup of the day</chalkboard>').includes('eye-sign eye-surface eye-in eye-k-chalkboard'), 'a chalkboard is a sign with a look');
+    const scroll = renderArtifacts('<parchment title="Decree"><bearer>Ann</bearer></parchment>');
+    assert.ok(scroll.includes('eye-document') && scroll.includes('eye-k-parchment') && scroll.includes('eye-sw-row'), 'parchment is paper that holds structure');
+    assert.ok(!renderArtifacts('<screen class="parchment">x</screen>').includes('eye-x-parchment'), 'and no longer a screen theme');
 }
 
 console.log('ok: all checks passed');
