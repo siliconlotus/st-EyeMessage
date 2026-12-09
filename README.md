@@ -84,14 +84,14 @@ Behind the built-in looks are pieces a style can use directly:
 
 `<system_window>`, as older chats have it, is drawn as a screen.
 
-A document and a sign are built like a screen and take everything it does: nested structure, `color`, `bg`, `style`, `align`, `title-style` and `class`, built-in looks and saved styles included. They keep their own colours rather than the theme's, so on them `color` is the ink or the lettering and `bg` the paper or the board. Give only one and the other is chosen to read against it: `<sign color="navy">` gets a light board, `<document bg="black">` light ink. A document's letterforms come from what made it: printed in a serif, `typed` in a typewriter face, `till` in monospace, `handwritten` in a hand. A letter or a note is prose: a tag written inside one is part of the writing rather than a row.
+A document and a sign are built like a screen and take everything it does: nested structure, `color`, `bg`, `style`, `align`, `title-style` and `class`, built-in looks and saved styles included. They keep their own colours rather than the theme's, so on them `color` is the ink or the lettering and `bg` the paper or the board. Give only one and the other is chosen to read against it: `<sign color="navy">` gets a light board, `<document bg="black">` light ink. A document's letterforms come from what made it: printed in a serif, `typed` in a typewriter face, `till` in monospace, `handwritten` in a hand. Some kinds are written on rather than filled in: a letter, a note, a postcard, a diary, a journal, an invitation, a whiteboard and a chalkboard. A tag written in one is a line of the writing, not a labelled row, and may take `color`, `style`, `class` and `align`, as `<whiteboard><title color="red">Plan</title><step>Vault at 02:10</step></whiteboard>`. HTML stays HTML: `<span>`, `<b>` or `<u>` is inline, as written, and takes `color` too.
 
 Each object also answers to the words a model is likely to reach for, none of them taught. Each is a kind, a tag of its own and a class word, so `<receipt>` is `<document class="receipt">` and a saved style named `receipt` restyles every one. Where a word means something in web code, that meaning wins: a `card` is a panel on a screen, and a `banner` is a look rather than a sign.
 
 | Object | Kinds |
 |---|---|
-| document | letter, note, postcard, diary, journal (handwritten prose); invitation (prose); parchment, scroll (aged paper); receipt, invoice, bill, ticket (a narrow till roll); memo, report, contract, newspaper, telegram, doc, paper |
-| sign | chalkboard, blackboard (slate in a wooden frame); poster, placard, plaque, billboard, nameplate, noticeboard, whiteboard, neon, graffiti, gravestone, headstone, tombstone |
+| document | letter, note, postcard, diary, journal (handwritten); invitation; parchment, scroll (aged paper); receipt, invoice, bill, ticket (a narrow till roll); memo, report, contract, newspaper, poster, telegram, doc, paper |
+| sign | chalkboard, blackboard (black slate in a wooden frame); whiteboard (in the theme's colours, in marker); gravestone, headstone, tombstone (cut stone); plaque (brass); placard, billboard, nameplate, noticeboard, neon, graffiti |
 | screen | hud, console, terminal (themes as well), status, stats, statblock, card, window, panel, monitor, display, interface, log, notification, phone |
 
 A terminal or a feed is written as plain lines and keeps its spacing. Tag-like text that is never closed and carries no attributes, such as `cp <from> <to>`, is read as plain lines too.

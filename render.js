@@ -93,8 +93,8 @@ export const HUES = 24;
  *  that older chats still hold (system_window) is among them. */
 export const KINDS = {
     document: ['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'parchment', 'scroll', 'memo', 'report', 'contract',
-        'newspaper', 'telegram', 'receipt', 'invoice', 'bill', 'ticket', 'doc', 'paper'],
-    sign: ['poster', 'placard', 'plaque', 'billboard', 'nameplate', 'noticeboard', 'chalkboard', 'blackboard',
+        'newspaper', 'poster', 'telegram', 'receipt', 'invoice', 'bill', 'ticket', 'doc', 'paper'],
+    sign: ['placard', 'plaque', 'billboard', 'nameplate', 'noticeboard', 'chalkboard', 'blackboard',
         'whiteboard', 'neon', 'graffiti', 'gravestone', 'headstone', 'tombstone'],
     screen: ['hud', 'console', 'terminal', 'status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor',
         'display', 'interface', 'log', 'notification', 'phone', 'system_window'],
@@ -121,8 +121,8 @@ const KIND_MAKER = { letter: 'hand', note: 'hand', postcard: 'hand', diary: 'han
 const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' };
 const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1)
     ?? words.map(w => KIND_MAKER[w]).find(Boolean) ?? 'printed';
-// Kinds that are prose: a tag written inside one is part of the writing, not a row of a form.
-const PROSE = new Set(['letter', 'note', 'postcard', 'diary', 'journal', 'invitation']);
+// Kinds that are written on, by hand or as prose: a tag inside one is a run of the writing, not a row of a form.
+const WRITING = new Set(['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'whiteboard', 'chalkboard', 'blackboard']);
 
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
 // a built-in look, a maker or an HTML element. Such a style still works as a class.
@@ -228,6 +228,31 @@ function readMessage(rawTag, rawAttrs, thread = {}) {
 }
 
 const bodyHtml = raw => `<span class="eye-body">${inlineMarks(raw.trim()).replace(/\r?\n/g, '<br>')}</span>`;
+
+// A tag in writing, with its attributes (">" allowed inside a quoted value) and what it holds.
+const RUN = /<([a-z][\w-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1>/gi;
+const COLOUR_OR_STYLE = /\s(?:style|colou?r)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+/** Writing with tags in it: an HTML element is markup and stays inline, taking `color` as well, for a model that
+ *  writes <span color="red">. Any other tag is a run of the writing on a line of its own, never labelled, which
+ *  may take color, style, class and align. <title> is read as writing: in a message it could only be hidden. */
+function runsIn(raw) {
+    return raw.replace(RUN, (whole, name, rawAttrs, inside) => {
+        const a = parseAttrs(rawAttrs);
+        const colour = safeColour(a.color ?? a.colour ?? '');
+        if (HTML_ELEMENTS.has(name.toLowerCase()) && name.toLowerCase() !== 'title') {
+            return colour ? `${withStyle(`<${name}${rawAttrs.replace(COLOUR_OR_STYLE, '')}>`, `color:${colour}`, a.style)}${runsIn(inside)}</${name}>` : whole;
+        }
+        const align = safeAlign(a.align ?? a['text-align']);
+        const run = withStyle(`<span class="${['eye-run', ...builtIns(a)].join(' ')}">`, colour && `color:${colour}`, align && `text-align:${align}`, ownCss(a));
+        return `\u0002${run}${runsIn(inside.trim())}</span>\u0003`;
+    });
+}
+// A run is a line of its own, so the line break written before or after it is the run's own, not an extra one.
+// A blank line before one is kept as a gap, since a browser draws no break before a line of its own.
+const writingHtml = raw => `<span class="eye-body">${inlineMarks(runsIn(raw.trim()))
+    .replace(/(?:\r?\n[ \t]*){2,}\u0002<span class="eye-run/g, '\u0002<span class="eye-run eye-gap')
+    .replace(/\r?\n[ \t]*\u0002/g, '').replace(/\u0003[ \t]*\r?\n/g, '').replace(/[\u0002\u0003]/g, '')
+    .replace(/\r?\n/g, '<br>')}</span>`;
 const noteHtml = raw => span('eye-note', inlineMarks(raw.trim()).replace(/\r?\n/g, '<br>'));
 
 // The name an account shows beside its handle. Models write the attribute several ways.
@@ -366,14 +391,15 @@ function objectHtml(tag, a, rawBody, w, own, group = '') {
     }
     const top = span('eye-thread', span('eye-group', escapeHtml(group))
         + span('eye-to', w.outgoing && a.to ? `To ${escapeHtml(people(a.to).join(', '))}` : ''));
-    // A surface holds nested tags as a hierarchy rather than lines, unless it is prose: a tag in a letter is
-    // part of the writing.
+    // A surface holds nested tags as a hierarchy rather than lines, unless it is written on: a tag in a letter
+    // or on a whiteboard is a run of the writing.
     const surface = SURFACES.has(tag);
-    const structured = surface && !(tag === 'document' && classNames(a).some(word => PROSE.has(word)));
+    const writing = surface && classNames(a).some(word => WRITING.has(word));
+    const structured = surface && !writing;
     const align = surface && safeAlign(a.align ?? a['text-align']);
     const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && `text-align:${align}`, surface && a['title-style']);
     const nested = structured ? structuredBody(rawBody, { sectionStyle: a['section-style'] }) : null;
-    return `\n\n${boxOpen(tag, a, w, surface)}${top}${w.head}${title}${nested ?? bodyHtml(rawBody)}</div>\n\n`;
+    return `\n\n${boxOpen(tag, a, w, surface)}${top}${w.head}${title}${nested ?? (writing ? writingHtml(rawBody) : bodyHtml(rawBody))}</div>\n\n`;
 }
 
 /**

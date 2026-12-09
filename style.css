@@ -339,6 +339,9 @@
     border: 1px solid var(--element-line);
     box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.3);
 }
+/* A run of writing (a <signature>, a whiteboard's <title>) is a line of its own. */
+.custom-eye-surface .custom-eye-run { display: block; }
+.custom-eye-surface .custom-eye-run.custom-eye-gap { margin-top: 1lh; }
 /* SillyTavern shadows the text of every element, which smudges ink on paper. */
 .custom-eye-document, .custom-eye-document * { text-shadow: none; }
 .custom-eye-document .custom-eye-head {
@@ -396,9 +399,9 @@
     border: 2px solid currentColor;
     outline: 3px solid var(--eye-sheet);
 }
-/* A chalkboard: dark green slate in a wooden frame, lettered in chalk. */
+/* A chalkboard: black slate in a wooden frame, lettered in chalk. */
 .custom-eye-sign:is(.custom-eye-k-chalkboard, .custom-eye-k-blackboard) {
-    --eye-paper: #27352b; --eye-paper-hue: 150;
+    --eye-paper: #1f2120; --eye-paper-hue: 160;
     --eye-ink: #ecebe2;
     font-family: "Chalkboard SE", Chalkboard, "Segoe Print", casual, cursive;
     font-weight: 400;
@@ -406,6 +409,53 @@
     border: 0.45em solid #7b5836;
     outline: none;
     box-shadow: inset 0 0 18px #0008, 0 3px 8px #0006;
+}
+
+/* A whiteboard follows the reader's theme, as a screen does, since most themes are dark and a white board
+   would glare in them: it is told apart by its marker lettering and its aluminium frame. Its colour is the
+   marker's, so a given color does not change the board. */
+.custom-eye-sign.custom-eye-k-whiteboard {
+    --eye-paper: color-mix(in srgb, var(--SmartThemeBodyColor) 5%, transparent);
+    --eye-ink: var(--SmartThemeBodyColor);
+    --eye-paper-for-ink: initial;
+    font-family: "Marker Felt", "Segoe Print", "Comic Sans MS", casual, cursive;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-align: left;
+    border: 0.3em solid #a9adb3;
+    border-radius: 4px;
+    outline: none;
+    box-shadow: 0 2px 6px #0005;
+}
+/* A gravestone: grey stone with a rounded top, its words cut in, in serif capitals. */
+.custom-eye-sign:is(.custom-eye-k-gravestone, .custom-eye-k-headstone, .custom-eye-k-tombstone) {
+    --eye-paper: #8e918d; --eye-paper-hue: 120;
+    --eye-ink: #2e302f; --eye-ink-hue: 120;
+    padding: 1.8em 2.2em 1.3em;
+    font-family: "Trajan Pro", "Cinzel", "Times New Roman", serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    text-shadow: 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+    background: linear-gradient(170deg, color-mix(in srgb, #fff 12%, var(--eye-sheet)), var(--eye-sheet) 45%, color-mix(in srgb, #000 18%, var(--eye-sheet)));
+    border: none;
+    border-radius: 48% 48% 4px 4px / 2.6em 2.6em 4px 4px;
+    outline: none;
+    box-shadow: inset 0 0 14px #0004, 0 3px 8px #0006;
+}
+/* A plaque: a brass plate, its words engraved in a serif. */
+.custom-eye-sign.custom-eye-k-plaque {
+    --eye-paper: #b38f42; --eye-paper-hue: 85;
+    --eye-ink: #2c2210; --eye-ink-hue: 70;
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-shadow: 0 1px 0 color-mix(in srgb, #fff3d0 45%, transparent);
+    background: linear-gradient(160deg, color-mix(in srgb, #fff 25%, var(--eye-sheet)), var(--eye-sheet) 50%, color-mix(in srgb, #000 22%, var(--eye-sheet)));
+    border: 2px solid color-mix(in srgb, #000 30%, var(--eye-sheet));
+    border-radius: 3px;
+    outline: none;
+    box-shadow: inset 0 1px 0 #fff6, 0 2px 6px #0006;
 }
 
 /* ---- Screen: terminal, feed, app, record ----

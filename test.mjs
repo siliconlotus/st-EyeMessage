@@ -991,7 +991,7 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(renderArtifacts('<memo>x</memo>').includes('eye-printed"'), 'a memo is printed');
     const postcard = renderArtifacts('<postcard from="Ann"><wish>Wish you were here</wish></postcard>');
     assert.ok(postcard.includes('eye-hand"') && !postcard.includes('eye-sw'), 'a postcard is handwritten prose');
-    assert.ok(renderArtifacts('<poster>WANTED</poster>').includes('eye-sign eye-surface'), 'a poster is a sign');
+    assert.ok(renderArtifacts('<poster>WANTED</poster>').includes('eye-document eye-surface'), 'a poster is printed paper');
     assert.ok(renderArtifacts('<card title="Ann"><hp value=3 max=5/></card>').includes('eye-screen eye-surface'), 'a card is a panel on a screen, as on the web');
     assert.ok(renderArtifacts('<hud title="Ship">x</hud>').includes('eye-x-hud'), 'a theme is a tag too');
     assert.ok(renderArtifacts('<system_window title="S">x</system_window>').includes('eye-screen'), 'a former name is one more alias');
@@ -1031,5 +1031,25 @@ assert.ok(renderArtifacts('<sign color="Navy">x</sign>').includes('--element-pai
 assert.ok(renderArtifacts('<letter color="#1d2a44">x</letter>').includes('--element-paint:#1d2a44'), 'and hex is as written');
 assert.ok(renderArtifacts('<screen class="hud" color="crimson">x</screen>').includes('--element-paint:#d4203f'), 'a screen keeps the tuning');
 assert.ok(renderArtifacts('<document title="T"><fee color="red">4</fee></document>').includes('color-mix(in srgb, #f85149'), 'and a tag inside paper still mixes towards its ink');
+
+// ---- writing: a tag in a letter or on a board is a run of the writing; HTML stays HTML ----
+{
+    const body = html => html.match(/<span class="eye-body">([\s\S]*)<\/span><\/div>/)[1];
+    assert.equal(body(renderArtifacts('<letter from="Bo"><greeting>Dear Ann,</greeting> I hope you are well.<signature color="navy">Bo</signature></letter>')),
+        '<span class="eye-run">Dear Ann,</span> I hope you are well.<span class="eye-run" style="color:color-mix(in srgb, #3b62c9 var(--element-mix, 58%), var(--element-ink))">Bo</span>',
+        'each tag is a line of its own, and takes a colour');
+    const board = body(renderArtifacts('<whiteboard><title color="red" align="center">Heist</title>\n<text>Vault at 02:10</text></whiteboard>'));
+    assert.ok(board.startsWith('<span class="eye-run" style="color:') && board.includes('text-align:center">Heist</span><span class="eye-run">Vault at 02:10</span>'), 'a whiteboard is written on, and <title> is writing there; the line break beside a run is its own');
+    assert.equal(body(renderArtifacts('<letter> Dearest Jeffrey,\n I have been absolutely <span style="color:red">dying</span> to hear from you.</letter>')),
+        'Dearest Jeffrey,<br> I have been absolutely <span style="color:red">dying</span> to hear from you.', 'HTML stays inline, as written');
+    assert.ok(body(renderArtifacts('<letter>absolutely <span class="x" color="red">dying</span>.</letter>')).includes('<span class="x" style="color:color-mix(in srgb, #f85149'), 'and an HTML element takes color too, its other attributes kept');
+    assert.ok(body(renderArtifacts('<letter><ps class="pulse">PS: burn this</ps></letter>')).includes('<span class="eye-run eye-x-pulse">'), 'a run takes the built-in looks');
+    assert.ok(body(renderArtifacts('<letter>Para one.\n\n<signature>Bo</signature></letter>')).includes('Para one.<span class="eye-run eye-gap">'), 'a blank line before a run is kept as a gap');
+    assert.ok(renderArtifacts('<sign><open>9 to 5</open></sign>').includes('eye-sw-row'), 'a plain board still holds structure');
+}
+
+// ---- boards ----
+assert.ok(renderArtifacts('<gravestone>Here lies Bo</gravestone>').includes('eye-sign eye-surface eye-in eye-k-gravestone'), 'a gravestone is a board with a look');
+assert.ok(renderArtifacts('<plaque>Founded 1887</plaque>').includes('eye-k-plaque'), 'and so is a plaque');
 
 console.log('ok: all checks passed');
