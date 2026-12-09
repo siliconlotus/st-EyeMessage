@@ -183,8 +183,8 @@ assert.equal(panels(renderArtifacts('<sms from="Mara">a</sms>\n<sms from="Mara">
     assert.ok(!renderArtifacts(`<email from="B">Hi\n\n— ${'and on '.repeat(20)}</email>`).includes('eye-signoff'), 'nor is a long line');
     assert.ok(/<div class="eye eye-email[^"]*"[^>]* style="--element-accent:color-mix\([^"]*;background:#fff">/.test(renderArtifacts('<email from="B" color="red" style="background:#fff">x</email>')), 'a color or a style on the tag overrides the theme');
     assert.ok(!renderArtifacts('<sms from="B" style="background:#fff">x</sms>').includes('style='), 'a message still takes none');
-    assert.ok(instructionFor(['document']).includes('`typed`') && !instructionFor(['sms']).includes('`typed`'), 'the model is told how paper was made');
-    assert.ok(instructionFor(['email']).includes('`attachments`'));
+    assert.ok(instructionFor(['document']).includes('typed, handwritten') && !instructionFor(['sms']).includes('typed'), 'the model is told how paper was made');
+    assert.ok(instructionFor(['email']).includes('attachments="report.pdf"'), 'the model is shown attachments');
 }
 
 // ---- A tag in code is quoted, not written ----
@@ -403,8 +403,8 @@ const hudGuide = instructionFor(['screen'], { hud: true });
 assert.ok(hudGuide.includes('ISV KESTREL') && hudGuide.indexOf('ISV KESTREL') > hudGuide.indexOf('MV Corrigan'), 'when asked for, it comes after the console');
 assert.ok(!instructionFor(['sms'], { hud: true }).includes('ISV KESTREL'), 'and only when screens are taught');
 const hud = renderArtifacts(hudGuide.slice(hudGuide.indexOf('<screen title="ISV')));
-assert.ok(screenGuide.includes('`chart=segments`') && screenGuide.includes('`title-style`'), 'the model is told of segments and title-style');
-assert.ok(screenGuide.includes('`banner`') && screenGuide.includes('`hud`') && !screenGuide.includes('eye-pulse') && !screenGuide.includes('--element-ticks'), 'and of the built-in classes and themes, not the stylesheet hooks behind them');
+assert.ok(screenGuide.includes('`segments`') && screenGuide.includes('title-style='), 'the model is told of segments, and shown title-style');
+assert.ok(screenGuide.includes(': banner,') && screenGuide.includes('themes hud,') && !screenGuide.includes('eye-pulse') && !screenGuide.includes('--element-ticks'), 'and of the built-in classes and themes, not the stylesheet hooks behind them');
 assert.ok(screenGuide.includes('whole chat'), 'it is told a <styles> lasts the whole chat');
 assert.equal(hud.trim().split('\n').length, 1, 'the HUD is one screen');
 assert.ok(hud.includes('eye-x-hud') && hud.includes('eye-x-banner eye-x-pulse') && hud.includes('eye-sw-gauges') && hud.includes('eye-sw-chip eye-sw-alert">Hull breach') && hud.includes('eye-sw-segments') && hud.includes('>Targeting<'), 'with its theme, classes, gauges, alert, segments and targeting');
@@ -413,7 +413,7 @@ assert.ok(screenGuide.includes('Example, a screen with structure') && !onlySigns
 assert.ok(screenGuide.includes('plain lines'));
 const screen = renderArtifacts(screenGuide.slice(screenGuide.indexOf('<screen title="MV Corrigan')));
 assert.equal(screen.trim().split('\n').length, 1, 'the whole screen is one line');
-assert.ok(screen.includes('<div class="eye eye-screen eye-surface eye-in eye-x-console">') && !screen.includes('eye-body'), 'a screen in a built-in theme, with no CSS of its own');
+assert.ok(screen.includes('<div class="eye eye-screen eye-surface eye-in eye-x-console" style="--element-accent:#ffb000;--element-paint:#ffb000;--element-ground:#140b02">') && !screen.includes('eye-body'), 'a screen in a built-in theme, painted by its colour and ground');
 assert.ok(screen.includes('<span class="eye-sw-cells" style="--n:3"><span class="eye-sw-cell"><span class="eye-sw-label">Heading</span>'), 'short values side by side');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-ring" data-name="port"') && screen.includes('<span class="eye-sw-chip eye-sw-badge">Vibration</span>'), 'a ring with a badge');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-column" data-name="lube_oil"') && screen.includes('<span class="eye-sw-chip eye-sw-alert">Low</span>'), 'a column with an alert');
@@ -469,9 +469,9 @@ for (const word of ['crimson', 'magenta', 'indigo', 'turquoise', 'amber', 'lime'
 assert.equal(safeColour('roan'), '', 'a word that is not a colour is still only a fact');
 assert.ok(!renderArtifacts('<screen title="T" color="x;y"><x><hp color="expression(1)">7</hp></x></screen>').includes('style='), 'a color that is not one is never CSS');
 assert.ok(renderArtifacts('<sign color="#c13584">x</sign>').includes('--element-paint:#c13584'), 'a sign takes its lettering colour');
-for (const word of ['color', 'style', 'align', 'section-style', '<styles>', 'class']) assert.ok(screenGuide.includes(`\`${word}`), word);
+for (const word of ['`color`', '`style`', '`align`', 'section-style=', 'title-style=', '`<styles>`', '`class`']) assert.ok(screenGuide.includes(word), word);
 assert.ok(renderArtifacts('<screen title="T" class="runes"><a><v1>1</v1></a></screen>').includes('eye-x-runes'), 'runes is a built-in look');
-assert.ok(screenGuide.includes('`runes`'), 'and it is taught');
+assert.ok(screenGuide.includes(' runes,'), 'and it is taught');
 assert.ok(onlySigns.includes('`color`') && !instructionFor(['sms']).includes('`color`'), 'taught wherever it applies, and only there');
 
 // ---- section-style: one style for every section inside ----
@@ -599,7 +599,7 @@ const graded = structuredBody('<lot><volume>3 L</volume><grade badge="Platinum S
 assert.deepEqual(cellsIn(graded), [2], 'a short value with a badge is still a cell');
 assert.ok(graded.includes('<span class="eye-sw-value">Fraction</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-badge">Platinum Seal +40%</span></span></span>'), 'the badge is inside its cell');
 assert.ok(structuredBody('<lot name="One" alert="Hold"><id>1</id></lot>').includes('One<span class="eye-sw-chip eye-sw-alert">Hold</span></span>'), 'a section can carry one');
-assert.ok(screenGuide.includes('`badge`') && screenGuide.includes('`alert`'));
+assert.ok(screenGuide.includes('badge="') && screenGuide.includes('alert="'), 'the model is shown badge and alert');
 
 // ---- attribute values without quotes ----
 const bare = renderArtifacts('<thread><dm from="@alice" to="@Dave_88" app="Chatter">one</dm>\n<dm from=@alice to=@Dave_88 app=Chatter> two</dm></thread>', new Set(['alice']));
@@ -808,7 +808,7 @@ assert.equal(expandShorthand(timedOnce), timedOnce, 'running it twice changes no
 const timed = renderArtifacts('<thread><sms from="Mara" time="9:41 PM">a</sms><sms from="Mara" time="9:44 PM">b</sms></thread>');
 assert.equal((timed.match(/<span class="eye-time">9:4[14] PM<\/span>/g) || []).length, 2);
 assert.ok(!timed.includes('eye-same'), 'a message with a time keeps its name and time line');
-assert.ok(INSTRUCTION.includes('time="9:41 PM"') && INSTRUCTION.includes('Seen 2:14 PM'));
+assert.ok(INSTRUCTION.includes('time="9:41 PM"') && INSTRUCTION.includes('Seen 9:43 PM'));
 
 // ---- picker colours ----
 assert.match(autoHex('Bob'), /^#[0-9a-f]{6}$/);
@@ -927,7 +927,7 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.equal(expandShorthand('text: i can host', handles, undefined, { last: { sms: conversationsIn(club, own)[0] } }), '<sms to="Book Club">i can host</sms>');
     assert.equal(expandShorthand('dm Bob on sms: hi'), '<sms to="Bob">hi</sms>', 'a typed dm on sms is a text');
     assert.equal(commandToTag('dm', 'sms Bob hi'), '<sms to="Bob">hi</sms>', 'and so is the command');
-    assert.ok(instructionFor(['sms']).includes('<thread title="Group name">'), 'the model is told a group can carry its name');
+    assert.ok(instructionFor(['sms']).includes('<thread title="Flat 4B">'), 'the model is told a group can carry its name');
 
     // The same from a command, which has no colon: the leading word is the recipient only when it reads as one.
     const canon = name => ({ bob: 'Bob' })[name.toLowerCase()] ?? null;
@@ -1054,10 +1054,10 @@ assert.ok(renderArtifacts('<plaque>Founded 1887</plaque>').includes('eye-k-plaqu
 
 // ---- the three objects are taught together, once ----
 {
-    assert.ok(INSTRUCTION.includes('A screen, a document and a sign all take the same things.'), 'once, for all three');
-    assert.ok(instructionFor(['sign']).includes('A sign can hold more than words.') && !instructionFor(['sign']).includes('hud'), 'for one alone, with no screen themes');
-    assert.ok(instructionFor(['document', 'sign']).startsWith('[Diegetic') && instructionFor(['document', 'sign']).includes('A document and a sign all take'), 'for two');
-    assert.ok(!instructionFor(['sms']).includes('take the same things'), 'and not at all without them');
+    assert.ok(INSTRUCTION.includes('A screen, a document and a sign hold the same things:'), 'once, for all three');
+    assert.ok(instructionFor(['sign']).includes('A sign holds more than words:') && !instructionFor(['sign']).includes('hud'), 'for one alone, with no screen themes');
+    assert.ok(instructionFor(['document', 'sign']).startsWith('[Diegetic') && instructionFor(['document', 'sign']).includes('A document and a sign hold the same things:'), 'for two');
+    assert.ok(!instructionFor(['sms']).includes('hold the same things'), 'and not at all without them');
     const paper = instructionFor(['document']);
     assert.ok(paper.includes('Example, paper:') && paper.includes('<letter from="Mara"') && !paper.includes('GILDED STAG'), 'paper brings its own example');
     assert.ok(instructionFor(['sign']).includes('Example, a board:\n<sign color="gold"'), 'and a board its own');

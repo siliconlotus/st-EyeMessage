@@ -7,13 +7,13 @@ import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames
  * A new object needs a row here and a `.custom-eye-<tag>` rule in style.css; nothing else lists the tags.
  */
 const TAG_GUIDE = {
-    sms: ['<sms from="Contact name">', 'a phone text, one tag per message. `from` is the sender as the reader\'s phone names them.'],
-    dm: ['<dm app="App name" from="@handle" display_name="Display name">', 'a direct message inside an app, one tag per message. `from` is the account\'s handle. `display_name` is the name that account shows; give it on the account\'s first message in a thread.'],
-    chat: ['<chat title="Channel or stream">', 'a live text chat with many participants: a stream chat, a guild channel, a comment thread. Inside it, one line per message, written `Name: message`.'],
-    email: ['<email from="Sender" subject="Subject line">', 'an email. An optional `attachments` names the files on it, with commas between.'],
-    document: ['<document from="Sender">', 'anything on paper. Its `class` says what it is and how it was made, combined as `class="letter typed"`: a `letter`, `note` or `postcard` is handwritten, a `receipt` comes from a till, `parchment` is old, and `printed`, `typed` or `handwritten` says otherwise. The kind may be the tag itself: `<letter from="Mara">`, `<receipt from="Harbour Café">`.'],
-    sign: ['<sign>', 'anything posted, painted or carved: a sign, a placard, a `chalkboard`, a `whiteboard`, a `gravestone`, a `plaque`. The kind goes in `class`, or is the tag itself.'],
-    screen: ['<screen title="What it is">', 'anything else on a display: a terminal, a feed, an app, a record, the status window of a game-like System. A terminal or a running feed stays as plain lines.'],
+    sms: ['<sms from="Contact name">', 'a phone text, one tag per message.'],
+    dm: ['<dm app="App name" from="@handle" display_name="Display name">', 'a direct message in an app, one tag per message; `display_name` on the account\'s first message in a thread.'],
+    chat: ['<chat title="Channel or stream">', 'a live chat with many people, one `Name: message` line each.'],
+    email: ['<email from="Sender" subject="Subject line" attachments="report.pdf">', 'an email.'],
+    document: ['<document from="Sender">', 'anything on paper. Kinds: letter, note, postcard, receipt, parchment, memo. Made: printed, typed, handwritten.'],
+    sign: ['<sign>', 'anything posted, painted or carved. Kinds: chalkboard, whiteboard, gravestone, plaque.'],
+    screen: ['<screen title="What it is">', 'anything else on a display: a terminal, a feed, an app, a record, a game-like System\'s status window. A terminal or a running feed stays as plain lines.'],
 };
 
 /** Tags the model may write. */
@@ -25,24 +25,22 @@ export const TAG_LABELS = {
     sign: 'Signs', screen: 'Screens',
 };
 
-const MESSAGES_EXAMPLE = `Example, two conversations in one turn:
-Two people answer while the kettle is still filling.
-<thread><sms from="Mara">Running late. Save me the seat by the window?</sms>
-<sms from="Mara">Ten minutes, I swear.</sms></thread>
-<thread><sms from="Tobias">Call me when you are free.</sms></thread>`;
+// The examples carry most of the teaching; the prose says only what an example cannot show. Each line teaches
+// several things at once, and across them the colours are written in every notation a model may use.
+const SMS_EXAMPLE = `<thread title="Flat 4B"><sms from="Mara" time="9:41 PM">Running late. Save me the seat by the window?</sms>
+Seen 9:43 PM
+<sms from="Jun">Ten minutes, she swears.</sms></thread>`;
+const DM_EXAMPLE = `<thread app="Signal"><dm from="@tobias" display_name="Tobias">Call me when you are free.</dm></thread>`;
 
 const SCREEN_EXAMPLE = `Example, a screen with structure:
-<screen title="MV Corrigan · Engine Room" class="console">
+<screen title="MV Corrigan · Engine Room" class="console" color="#ffb000" bg="#140b02" title-style="letter-spacing:0.2em" section-style="border-radius:0">
 <heading>214°</heading><speed>11.2 kn</speed><rudder>3° port</rudder>
 <engines><port value=88 max=100 chart=ring color="red" badge="Vibration"/><starboard value=74 max=100 chart=ring color="#3fc1ff"/></engines>
 <tanks><fuel value=62 max=100 chart=column color="color-mix(in srgb, orange 70%, gold)"/><ballast value=40 max=100 chart=column color="blue"/><fresh_water value=85 max=100 chart=column color="#5fe0c0b3"/><lube_oil value=18 max=100 chart=column color="#f00" alert="Low"/></tanks>
 <log><entry time="04:10">Bilge pump 2 cycled twice in ten minutes</entry><entry time="05:30">Chief Okafor took the watch</entry></log>
 </screen>`;
 
-// Paper and a board, each line teaching several things at once: a document holds structure as a screen does, a
-// maker in its class, colour as ink and paper; a letter as its own tag, inline HTML and a line of writing; a
-// board's lettering and ground with a built-in look. The colours vary in notation as they do in the screen's.
-const DOCUMENT_EXAMPLE = `<document title="FORM 66-B" class="typed" color="navy" bg="#e8eef5"><applicant>Nicholas Parsons</applicant><status badge="Pending">Unbound soul</status><sin_affinity value=84 max=100 chart=segments color="#d4203f"/></document>
+const DOCUMENT_EXAMPLE = `<document title="FORM 66-B" class="typed" align="center" color="navy" bg="#e8eef5"><applicant>Nicholas Parsons</applicant><status badge="Pending">Unbound soul</status><sin_affinity value=84 max=100 chart=segments color="#d4203f"/></document>
 <letter from="Mara" color="#1d2a44">Dear Tobias,
 I have been absolutely <span color="crimson">dying</span> to hear from you.
 <signature>Mara</signature></letter>`;
@@ -75,22 +73,22 @@ export function instructionFor(tags = TAGS, { hud = false, styles = [] } = {}) {
     if (!taught.length) return '';
     const has = tag => taught.includes(tag);
     const messages = has('sms') || has('dm');
-    // The objects built on one surface, by the names of those taught: they are told of together, once.
+    // The objects built on one surface, by the names of those taught: what they hold is said once, for all.
     const surfaces = ['screen', 'document', 'sign'].filter(has);
-    const objects = surfaces.length && (surfaces.length === 1 ? `A ${surfaces[0]} can hold more than words.` : `${surfaces.map((tag, i) => `${i ? (i === surfaces.length - 1 ? ' and a ' : ', a ') : 'A '}${tag}`).join('')} all take the same things.`);
+    const objects = surfaces.length === 1 ? `A ${surfaces[0]} holds more than words:`
+        : `${surfaces.map((tag, i) => `${i ? (i === surfaces.length - 1 ? ' and a ' : ', a ') : 'A '}${tag}`).join('')} hold the same things:`;
+    const kinds = has('document') ? 'Kinds and makers go in `class`, as `class="letter typed"`, and a kind may be the tag itself: `<letter>`.'
+        : has('sign') && 'A kind goes in `class`, or is the tag itself: `<chalkboard>`.';
+    const threads = messages ? `Texts and app messages go in one \`<thread>\` per conversation${has('email') ? ', and so does an exchange of emails' : ''}.`
+        : has('email') && 'An exchange of emails goes in one `<thread>`.';
     return [
         `[Diegetic Artifacts: Tags]
-When someone in the scene reads or looks at a written or on-screen thing, give its words inside one of these tags, where a blockquote would otherwise go. The interface draws the object, so write none of it out in HTML or markdown.`,
-        taught.map(tag => `- \`${TAG_GUIDE[tag][0]}\` ${TAG_GUIDE[tag][1]}`).join('\n'),
-        objects && `${objects} A record, form or listing gets structure: nested tags of your own naming, one fact to a tag. A tag with \`value\` and \`max\` is drawn as a bar, as a ring with \`chart=ring\`, standing up with \`chart=column\`, or in blocks with \`chart=segments\`. A \`badge\` or \`alert\` attribute is a short modifier drawn as a lozenge beside the value it is on. Something written on (a letter, a note, a whiteboard) takes no structure: a tag of your own there is a line of the writing, and HTML such as \`<span>\` stays inline.
-Any tag, and the object itself, may carry \`color\` (a name, hex with or without alpha, or a CSS colour function), \`align\` and \`style\` (inline CSS). On the object itself \`color\` and \`bg\` are what it is made of: a screen's display and its ground, a document's ink and paper, a sign's lettering and board. A screen otherwise follows the reader's theme, light or dark, so a \`style\` that sets a background sets the text colour with it; paper and boards keep their own colours, and given one of the two, the other is chosen to read against it. \`align\` on the object places its title and \`title-style\` styles it; \`section-style\` styles every section inside.
-\`class\` takes built-in looks, combined as \`class="banner pulse"\` and coloured by the tag's \`color\`: \`banner\`, \`glow\`, \`pulse\`, \`blink\`, \`flicker\`, \`cut\`, \`brackets\`, \`scanlines\`, \`ticks\` (round rings), \`runes\` (carving faint under the words) and \`caps\`.${has('screen') ? ` A screen's \`class\` also takes a theme, \`hud\`, \`console\` or \`terminal\`, painted by the screen's \`color\` and a dark \`bg\`: \`class="terminal" color="crimson"\` is a crimson terminal, not a green one with crimson bars. Pick the theme nearest the thing and hand it its colours, rather than writing its CSS out.` : ''} A \`<styles>\` tag names your own CSS for the whole chat, as \`<styles><warning>color:red;font-weight:bold</warning></styles>\`, for this and any later tag to use with \`class="warning"\`: define a style once, and never repeat it.`,
-        messages && `Texts and app messages go inside \`<thread>\`, one \`<thread>\` per conversation, with its messages in order. A different person or group is a different thread. An app thread can name its app once, as \`<thread app="App name">\`. A group conversation that has a name carries it as \`<thread title="Group name">\`. A message can optionally carry a timestamp, as \`time="9:41 PM"\`. A plain line between messages in a thread is shown as a note, such as a date or \`Seen 2:14 PM\`.`,
-        has('email') && `An exchange of several emails goes inside one \`<thread>\`, in order.`,
-        messages && `{{user}}'s own sent messages appear in the history as \`<sms to="Recipient">\` or \`<dm to="Recipient">\`, with {{user}}'s own handle as \`from\` where one is used.`,
-        `Inside the tag are only the object's own words, in its writer's voice and habits. Narration and reactions stay outside it, in plain prose. A turn in which nobody reads anything uses none of these tags.`,
-        has('sms') && MESSAGES_EXAMPLE,
-        objects && defined && `Styles already defined in this chat, to use with \`class\`: ${defined}.`,
+When someone in the scene reads or looks at a written or on-screen thing, give its words inside one of these tags, where a blockquote would otherwise go. Inside the tag go only the object's own words, in its writer's voice; narration stays outside. A turn in which nobody reads anything uses none.`,
+        [...taught.map(tag => `- \`${TAG_GUIDE[tag][0]}\` ${TAG_GUIDE[tag][1]}`), kinds].filter(Boolean).join('\n'),
+        [threads, messages && `{{user}}'s own messages appear in the history as \`<sms to="…">\` or \`<dm to="…">\`.`].filter(Boolean).join(' '),
+        surfaces.length && `${objects} nested tags of your own naming, one fact to a tag, and \`color\`, \`bg\`, \`align\`, \`style\` and \`class\` on any tag. Charts: \`chart=ring\`, \`column\` or \`segments\`, else a bar. Looks for \`class\`: banner, glow, pulse, blink, flicker, cut, brackets, scanlines, ticks, runes, caps${has('screen') ? '; on a screen, also the themes hud, console and terminal' : ''}. \`<styles>\` names your own CSS for the whole chat: define each style once, and never repeat it.`,
+        surfaces.length && defined && `Styles already defined in this chat, to use with \`class\`: ${defined}.`,
+        messages && `Example, ${has('sms') && has('dm') ? 'two conversations' : 'a conversation'} in one turn:\nTwo people answer while the kettle is still filling.\n${[has('sms') && SMS_EXAMPLE, has('dm') && DM_EXAMPLE].filter(Boolean).join('\n')}`,
         has('screen') && SCREEN_EXAMPLE,
         (has('document') || has('sign')) && `Example, ${[has('document') && 'paper', has('sign') && 'a board'].filter(Boolean).join(' and ')}:\n${[has('document') && DOCUMENT_EXAMPLE, has('sign') && SIGN_EXAMPLE].filter(Boolean).join('\n')}`,
         has('screen') && hud && HUD_EXAMPLE,
