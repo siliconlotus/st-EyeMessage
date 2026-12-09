@@ -129,7 +129,7 @@ assert.ok(!TAGS.includes('system_window') && !INSTRUCTION.includes('system_windo
 assert.match(INSTRUCTION, /`<screen[^\n]*System/);
 assert.ok(usual.includes('`<sms') && usual.includes('`<thread>`') && usual.includes('Example, two conversations'));
 const onlySigns = instructionFor(['sign']);
-assert.ok(onlySigns.includes('`<sign>`') && !onlySigns.includes('<thread') && !onlySigns.includes('Example') && !onlySigns.includes('{{user}}'), 'with no messages taught, the notes on threads and the example go too');
+assert.ok(onlySigns.includes('`<sign>`') && !onlySigns.includes('<thread') && !onlySigns.includes('Example, two conversations') && !onlySigns.includes('{{user}}'), 'with no messages taught, the notes on threads and the example go too');
 assert.equal(instructionFor(['system_window']), '', 'a choice saved for a tag that is no longer taught does nothing');
 assert.equal(instructionFor([]), '', 'nothing switched on: nothing injected');
 assert.equal(instructionFor(['screen', 'sms']), instructionFor(['sms', 'screen']), 'the order chosen does not matter');
@@ -472,7 +472,7 @@ assert.ok(renderArtifacts('<sign color="#c13584">x</sign>').includes('--element-
 for (const word of ['color', 'style', 'align', 'section-style', '<styles>', 'class']) assert.ok(screenGuide.includes(`\`${word}`), word);
 assert.ok(renderArtifacts('<screen title="T" class="runes"><a><v1>1</v1></a></screen>').includes('eye-x-runes'), 'runes is a built-in look');
 assert.ok(screenGuide.includes('`runes`'), 'and it is taught');
-assert.ok(!onlySigns.includes('`color`'), 'taught only where it applies');
+assert.ok(onlySigns.includes('`color`') && !instructionFor(['sms']).includes('`color`'), 'taught wherever it applies, and only there');
 
 // ---- section-style: one style for every section inside ----
 const sectioned = renderArtifacts('<screen title="T" section-style="border-radius:0"><a><v1>1</v1></a><c style="color:red"><d>2</d></c></screen>');
@@ -563,7 +563,7 @@ assert.ok(!structuredBody('<a1 class="warn">1</a1><b1>2</b1>').includes('x:1'), 
 assert.ok(instructionFor(['screen'], { styles: ['hot', 'warn'] }).includes('Styles already defined in this chat, to use with `class`: `hot`, `warn`.'), 'the model is told which styles the chat has');
 const manyStyles = instructionFor(['screen'], { styles: ['x'.repeat(40), 'a b', ...Array.from({ length: 30 }, (_, i) => `s${i}`)] });
 assert.ok(!manyStyles.includes('xxxxxxxxxx') && !manyStyles.includes('`a b`') && manyStyles.includes('`s19`') && !manyStyles.includes('`s20`'), 'only plain short names, and at most twenty');
-assert.ok(!instructionFor(['sms'], { styles: ['hot'] }).includes('hot') && !instructionFor(['screen']).includes('already defined'), 'only with screens, and only when there are some');
+assert.ok(!instructionFor(['sms'], { styles: ['hot'] }).includes('hot') && !instructionFor(['screen']).includes('already defined'), 'only with objects that take styles, and only when there are some');
 
 // ---- style: CSS, passed through to the element's own box ----
 const CSS = 'background:#300; transform:rotate(-1deg)';
@@ -1051,5 +1051,18 @@ assert.ok(renderArtifacts('<document title="T"><fee color="red">4</fee></documen
 // ---- boards ----
 assert.ok(renderArtifacts('<gravestone>Here lies Bo</gravestone>').includes('eye-sign eye-surface eye-in eye-k-gravestone'), 'a gravestone is a board with a look');
 assert.ok(renderArtifacts('<plaque>Founded 1887</plaque>').includes('eye-k-plaque'), 'and so is a plaque');
+
+// ---- the three objects are taught together, once ----
+{
+    assert.ok(INSTRUCTION.includes('A screen, a document and a sign all take the same things.'), 'once, for all three');
+    assert.ok(instructionFor(['sign']).includes('A sign can hold more than words.') && !instructionFor(['sign']).includes('hud'), 'for one alone, with no screen themes');
+    assert.ok(instructionFor(['document', 'sign']).startsWith('[Diegetic') && instructionFor(['document', 'sign']).includes('A document and a sign all take'), 'for two');
+    assert.ok(!instructionFor(['sms']).includes('take the same things'), 'and not at all without them');
+    const paper = instructionFor(['document']);
+    assert.ok(paper.includes('Example, paper:') && paper.includes('<letter from="Mara"') && !paper.includes('GILDED STAG'), 'paper brings its own example');
+    assert.ok(instructionFor(['sign']).includes('Example, a board:\n<sign color="gold"'), 'and a board its own');
+    for (const notation of ['color="navy"', 'bg="#e8eef5"', 'color="#d4203f"', 'bg="#3b0d0dcc"', 'color="#f00"', 'color="color-mix(']) assert.ok(INSTRUCTION.includes(notation), `the examples show ${notation}`);
+    assert.ok(instructionFor(['document']).includes('Styles already') === false && instructionFor(['document'], { styles: ['hot'] }).includes('`hot`'), 'paper is told of the chat\'s styles too');
+}
 
 console.log('ok: all checks passed');
