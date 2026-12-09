@@ -102,8 +102,9 @@ function chips(node, named = true) {
     }).join('');
 }
 
-/** A short value with nothing else to it but a look or a modifier, such as <str>7</str>. A run of these is laid out side by side. */
-const isCell = node => !elements(node).length && Object.keys(node.attrs).every(key => MODIFIERS.has(key) || lookKeys(node).includes(key)) && textOf(node).length > 0 && textOf(node).length <= 16;
+/** A short value with nothing else to it but a look or a modifier, such as <str>7</str>: one that fits half a
+ *  screen's width, about 30 characters. A run of these is laid out side by side. */
+const isCell = node => !elements(node).length && Object.keys(node.attrs).every(key => MODIFIERS.has(key) || lookKeys(node).includes(key)) && textOf(node).length > 0 && textOf(node).length <= 30;
 
 /** A bar drawn as a gauge: 'ring' for chart="ring" or "donut", 'column' for chart="column" or "vertical"; otherwise ''. */
 const gaugeOf = ({ attrs }) => /^(ring|donut)$/i.test(attrs.chart ?? '') ? 'ring' : /^(column|vertical)$/i.test(attrs.chart ?? '') ? 'column' : '';
@@ -245,7 +246,9 @@ function drawAll(parent, sectionStyle) {
         end = i;
         while (isShort(inside[end])) end++;
         if (end - i > 1) {
-            out += `<span class="eye-sw-cells" style="--n:${end - i}">${inside.slice(i, end).map(cell).join('')}</span>`;
+            // The row knows its longest value, label or text, so long ones go two to a row rather than squeezing into one.
+            const longest = Math.max(...inside.slice(i, end).flatMap(node => [textOf(node).length, label(node.words).length]));
+            out += `<span class="eye-sw-cells" style="--n:${end - i};--len:${longest}">${inside.slice(i, end).map(cell).join('')}</span>`;
             i = end;
         } else {
             out += draw(inside[i], repeated(inside[i]), sectionStyle);

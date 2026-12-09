@@ -358,7 +358,7 @@ const statusBody = `
 const win = renderArtifacts(`<screen title="Status">${statusBody}</screen>`);
 assert.equal(renderArtifacts(`<system_window title="Status">${statusBody}</system_window>`), win, 'drawn the same by either name');
 assert.equal(win.trim().split('\n').length, 1, 'the whole window is one line');
-assert.ok(win.includes('<span class="eye-sw-heading">Identity</span><span class="eye-sw-rows"><span class="eye-sw-cells" style="--n:3"><span class="eye-sw-cell"><span class="eye-sw-label">Name</span><span class="eye-sw-value">Alice</span></span>'), 'short plain values sit side by side under a heading made from the tag name');
+assert.ok(win.includes('<span class="eye-sw-heading">Identity</span><span class="eye-sw-rows"><span class="eye-sw-cells" style="--n:3;--len:8"><span class="eye-sw-cell"><span class="eye-sw-label">Name</span><span class="eye-sw-value">Alice</span></span>'), 'short plain values sit side by side under a heading made from the tag name');
 assert.ok(win.includes('<span class="eye-sw-bar" data-name="hp"><span class="eye-sw-label">HP</span><span class="eye-sw-track"><span class="eye-sw-fill" style="width:70%"></span></span><span class="eye-sw-count">42 / 60</span></span>'), 'value and max make a bar');
 assert.ok(win.includes('<span class="eye-sw-label">STR</span><span class="eye-sw-value">7</span>'), 'a short tag name is an abbreviation');
 assert.ok(win.includes('<span class="eye-sw-row"><span class="eye-sw-value">Night Sight</span><span class="eye-sw-chips"><span class="eye-sw-chip">Level 1</span><span class="eye-sw-chip">New</span></span></span>'), 'repeated tags are a list; other attributes are shown beside each');
@@ -418,18 +418,18 @@ assert.ok(screenGuide.includes('plain lines'));
 const screen = renderArtifacts(screenGuide.slice(screenGuide.indexOf('<screen title="MV Corrigan')));
 assert.equal(screen.trim().split('\n').length, 1, 'the whole screen is one line');
 assert.ok(screen.includes('<div class="eye eye-screen eye-surface eye-in eye-x-dashboard" style="--element-accent:#ffb000;--element-paint:#ffb000;--element-ground:#140b02">') && !screen.includes('eye-body'), 'a screen in a built-in theme, painted by its colour and ground');
-assert.ok(screen.includes('<span class="eye-sw-cells" style="--n:3"><span class="eye-sw-cell"><span class="eye-sw-label">Heading</span>'), 'short values side by side');
+assert.ok(screen.includes('<span class="eye-sw-cells" style="--n:3;--len:7"><span class="eye-sw-cell"><span class="eye-sw-label">Heading</span>'), 'short values side by side');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-ring" data-name="port"') && screen.includes('<span class="eye-sw-chip eye-sw-badge">Vibration</span>'), 'a ring with a badge');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-column" data-name="lube_oil"') && screen.includes('<span class="eye-sw-chip eye-sw-alert">Low</span>'), 'a column with an alert');
 assert.ok(screen.includes('<span class="eye-sw-value">Chief Okafor took the watch</span><span class="eye-sw-chips"><span class="eye-sw-chip">05:30</span></span>'), 'a list');
 assert.ok(renderArtifacts('<screen title="Card"><email>bob@example.com</email><sign>Open</sign></screen>').match(/class="eye /g).length === 1, 'a nested tag named like one of ours is part of the screen');
 
 // ---- nested tags: short values among long ones, names with spaces, a quote left open ----
-const cellsIn = html => [...html.matchAll(/eye-sw-cells" style="--n:\d+">(.*?)<\/span><\/span><\/span>/g)].map(m => m[1].match(/eye-sw-cell"/g)?.length);
-const lotBody = structuredBody('<lot><name>Bob</name><volume>3 L</volume><grade>A long value that is no cell</grade><solo>x</solo></lot>');
+const cellsIn = html => [...html.matchAll(/eye-sw-cells" style="--n:\d+;--len:\d+">(.*?)<\/span><\/span><\/span>/g)].map(m => m[1].match(/eye-sw-cell"/g)?.length);
+const lotBody = structuredBody('<lot><name>Bob</name><volume>3 L</volume><grade>A long value that is no cell, being far too long for one</grade><solo>x</solo></lot>');
 assert.deepEqual(cellsIn(lotBody), [2], 'short values next to each other are cells even when a long one follows');
 assert.ok(lotBody.includes('<span class="eye-sw-label">Grade</span>') && lotBody.includes('<span class="eye-sw-row"><span class="eye-sw-label">Solo</span>'), 'a long value, and a short one on its own, are rows');
-assert.deepEqual(cellsIn(structuredBody('<a><avoid>Cold</avoid><avoid>Noise</avoid><why>A long value that is no cell</why></a>')), [], 'repeated tags among others stay a list');
+assert.deepEqual(cellsIn(structuredBody('<a><avoid>Cold</avoid><avoid>Noise</avoid><why>A long value that is no cell, being far too long for one</why></a>')), [], 'repeated tags among others stay a list');
 const spaced = structuredBody('<lot><Donor ID>#1</Donor ID><Total Volume>7 L</Total Volume></lot>');
 assert.ok(spaced.includes('>Donor ID</span>') && spaced.includes('>Total Volume</span>'), 'a name with spaces is kept whole');
 assert.ok(structuredBody('<Storage used value="3" max="5"/>').includes('<span class="eye-sw-label">Storage used</span>'), 'on a self-closing tag too');
