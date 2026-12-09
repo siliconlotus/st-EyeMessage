@@ -18,7 +18,7 @@ It needs a SillyTavern build that has the message formatter hook (`getContext().
 | `<dm app="App name" from="@handle" display_name="Display name">` | a direct message inside an app |
 | `<thread>` | one conversation: the texts or app messages inside it share a panel, and emails share a card. `app` names its app once; `title` names a group |
 | `<chat title="Channel or stream">` | a live text chat with many participants, one `Name: message` per line |
-| `<email from="Sender" subject="Subject line">` | an email. Each file on it is an `<attachment filename="…"/>` inside |
+| `<email from="Sender" subject="Subject line">` | an email. Each file on it is an `<attachment>` inside |
 | `<document from="Sender">` | anything on paper, printed unless its `class` says otherwise: `letter` and `note` are written by hand, and `printed`, `typed` or `handwritten` says how any of them was made. `<letter>` is short for `<document class="letter">` |
 | `<sign>` | anything posted or painted |
 | `<screen title="What it is">` | anything else on a display, or the status window of a game-like System |

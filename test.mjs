@@ -184,7 +184,8 @@ assert.equal(panels(renderArtifacts('<sms from="Mara">a</sms>\n<sms from="Mara">
     assert.ok(/<div class="eye eye-email[^"]*"[^>]* style="--element-accent:color-mix\([^"]*;background:#fff">/.test(renderArtifacts('<email from="B" color="red" style="background:#fff">x</email>')), 'a color or a style on the tag overrides the theme');
     assert.ok(!renderArtifacts('<sms from="B" style="background:#fff">x</sms>').includes('style='), 'a message still takes none');
     assert.ok(instructionFor(['document']).includes('typed, handwritten') && !instructionFor(['sms']).includes('typed'), 'the model is told how paper was made');
-    assert.ok(instructionFor(['email']).includes('<attachment filename="…"/>') && !instructionFor(['email']).includes('.pdf'), 'the model is shown attachments, with no file name to copy');
+    assert.ok(instructionFor(['email']).includes('<attachment>tide_tables_march.pdf</attachment></email></thread>') && !instructionFor(['sms']).includes('<email'), 'an email example shows an attachment, only when emails are taught');
+    assert.ok(renderArtifacts(instructionFor(['email']).split('Example, an email:\n')[1]).includes('<span class="eye-file eye-file-pdf">tide_tables_march.pdf</span>'), 'and draws as it teaches');
     const files = renderArtifacts('<email from="Ana">See attached.\n<attachments><attachment filename="example.pdf" icon="fa-file-pdf" />\n<attachment name="shot.PNG"/><attachment>notes.weird</attachment><attachment filename="x" icon="fa-file-zipper"></attachment></attachments></email>');
     assert.ok(files.includes('<span class="eye-par">See attached.</span>'), 'the attachment tags leave the body');
     assert.ok(files.includes('<span class="eye-files"><span class="eye-file eye-file-pdf">example.pdf</span><span class="eye-file eye-file-image">shot.PNG</span><span class="eye-file">notes.weird</span><span class="eye-file eye-file-zipper">x</span></span>'), 'each is a chip, its icon by extension or named');

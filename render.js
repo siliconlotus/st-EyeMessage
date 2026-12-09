@@ -10,7 +10,7 @@ const TAG_GUIDE = {
     sms: ['<sms from="Contact name">', 'a phone text, one tag per message.'],
     dm: ['<dm app="App name" from="@handle" display_name="Display name">', 'a direct message in an app, one tag per message; `display_name` on the account\'s first message in a thread.'],
     chat: ['<chat title="Channel or stream">', 'a live chat with many people, one `Name: message` line each.'],
-    email: ['<email from="Sender" subject="Subject line">', 'an email. A file sent with it goes inside, as `<attachment filename="…"/>`.'],
+    email: ['<email from="Sender" subject="Subject line">', 'an email.'],
     document: ['<document from="Sender">', 'anything on paper. Kinds: letter, note, postcard, receipt, parchment, memo. Made: printed, typed, handwritten.'],
     sign: ['<sign>', 'anything posted, painted or carved. Kinds: chalkboard, whiteboard, gravestone, plaque.'],
     screen: ['<screen title="What it is">', 'anything else on a display: a terminal, a feed, an app, a record, a game-like System\'s status window. A terminal or a running feed stays as plain lines.'],
@@ -30,6 +30,10 @@ export const TAG_LABELS = {
 const SMS_EXAMPLE = `<thread title="Flat 4B"><sms from="Mara" time="9:41 PM">Running late. Save me the seat by the window?</sms>
 Seen 9:43 PM
 <sms from="Jun">Ten minutes, she swears.</sms></thread>`;
+const EMAIL_EXAMPLE = `<thread><email from="Dr. Imogen Hale" subject="Re: Survey dates" time="8:02 AM">We've moved to the 14th. The boat can't take us any sooner.
+
+— Imogen
+<attachment>tide_tables_march.pdf</attachment></email></thread>`;
 const DM_EXAMPLE = `<thread app="Signal"><dm from="@tobias" display_name="Tobias">Call me when you are free.</dm></thread>`;
 
 const SCREEN_EXAMPLE = `Example, a screen with structure:
@@ -90,6 +94,7 @@ When someone in the scene reads or looks at a written or on-screen thing, give i
         surfaces.length && `${objects} nested tags of your own naming, one fact to a tag, and \`color\`, \`bg\`, \`align\`, \`style\` and \`class\` on any tag. Charts: \`chart=ring\`, \`column\` or \`segments\`, else a bar. Looks for \`class\`: banner, glow, pulse, blink, flicker, cut, brackets, scanlines, ticks, runes, caps${has('screen') ? '; on a screen, also the themes hud, dashboard and terminal' : ''}. \`<styles>\` names your own CSS for the whole chat: define each style once, and never repeat it.`,
         surfaces.length && defined && `Styles already defined in this chat, to use with \`class\`: ${defined}.`,
         messages && `Example, ${has('sms') && has('dm') ? 'two conversations' : 'a conversation'} in one turn:\n${has('sms') ? 'Two people answer' : 'A friend answers'} while the kettle is still filling.\n${[has('sms') && SMS_EXAMPLE, has('dm') && DM_EXAMPLE].filter(Boolean).join('\n')}`,
+        has('email') && `Example, an email:\n${EMAIL_EXAMPLE}`,
         has('screen') && SCREEN_EXAMPLE,
         (has('document') || has('sign')) && `Example, ${[has('document') && 'paper', has('sign') && 'a board'].filter(Boolean).join(' and ')}:\n${[has('document') && DOCUMENT_EXAMPLE, has('sign') && SIGN_EXAMPLE].filter(Boolean).join('\n')}`,
         has('screen') && hud && HUD_EXAMPLE,
