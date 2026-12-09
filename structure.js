@@ -1,6 +1,6 @@
 // The inside of a <screen>. The model may nest tags of its own naming; they are drawn by their
 // shape, not by a fixed vocabulary. Pure functions, no SillyTavern imports.
-import { escapeHtml, parseAttrs, inlineMarks, safeAlign, safeColour, span, withStyle } from './html.js';
+import { escapeHtml, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
 
 // Tags that format text and are not structure. They are kept in the text as they are.
 const INLINE = new Set(['b', 'i', 'em', 'strong', 'u', 's', 'code', 'small', 'sub', 'sup', 'span', 'font', 'q', 'mark']);
@@ -56,7 +56,7 @@ export function parseTree(text) {
 
 const elements = node => node.children.filter(c => typeof c !== 'string');
 const textOf = node => node.children.filter(c => typeof c === 'string').join('').trim();
-const html = raw => inlineMarks(raw.trim()).replace(/\r?\n/g, '<br>');
+const html = raw => lines(inlineMarks(raw.trim()));
 
 /** "quest_log" -> "Quest log", "active" -> "Active". */
 function words(name) {
@@ -103,8 +103,9 @@ function chips(node, named = true) {
 }
 
 /** A short value with nothing else to it but a look or a modifier, such as <str>7</str>: one that fits two lines
- *  of half a screen's width, about 60 characters. A run of these is laid out side by side, wrapping where long. */
-const isCell = (node, length = textOf(node).length) => !elements(node).length && Object.keys(node.attrs).every(key => MODIFIERS.has(key) || lookKeys(node).includes(key)) && textOf(node).length > 0 && length <= 60;
+ *  of half a screen's width, about 60 characters, and is one value, not lines or a list. A run of these is laid
+ *  out side by side, wrapping where long. */
+const isCell = (node, length = textOf(node).length) => !elements(node).length && Object.keys(node.attrs).every(key => MODIFIERS.has(key) || lookKeys(node).includes(key)) && textOf(node).length > 0 && !textOf(node).includes('\n') && length <= 60;
 
 /** A bar drawn as a gauge: 'ring' for chart="ring" or "donut", 'column' for chart="column" or "vertical"; otherwise ''. */
 const gaugeOf = ({ attrs }) => /^(ring|donut)$/i.test(attrs.chart ?? '') ? 'ring' : /^(column|vertical)$/i.test(attrs.chart ?? '') ? 'column' : '';

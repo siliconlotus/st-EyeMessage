@@ -1,5 +1,5 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
-import { escapeHtml, parseAttrs, inlineMarks, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
+import { escapeHtml, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
 import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames } from './structure.js';
 
 /**
@@ -246,7 +246,7 @@ function readMessage(rawTag, rawAttrs, thread = {}) {
     return [tag, a];
 }
 
-const bodyHtml = raw => `<span class="eye-body">${inlineMarks(raw.trim()).replace(/\r?\n/g, '<br>')}</span>`;
+const bodyHtml = raw => `<span class="eye-body">${lines(inlineMarks(raw.trim()))}</span>`;
 
 // A tag in writing, with its attributes (">" allowed inside a quoted value) and what it holds.
 const RUN = /<([a-z][\w-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1>/gi;
@@ -274,11 +274,10 @@ function runsIn(raw) {
 }
 // A run is a line of its own, so the line break written before or after it is the run's own, not an extra one.
 // A blank line before one is kept as a gap, since a browser draws no break before a line of its own.
-const writingHtml = raw => `<span class="eye-body">${inlineMarks(runsIn(raw.trim()))
+const writingHtml = raw => `<span class="eye-body">${lines(inlineMarks(runsIn(raw.trim()))
     .replace(/(?:\r?\n[ \t]*){2,}\u0002<span class="eye-run/g, '\u0002<span class="eye-run eye-gap')
-    .replace(/\r?\n[ \t]*\u0002/g, '').replace(/\u0003[ \t]*\r?\n/g, '').replace(/[\u0002\u0003]/g, '')
-    .replace(/\r?\n/g, '<br>')}</span>`;
-const noteHtml = raw => span('eye-note', inlineMarks(raw.trim()).replace(/\r?\n/g, '<br>'));
+    .replace(/\r?\n[ \t]*\u0002/g, '').replace(/\u0003[ \t]*\r?\n/g, '').replace(/[\u0002\u0003]/g, ''))}</span>`;
+const noteHtml = raw => span('eye-note', lines(inlineMarks(raw.trim())));
 
 // The name an account shows beside its handle. Models write the attribute several ways.
 const displayName = a => a.display_name || a['display-name'] || a.displayname || '';
@@ -380,7 +379,7 @@ function emailBody(raw, attachments = '') {
     const text = inlineMarks(raw.trim());
     const [, main, signoff] = text.match(/^([\s\S]*\S)\s*\n[ \t]*((?:[—–]|--).{1,60})$/) ?? ['', text, ''];
     // SillyTavern squashes a blank line made of <br>s, so each paragraph is a block of its own.
-    const paragraphs = main.split(/\r?\n(?:[ \t]*\r?\n)+/).map(p => span('eye-par', p.replace(/\r?\n/g, '<br>'))).join('');
+    const paragraphs = main.split(/\r?\n(?:[ \t]*\r?\n)+/).map(p => span('eye-par', lines(p))).join('');
     const files = found.map(([name, icon]) => span(['eye-file', fileKind(name, icon) && `eye-file-${fileKind(name, icon)}`].filter(Boolean).join(' '), escapeHtml(name))).join('');
     return span('eye-body', paragraphs + span('eye-par eye-signoff', signoff)) + span('eye-files', files);
 }

@@ -1120,4 +1120,15 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
     assert.equal(structuredBody(`<a>${t('Private Luxury Yacht moored off Bainbridge Island, Puget Sound', 'Sat')}</a><b><where>Ladder 14</where><when>Thu</when></b>`).match(/eye-sw-cells"/g)?.length, 2, 'records of other names are judged on their own');
 }
 
+// ---- Markdown lists ----
+{
+    const body = html => html.match(/<span class="eye-body">([\s\S]*)<\/span><\/div>/)[1];
+    assert.equal(body(renderArtifacts('<screen title="P">Checklist:\n- fuel *now*\n- water\n  - fresh\n3. third\n4. fourth\nDone.</screen>')),
+        'Checklist:<ul><li>fuel <i>now</i></li><li>water<ul><li>fresh</li></ul></li></ul><ol start="3"><li>third</li><li>fourth</li></ol>Done.', 'lists, nested by indent, numbered from where they start');
+    assert.ok(renderArtifacts('<letter>Bring:\n* eggs\n* milk</letter>').includes('Bring:<ul><li>eggs</li><li>milk</li></ul>'), 'in writing too, and a star bullet is not emphasis');
+    assert.ok(renderArtifacts('<sms from="A">a *b* c</sms>').includes('a <i>b</i> c'), 'emphasis still is');
+    const sw = renderArtifacts('<screen><todo>Do:\n- fuel\n- water</todo><x>1</x></screen>');
+    assert.ok(!sw.includes('eye-sw-cell') && sw.includes('<span class="eye-sw-value">Do:<ul><li>fuel</li><li>water</li></ul></span>'), 'a value of several lines is a row, never a box');
+}
+
 console.log('ok: all checks passed');

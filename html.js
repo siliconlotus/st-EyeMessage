@@ -78,9 +78,44 @@ export function safeAlign(value = '') {
 }
 
 // Markdown is not parsed inside an HTML block, so the two marks a model reaches for are converted here.
+// An italic star opens before a word and closes after one, so "* item" is a list's bullet, not emphasis.
 export const inlineMarks = s => quoteSafe(s
     .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
-    .replace(/\*([^*\n]+)\*/g, '<i>$1</i>'));
+    .replace(/\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '<i>$1</i>'));
+
+// A Markdown list item: its indent, its bullet or number, and its text.
+const ITEM = /^([ \t]*)([-*+•]|\d{1,9}[.)])[ \t]+(.*)$/;
+/** Text in lines, as HTML: a Markdown list is a list, nested by its indent, and any other line ends in a break. */
+export function lines(text) {
+    let html = '';
+    let plain = false;
+    const open = [];
+    const closeTo = indent => { while (open.length && open.at(-1).indent > indent) html += `</li></${open.pop().tag}>`; };
+    for (const line of text.split(/\r?\n/)) {
+        const item = line.match(ITEM);
+        if (!item) {
+            closeTo(-1);
+            html += (plain ? '<br>' : '') + line;
+            plain = true;
+            continue;
+        }
+        const indent = item[1].replace(/\t/g, '    ').length;
+        const tag = /\d/.test(item[2]) ? 'ol' : 'ul';
+        closeTo(indent);
+        const top = open.at(-1);
+        if (top?.indent === indent && top.tag === tag) html += '</li><li>';
+        else {
+            if (top?.indent === indent) html += `</li></${open.pop().tag}>`;
+            const start = tag === 'ol' && parseInt(item[2], 10) !== 1 ? ` start="${parseInt(item[2], 10)}"` : '';
+            html += `<${tag}${start}><li>`;
+            open.push({ tag, indent });
+        }
+        html += item[3];
+        plain = false;
+    }
+    closeTo(-1);
+    return html;
+}
 
 export const span = (cls, text) => text ? `<span class="${cls}">${text}</span>` : '';
 const unescapeCss = css => css

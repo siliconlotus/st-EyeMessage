@@ -614,6 +614,11 @@
 }
 .custom-eye-sw-disabled { opacity: 0.45; }
 
+/* A Markdown list in an object's text, its bullets and numbers in the object's accent. */
+.custom-eye :is(ul, ol) { margin: 0.25em 0; padding-left: 1.4em; }
+.custom-eye :is(ul, ol) :is(ul, ol) { margin: 0; }
+.custom-eye li::marker { color: var(--element-accent); }
+
 .custom-eye-sw-bar {
     display: grid;
     grid-template-columns: minmax(4em, 8em) minmax(4em, 1fr) auto;
