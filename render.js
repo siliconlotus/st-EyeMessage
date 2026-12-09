@@ -52,7 +52,7 @@ I have been absolutely <span color="crimson">dying</span> to hear from you.
 const SIGN_EXAMPLE = `<sign color="gold" bg="#3b0d0dcc" class="glow">THE GILDED STAG</sign>`;
 
 const HUD_EXAMPLE = `Example, a screen in a built-in theme, with built-in classes and one style of its own:
-<screen title="ISV KESTREL // BRIDGE" class="hud">
+<screen title="ISV KESTREL // BRIDGE" class="hud cut">
 <styles><hot>color:#ff3b3b;text-shadow:0 0 8px currentColor</hot></styles>
 <condition class="banner pulse" color="#ff3b3b" alert="Hull breach · Deck 4">Red alert</condition>
 <shields><fore value=34 max=100 chart=ring color="#ff3b3b"/><aft value=91 max=100 chart=ring/><port value=78 max=100 chart=ring/><starboard value=80 max=100 chart=ring/></shields>

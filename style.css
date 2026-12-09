@@ -753,9 +753,23 @@
 :is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-pulse { animation: eye-pulse 1.6s ease-in-out infinite; }
 :is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-blink { animation: eye-blink 1s infinite; }
 :is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-flicker { animation: eye-flicker 3s infinite; }
-:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-cut, .custom-eye-x-hud .custom-eye-sw-group) {
+/* class="cut": two corners cut away, on the tag and on the sections inside it, deep enough to make the box a
+   rhomboid rather than a rectangle with its corners trimmed, but never more than a third of a short box. */
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-cut, .custom-eye-x-cut .custom-eye-sw-group) {
+    --cut: min(1.6em, 35%);
     border-radius: 0;
-    clip-path: polygon(0.7em 0, 100% 0, 100% calc(100% - 0.7em), calc(100% - 0.7em) 100%, 0 100%, 0 0.7em);
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+/* As specific as the rule above, so a screen's own depth wins. */
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-screen.custom-eye-x-cut { --cut: min(36px, 30%); }
+.custom-eye-screen:where(.custom-eye-x-cut) {
+    background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box, linear-gradient(to top left, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
+        var(--element-ground, var(--element-layer));
+}
+/* A line along each cut, so a section's border runs on round it. A theme draws its own. */
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) {
+    background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box, linear-gradient(to top left, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
+        linear-gradient(#ffffff1a, #ffffff00 70%), var(--element-layer);
 }
 :is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-brackets, .custom-eye-x-scanlines, .custom-eye-x-hud, .custom-eye-x-terminal) { position: relative; }
 :is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-brackets, .custom-eye-x-hud)::before {
@@ -770,7 +784,7 @@
         conic-gradient(from 270deg at calc(100% - 2px) calc(100% - 2px), transparent 90deg, var(--element-x) 0) 100% 100% / 14px 14px no-repeat;
 }
 /* With cut corners, only the two corners left standing. */
-:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-cut.custom-eye-x-brackets, .custom-eye-x-hud)::before {
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-cut:is(.custom-eye-x-brackets, .custom-eye-x-hud)::before {
     background:
         conic-gradient(from 180deg at calc(100% - 2px) 2px, transparent 90deg, var(--element-x) 0) 100% 0 / 18px 18px no-repeat,
         conic-gradient(from 0deg at 2px calc(100% - 2px), transparent 90deg, var(--element-x) 0) 0 100% / 18px 18px no-repeat;
@@ -824,7 +838,6 @@
     background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--element-shell) 20%, var(--element-base)), var(--element-base) 75%);
     border: 1px solid color-mix(in srgb, var(--element-shell) 60%, transparent);
     border-radius: 0;
-    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
     box-shadow: inset 0 0 30px color-mix(in srgb, var(--element-shell) 19%, transparent);
     text-shadow: 0 0 6px color-mix(in srgb, var(--element-shell) 67%, transparent);
     text-transform: uppercase;
@@ -836,13 +849,25 @@
     background: linear-gradient(90deg, color-mix(in srgb, var(--element-shell) 25%, transparent), transparent 70%);
     border-bottom-color: color-mix(in srgb, var(--element-shell) 53%, transparent);
 }
+.custom-eye-x-hud :where(.custom-eye-sw-group, .custom-eye-sw-cell) { border-radius: 0; }
 .custom-eye-x-hud :where(.custom-eye-sw-group) {
-    background:
-        linear-gradient(135deg, transparent 46%, var(--element-edge) 46% 54%, transparent 54%) 0 0 / 0.7em 0.7em no-repeat border-box,
-        linear-gradient(-45deg, transparent 46%, var(--element-edge) 46% 54%, transparent 54%) 100% 100% / 0.7em 0.7em no-repeat border-box,
-        color-mix(in srgb, var(--element-shell) 5%, transparent);
+    background: color-mix(in srgb, var(--element-shell) 5%, transparent);
     border-color: var(--element-edge);
     box-shadow: inset 0 0 12px color-mix(in srgb, var(--element-shell) 13%, transparent);
+}
+/* With class="cut", a line drawn along each cut, so the border runs on round it. */
+.custom-eye-x-hud:is(.custom-eye-x-cut, .custom-eye-x-cut *) :where(.custom-eye-sw-group),
+.custom-eye-x-hud :where(.custom-eye-x-cut .custom-eye-sw-group, .custom-eye-sw-group.custom-eye-x-cut) {
+    background:
+        linear-gradient(to bottom right, transparent calc(50% - 1px), var(--element-edge) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box,
+        linear-gradient(to top left, transparent calc(50% - 1px), var(--element-edge) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
+        color-mix(in srgb, var(--element-shell) 5%, transparent);
+}
+.custom-eye-screen.custom-eye-x-hud.custom-eye-x-cut {
+    background:
+        linear-gradient(to bottom right, transparent calc(50% - 1px), color-mix(in srgb, var(--element-shell) 60%, transparent) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box,
+        linear-gradient(to top left, transparent calc(50% - 1px), color-mix(in srgb, var(--element-shell) 60%, transparent) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
+        radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--element-shell) 20%, var(--element-base)), var(--element-base) 75%);
 }
 
 /* A dashboard: a panel of gauges. Its accent stands against its shell, so its own two differ; a given colour

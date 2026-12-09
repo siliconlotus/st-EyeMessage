@@ -65,7 +65,7 @@ A screen can be plain lines, or nested tags of the model's own naming. Nothing i
   - `banner`: big, spaced, boxed and striped, for an alert.
   - `glow`: glowing text, and glowing rings and columns inside.
   - `pulse`, `blink` and `flicker`: motion, one to a tag. The extension stops them for a reader whose system asks for less motion, unless a style forces them with `!important`.
-  - `cut`: corner cuts. `brackets`: corner brackets. `scanlines`: lines across, as on an old screen.
+  - `cut`: two corners cut away, on the tag and the sections inside it. `brackets`: corner brackets. `scanlines`: lines across, as on an old screen.
   - `ticks`: tick marks round the rings inside. `caps`: spaced capitals.
   - `inline`, on a section: its fields as one strip, each a small label and its value, `AGE 41 · HEIGHT 6'0"`, flowing like text, in place of rows or boxes. The fields stay tags, so a model fills in the same ones each time. A bar or a section among them is drawn as usual. `stacked` with it, `class="inline stacked"`, puts each label above its value, the fields side by side.
 - Built-in looks on a screen or any tag in it, combined as `class="banner pulse"` and coloured by the tag's `color`: `banner`, `glow`, `pulse`, `blink`, `flicker`, `cut`, `brackets`, `scanlines`, `ticks`, `runes`, `caps`, `inline` and `stacked`.

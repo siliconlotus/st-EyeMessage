@@ -1147,4 +1147,7 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
     assert.ok(structuredBody('<body class="inline stacked"><age>41</age></body>').includes('eye-sw-cell eye-sw-boxed eye-x-inline eye-x-stacked"><span class="eye-sw-heading">Body</span><span class="eye-sw-inline">'), 'stacked rides on the inline strip');
 }
 
+// ---- cut corners are a look, not the HUD's ----
+assert.ok(instructionFor(['screen'], { hud: true }).includes('class="hud cut"'), 'the HUD example asks for cut corners itself');
+
 console.log('ok: all checks passed');
