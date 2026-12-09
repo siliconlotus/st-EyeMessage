@@ -1091,4 +1091,14 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
     assert.ok(renderArtifacts('<sign bg="transparent" color="currentColor">x</sign>').includes('--element-paint:currentcolor;--element-ground:transparent'), 'paper and boards take transparent and currentColor');
 }
 
+// ---- buttons and rules ----
+{
+    const sw = renderArtifacts('<screen title="Purge"><prompt>Delete all logs?</prompt><hr><warning>This cannot be undone.</warning><actions><button color="red">Delete</button><button>Cancel</button><button disabled>Archive</button></actions></screen>');
+    assert.ok(sw.includes('</span><span class="eye-sw-rule"></span><span class="eye-sw-row"><span class="eye-sw-label">Warning</span>'), 'an hr is a rule, and leaves nothing after it inside it');
+    assert.ok(sw.includes('<span class="eye-sw-buttons"><span class="eye-sw-button" style="color:'), 'buttons next to each other are a row');
+    assert.ok(sw.includes('>Delete</span><span class="eye-sw-button">Cancel</span><span class="eye-sw-button eye-sw-disabled">Archive</span></span>'), 'each its words, and disabled is greyed');
+    assert.ok(!sw.includes('eye-sw-cell'), 'buttons are not cells');
+    assert.ok(renderArtifacts('<screen><x>1</x><button title="disabled" label="Go"/></screen>').includes('<span class="eye-sw-button">Go</span>'), 'disabled in a quoted value is not the flag');
+}
+
 console.log('ok: all checks passed');

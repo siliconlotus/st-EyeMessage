@@ -44,8 +44,11 @@ export function parseTree(text) {
             continue;
         }
         const node = { name, words: name + (selfClosing ? moreName(rawAttrs) : ''), attrs: parseAttrs(rawAttrs), children: [] };
+        // disabled is a flag, as in HTML: <button disabled>.
+        if (/(?:^|\s)disabled(?![\w=-])/i.test(rawAttrs.replace(/"[^"]*"|'[^']*'/g, ''))) node.attrs.disabled ??= '';
         top().children.push(node);
-        if (!selfClosing) open.push(node);
+        // <hr> holds nothing, so it is never left open around what follows it.
+        if (!selfClosing && name !== 'hr') open.push(node);
     }
     if (last < text.length) top().children.push(text.slice(last));
     return root;
@@ -182,6 +185,7 @@ function bar(node) {
  */
 function draw(node, listed, sectionStyle) {
     if (isBar(node)) return bar(node);
+    if (node.name === 'hr') return `${look('<span class="eye-sw-rule">', node, css('border-color', colourOf(node)))}</span>`;
     const inside = elements(node);
     const text = textOf(node);
     if (inside.length) {
@@ -199,6 +203,11 @@ function draw(node, listed, sectionStyle) {
     return `${look('<span class="eye-sw-row">', node, alignOf(node))}${shown}${span('eye-sw-chips', chips(node))}</span>`;
 }
 
+/** A button, as HTML has it: its words, or its name, in a box, greyed when it is disabled. It is drawn, not pressed. */
+const off = ({ attrs }) => attrs.disabled !== undefined && !/^(false|no|0)$/i.test(attrs.disabled);
+const button = node => `${look(`<span class="eye-sw-button${off(node) ? ' eye-sw-disabled' : ''}">`, node, css('color', colourOf(node)))}`
+    + `${html(textOf(node)) || escapeHtml(naming(node))}</span>`;
+
 /** The children of a node. Short plain values next to each other sit side by side; everything else is stacked. Loose text is a note. */
 function drawAll(parent, sectionStyle) {
     const inside = elements(parent);
@@ -206,7 +215,7 @@ function drawAll(parent, sectionStyle) {
     for (const node of inside) counts.set(node.words, (counts.get(node.words) ?? 0) + 1);
     const repeated = node => counts.get(node.words) > 1;
     const allShort = inside.every(isCell);
-    const isShort = node => node && isCell(node) && (allShort || !repeated(node));
+    const isShort = node => node && node.name !== 'button' && isCell(node) && (allShort || !repeated(node));
     const cell = node => look('<span class="eye-sw-cell">', node, alignOf(node)) + span('eye-sw-label', escapeHtml(label(node.words)))
         + `${coloured(node, html(textOf(node)))}${span('eye-sw-chips', chips(node))}</span>`;
     let out = '';
@@ -217,6 +226,14 @@ function drawAll(parent, sectionStyle) {
         while (isGauge(inside[end])) end++;
         if (end - i > 1) {
             out += `<span class="eye-sw-gauges" style="--n:${end - i}">${inside.slice(i, end).map(node => draw(node)).join('')}</span>`;
+            i = end;
+            continue;
+        }
+        // Buttons next to each other are a row of them, as a dialog's are.
+        end = i;
+        while (inside[end]?.name === 'button') end++;
+        if (end > i) {
+            out += `<span class="eye-sw-buttons">${inside.slice(i, end).map(button).join('')}</span>`;
             i = end;
             continue;
         }
