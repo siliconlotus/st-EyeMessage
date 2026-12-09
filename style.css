@@ -622,6 +622,12 @@
 .custom-eye-sw-field:not(:last-child)::after { content: "·"; margin: 0 0.55em; font-weight: 400; opacity: 0.5; }
 .custom-eye-sw-field .custom-eye-sw-label { margin-right: 0.4em; font-size: 0.72em; font-weight: 400; text-transform: uppercase; letter-spacing: 0.05em; }
 .custom-eye-sw-field .custom-eye-sw-chip { margin-left: 0.4em; }
+/* class="inline stacked": each label above its value, the fields side by side as columns of their own width. */
+.custom-eye-x-stacked > .custom-eye-sw-inline { display: flex; flex-wrap: wrap; gap: 0.3em 1.4em; line-height: 1.35; }
+.custom-eye-x-stacked > .custom-eye-sw-inline > .custom-eye-sw-field { display: flex; flex-direction: column; align-items: flex-start; }
+.custom-eye-x-stacked > .custom-eye-sw-inline > .custom-eye-sw-field::after { content: none; }
+.custom-eye-x-stacked > .custom-eye-sw-inline .custom-eye-sw-label { margin-right: 0; }
+.custom-eye-x-stacked > .custom-eye-sw-inline .custom-eye-sw-value { flex: none; }
 
 /* A Markdown list in an object's text, its bullets and numbers in the object's accent. */
 .custom-eye :is(ul, ol) { margin: 0.25em 0; padding-left: 1.4em; }

@@ -1143,7 +1143,8 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
     assert.ok(body.includes('<span class="eye-sw-inline"><span class="eye-sw-field"><span class="eye-sw-label">AGE</span><span class="eye-sw-value">41</span></span><span class="eye-sw-field"><span class="eye-sw-label">Build</span><span class="eye-sw-value">Dadbod</span><span class="eye-sw-chip eye-sw-badge">soft</span></span></span>'), 'an inline group\'s fields are one strip, labels and values, modifiers kept');
     assert.ok(body.includes('</span><span class="eye-sw-rows"><span class="eye-sw-bar"') && body.includes('<span class="eye-sw-note">Quiet.</span>'), 'a bar among them is drawn as usual, and text is a note');
     assert.ok(!structuredBody('<body><age>41</age><build>Dadbod</build></body>').includes('eye-sw-inline'), 'without the class, fields are boxes as before');
-    assert.ok(instructionFor(['screen']).includes('caps, inline'), 'the model is told of it among the looks');
+    assert.ok(instructionFor(['screen']).includes('caps, inline, stacked'), 'the model is told of them among the looks');
+    assert.ok(structuredBody('<body class="inline stacked"><age>41</age></body>').includes('eye-x-inline eye-x-stacked"><span class="eye-sw-heading">Body</span><span class="eye-sw-inline">'), 'stacked rides on the inline strip');
 }
 
 console.log('ok: all checks passed');
