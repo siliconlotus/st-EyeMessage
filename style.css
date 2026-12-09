@@ -12,6 +12,16 @@
        .custom-eye-app-chatter { --element-app-accent: #c13584; background: #1a1016; color: #f5e9ef; }
 */
 
+/* The widths the objects are built to, gathered so a set of them can be retuned together rather than hunted
+   for one rule at a time. A sign is not here: it sizes to its own words. Override any of them in SillyTavern's
+   Custom CSS. A width in em is resolved where it is used, so each object still scales with its own text. */
+:root {
+    --eyemessage-w-wide: 40em;   /* a page: a screen, an email */
+    --eyemessage-w-paper: 34em;  /* a sheet of letter paper */
+    --eyemessage-w-panel: 30em;  /* a chat panel */
+    --eyemessage-w-phone: 26em;  /* a phone's bubble; the panel around it adds its own padding */
+}
+
 .custom-eye {
     --element-hue: 210;
     display: block;
@@ -74,7 +84,7 @@
 .custom-eye-sms,
 .custom-eye-dm {
     width: fit-content;
-    max-width: min(82%, 26em);
+    max-width: min(82%, var(--eyemessage-w-phone));
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
     color: var(--element-fg, #f3f5f7);
     background: var(--element-bg, hsl(var(--element-hue) 32% 24%));
@@ -96,7 +106,7 @@
     box-sizing: border-box;
     width: fit-content;
     min-width: min(100%, 15em);
-    max-width: min(100%, 27em);
+    max-width: min(100%, calc(var(--eyemessage-w-phone) + 1em));
     margin: 0.8em 0;
     padding: 0.45em 0.6em;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -145,7 +155,7 @@
 
 /* ---- Live chat: a stream chat, a guild channel, a comment feed ---- */
 .custom-eye-chat {
-    max-width: 30em;
+    max-width: var(--eyemessage-w-panel);
     padding: 0.6em 0.8em;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: calc(0.88em * var(--eyemessage-scale, 1));
@@ -184,7 +194,7 @@
     --element-layer: color-mix(in srgb, currentColor 5%, transparent);
     --element-line: color-mix(in srgb, currentColor 18%, transparent);
     --element-muted: color-mix(in srgb, currentColor 70%, transparent);
-    max-width: 40em;
+    max-width: var(--eyemessage-w-wide);
     padding: 0 0 1em;
     overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -211,7 +221,7 @@
 .custom-eye-email > .custom-eye-thread + .custom-eye-title { padding-top: 0.3em; background: none; }
 /* Several emails on one card: each keeps the sender's colour, as its left edge. */
 .custom-eye-mails {
-    max-width: 40em;
+    max-width: var(--eyemessage-w-wide);
     margin: 0.6em 0;
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
@@ -290,7 +300,7 @@
 
 /* ---- Letter, note, card, receipt ---- */
 .custom-eye-letter {
-    max-width: 34em;
+    max-width: var(--eyemessage-w-paper);
     padding: 1.1em 1.4em;
     font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
     font-size: calc(1em * var(--eyemessage-scale, 1));
@@ -347,7 +357,7 @@
     --element-layer: color-mix(in srgb, currentColor 5%, transparent);
     --element-line: color-mix(in srgb, currentColor 18%, transparent);
     --element-muted: color-mix(in srgb, currentColor 68%, transparent);
-    max-width: 40em;
+    max-width: var(--eyemessage-w-wide);
     padding: 0 0 0.8em;
     overflow: hidden;
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
