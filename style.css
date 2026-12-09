@@ -783,21 +783,25 @@
     background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--element-x) 8%, transparent) 0 1px, transparent 1px 4px);
 }
 
-/* class="runes": carving under the words, a tile of runes repeated to fill the box however tall it is. It is
-   drawn on the body rather than on the screen, because a theme has already taken the screen's ::before and
-   ::after. The tile is a mask, so the carving takes the tag's colour. Elder Futhark is in most system fonts, so no
-   web font is loaded for it; where it is missing the band simply does not show. */
+/* class="runes": carving under the words, a long passage of lorem ipsum spelled in Elder Futhark, enough to fill
+   a tall box without repeating. Thin and hair spaces, at random between the runes, set each line off from the
+   next by a fraction of a rune, so the carving does not fall into a grid. It is drawn
+   on the body rather than on the screen, because a theme has already taken the screen's ::before and ::after.
+   Elder Futhark is in most system fonts, so no web font is loaded for it; where it is missing the band simply
+   does not show. */
 .custom-eye-x-runes :is(.custom-eye-sw, .custom-eye-body) { position: relative; }
 .custom-eye-x-runes :is(.custom-eye-sw, .custom-eye-body)::before {
-    content: "";
+    content: "ᛚᛟᚱᛖᛗ ᛁᛈ ᛊᚢᛗ ᛞ ᛟᛚ ᛟᚱ ᛊ ᛁᛏ ᚨᛗᛖ ᛏ  ᚲᛟ ᚾ ᛊ ᛖ ᚲᛏᛖᛏᚢᚱ ᚨᛞᛁ ᛈᛁᛊᚲᛁᚾ ᚷ  ᛖ ᛚᛁᛏ ᛊᛖᛞ ᛞ ᛟ  ᛖᛁᚢᛊᛗ ᛟᛞ ᛏ ᛖ ᛗᛈᛟᚱ  ᛁ ᚾ ᚲ ᛁᛞ ᛁᛞᚢ ᚾᛏ  ᚢᛏ  ᛚᚨ ᛒ ᛟᚱᛖ ᛖᛏ  ᛞᛟᛚᛟ ᚱᛖ  ᛗ ᚨᚷᚾ ᚨ  ᚨ ᛚᛁ ᚲᚢᚨ ᚢᛏ ᛖᚾᛁ ᛗ  ᚨᛞ ᛗ ᛁ ᚾᛁᛗ  ᚹᛖᚾᛁᚨ ᛗ  ᚲᚢ ᛁᛊ  ᚾᛟᛊ ᛏ ᚱᚢ ᛞ  ᛖᚲᛊᛖ ᚱᚲ ᛁ ᛏ ᚨᛏ ᛁ ᛟᚾ ᚢ ᛚᛚᚨᛗᚲᛟ ᛚ ᚨ ᛒ ᛟᚱᛁᛊ  ᚾᛁᛊᛁ ᚢᛏ  ᚨᛚᛁᚲᚢᛁᛈ ᛖᚲᛊ ᛖᚨ ᚲᛟᛗᛗᛟᛞᛟ ᚲ ᛟᚾᛊᛖᚲᚢᚨᛏ ᛞᚢ ᛁᛊ  ᚨᚢᛏ ᛖ ᛁᚱᚢᚱ ᛖ  ᛞᛟᛚ ᛟ ᚱ ᛁᚾ ᚱᛖᛈᚱ ᛖᚺᛖᚾᛞᛖᚱᛁ ᛏ ᛁᚾ ᚹᛟᛚ ᚢ ᛈᛏ ᚨ ᛏᛖ ᚹᛖᛚᛁᛏ ᛖ ᛊ ᛊᛖ  ᚲᛁᛚᛚᚢ ᛗ  ᛞᛟ ᛚᛟ ᚱ ᛖ  ᛖᚢ ᚠᚢᚷᛁᚨᛏ  ᚾᚢ ᛚ ᛚᚨ ᛈ ᚨ ᚱᛁᚨᛏᚢᚱ ᛖᚲᛊ ᚲᛖᛈ ᛏᛖᚢᚱ ᛊᛁᚾᛏ ᛟᚲᚲ ᚨᛖᚲᚨᛏ  ᚲᚢᛈᛁᛞᚨᛏᚨᛏ ᚾ ᛟᚾ ᛈᚱᛟ ᛁᛞ ᛖᚾ ᛏ ᛊᚢ ᚾ ᛏ ᛁᚾ ᚲᚢᛚᛈᚨ  ᚲ ᚢᛁ  ᛟᚠᚠᛁᚲᛁᚨ ᛞᛖᛊ ᛖᚱᚢᚾᛏ  ᛗᛟᛚᛚ ᛁᛏ ᚨᚾᛁᛗ ᛁᛞ  ᛖᛊᛏ ᛚᚨ ᛒᛟ ᚱᚢᛗ ᛊᛖᛞ  ᚢᛏ ᛈ ᛖᚱ ᛊ ᛈ ᛁᚲᛁᚨᛏ ᛁᛊ  ᚢᚾ ᛞ ᛖ ᛟᛗᚾᛁᛊ  ᛁ ᛊᛏᛖ ᚾᚨᛏᚢ ᛊ ᛖᚱᚱᛟᚱ ᛊ ᛁᛏ ᚹ ᛟ ᛚᚢ ᛈ ᛏᚨᛏᛖ ᛗ ᚨᚲ ᚲ ᚢᛊᚨᚾ ᛏᛁᚢᛗ ᛞ ᛟ ᛚ ᛟ ᚱᛖᛗᚲ ᚢ ᛖ  ᛚᚨᚢᛞ ᚨ ᚾᛏᛁᚢᛗ ᛏᛟᛏᚨ ᛗ ᚱᛖ ᛗ ᚨᛈᛖ ᚱ ᛁᚨ ᛗ ᛖᚨᚲᚢᛖ ᛁᛈᛊᚨ ᚲ ᚢᚨᛖ ᚨᛒ ᛁᛚᛚᛟ ᛁᚾᚹᛖ ᚾᛏᛟ ᚱᛖ ᚹᛖ ᚱᛁᛏᚨᛏᛁᛊ ᛖᛏ ᚲᚢᚨᛊ ᛁ ᚨᚱ ᚲᚺ ᛁ ᛏᛖ ᚲ ᛏᛟ ᛒᛖᚨᛏᚨᛖ ᚹ ᛁᛏᚨ ᛖ ᛞ ᛁᚲ ᛏᚨ ᛊ ᚢᚾᛏ ᛖᚲᛊ ᛈᛚᛁ ᚲᚨ ᛒ ᛟ  ᚾ ᛖ ᛗᛟ ᛖᚾᛁ ᛗ ᛁᛈ ᛊᚨᛗ ᚹᛟ ᛚᚢᛈᛏᚨᛏᛖᛗ  ᚲᚢᛁ ᚨ  ᚹᛟ ᛚᚢᛈᛏ ᚨᛊ ᛊᛁᛏ ᚨᛊᛈ ᛖ ᚱᚾᚨᛏᚢ ᚱ ᚨᚢᛏ ᛟᛞ ᛁ ᛏ ᚨᚢᛏ  ᚠ ᚢ ᚷᛁᛏ  ᛊᛖ ᛞ  ᚲᚢᛁᚨ ᚲᛟ ᚾᛊᛖᚲ ᚢ ᚢᚾᛏᚢ ᚱ ᛗ ᚨᚷᚾᛁ ᛞᛟᛚᛟᚱᛖᛊ  ᛖᛟ ᛊ  ᚲᚢᛁ ᚱ ᚨᛏ ᛁ ᛟᚾ ᛖ ᚹᛟᛚ ᚢ ᛈᛏᚨᛏ ᛖᛗ ᛊᛖᚲᚢᛁ ᚾᛖᛊᚲᛁᚢ ᚾᛏ ᚾᛖᚲᚢ ᛖ ᛈᛟᚱᚱᛟ  ᚲᚢᛁ ᛊ ᚲᚢᚨᛗ ᛖᛊᛏ  ᚲᚢᛁ  ᛞ ᛟᛚᛟ ᚱᛖ ᛗ ᛁᛈ ᛊ ᚢᛗ ᚲᚢᛁᚨ ᛞᛟᛚᛟᚱ ᛊᛁᛏ ᚨᛗᛖᛏ ᚲᛟᚾᛊᛖᚲᛏᛖᛏ ᚢᚱ ᚨᛞ ᛁ ᛈᛁ ᛊᚲ ᛁ ᚹ ᛖᛚᛁ ᛏ  ᛊᛖᛞ ᚲ ᚢ ᛁ ᚨ  ᚾ ᛟᚾ ᚾ ᚢ ᛗ ᚲ ᚢᚨᛗ ᛖᛁᚢ ᛊ ᛗᛟᛞᛁ ᛏᛖ ᛗ ᛈᛟᚱᚨ ᛁᚾ ᚲᛁᛞ ᚢ ᚾᛏ ᚢᛏ ᛚᚨ ᛒ ᛟᚱ ᛖ ᛖᛏ ᛞᛟ ᛚᛟ ᚱᛖ  ᛗᚨᚷᚾ ᚨ ᛗ ᚨ ᛚᛁᚲᚢᚨᛗ ᚲᚢᚨᛖ ᚱᚨ ᛏ ᚹᛟ ᛚᚢᛈᛏ ᚨᛏᛖᛗ ᚢᛏ  ᛖᚾᛁᛗ ᚨᛞ  ᛗᛁᚾ ᛁᛗᚨ  ᚹᛖᚾ ᛁᚨ ᛗ ᚲᚢ ᛁᛊ ᚾᛟ ᛊ ᛏᚱᚢᛗ ᛖᚲᛊᛖ ᚱ ᚲ ᛁᛏᚨ ᛏᛁᛟᚾ ᛖ ᛗ  ᚢ ᛚᛚ ᚨᛗ ᚲᛟᚱᛈᛟᚱᛁᛊ  ᛊᚢᛊᚲᛁᛈᛁ ᛏ ᛚᚨᛒ ᛟᚱᛁᛟᛊᚨ ᛗ ᚾᛁᛊᛁ ᚢ ᛏ ᚨᛚᛁᚲᚢ ᛁᛞ ᛖ ᚲ ᛊ  ᛖᚨ ᚲᛟᛗᛗᛟ ᛞᛁ  ᚲᛟᚾᛊᛖ ᚲᚢᚨᛏᚢ ᚱ ᚲ ᚢᛁ ᛊ ᚨᚢ ᛏᛖ ᛗ  ᚹ ᛖᛚ ᛖᚢᛗ ᛁᚢᚱᛖ ᚱ ᛖ ᛈᚱ ᛖᚺᛖ ᚾᛞ ᛖᚱᛁᛏ  ᚲᚢ ᛁ ᛁᚾ ᛖᚨ ᚹᛟᛚᚢᛈᛏᚨᛏᛖ ᚹᛖᛚᛁᛏ ᛖᛊᛊ ᛖ ᚲᚢᚨᛗ ᚾᛁᚺ ᛁ ᛚ ᛗᛟᛚ ᛖᛊᛏ ᛁᚨᛖ  ᚲ ᛟᚾᛊᛖᚲᚢᚨ ᛏᚢᚱ ᚹ ᛖᛚ  ᛁᛚᛚ ᚢ ᛗ  ᚲᚢ ᛁ ᛞᛟᛚᛟᚱ ᛖ ᛗ ᛖᚢᛗ ᚠᚢᚷ ᛁ ᚨᛏ ᚲ ᚢᛟ ᚹᛟ ᛚᚢᛈ ᛏᚨ ᛊ ᚾ ᚢ ᛚᛚᚨ ᛈᚨᚱ ᛁᚨᛏᚢ ᚱ  ᚨᛏ ᚹ ᛖ ᚱ ᛟ ᛖᛟᛊ ᛖᛏ ᚨ ᚲᚲᚢᛊ ᚨᛗ ᚢᛊ ᛖᛏ ᛁ ᚢᛊ ᛏ ᛟ ᛟ ᛞ ᛁᛟ  ᛞ ᛁᚷ ᚾᛁᛊ ᛊᛁᛗᛟᛊ ᛞ ᚢᚲᛁᛗᚢᛊ ᚲᚢᛁ ᛒᛚᚨ ᚾᛞ ᛁᛏ ᛁᛁᛊ ᛈᚱ ᚨᛖ ᛊᛖᚾ ᛏᛁᚢᛗ ᚹ ᛟ ᛚ ᚢᛈᛏᚨ ᛏᚢ ᛗ ᛞᛖᛚᛖ ᚾ ᛁᛏ ᛁ ᚨᛏᚲ ᚢᛖ  ᚲᛟ ᚱ ᚱ ᚢᛈᛏᛁ  ᚲᚢᛟ ᛊ ᛞ ᛟᛚᛟᚱ ᛖᛊ ᛖ ᛏ  ᚲᚢ ᚨᛊ  ᛗᛟ ᛚ ᛖᛊᛏᛁ ᚨ ᛊ ᛖ ᚲᛊᚲᛖᛈᛏᚢ ᚱᛁ ᛊ ᛁᚾᛏ ᛟᚲᚲᚨᛖᚲᚨᛏ ᛁ ᚲ ᚢᛈ ᛁ ᛞ ᛁᛏᚨᛏᛖ ᚾᛟ ᚾ ᛈ ᚱᛟᚹ ᛁ ᛞ ᛖ ᚾᛏ ᛊᛁ ᛗᛁ ᛚᛁᚲᚢᛖ ᛊ ᚢᚾᛏ  ᛁᚾ ᚲᚢᛚ ᛈᚨ  ᚲ ᚢ ᛁ ᛟ ᚠᚠᛁᚲ ᛁᚨ  ᛞᛖᛊ ᛖ ᚱ ᚢᚾᛏ ᛗᛟ ᛚ ᛚᛁ ᛏ ᛁ ᚨ ᚨᚾᛁᛗ ᛁ ᛁᛞ  ᛖᛊᛏ ᛚᚨ ᛒᛟ ᚱᚢᛗ  ᛖᛏ ᛞᛟ ᛚ ᛟᚱᚢ ᛗ ᚠ ᚢ ᚷᚨ ᛖ ᛏ ᚺᚨᚱᚢ ᛗ ᚲᚢ ᛁᛞ ᛖᛗ ᚱᛖᚱ ᚢ ᛗ ᚠᚨᚲ ᛁᛚ ᛁᛊ ᛖᛊᛏ ᛖᛏ ᛖᚲᛊᛈᛖ ᛞᛁᛏᚨ ᛞ ᛁ ᛊᛏᛁᚾᚲ ᛏ ᛁ ᛟ ᚾ ᚨ ᛗ ᛚᛁ ᛒᛖᚱᛟ ᛏᛖᛗᛈᛟᚱᛖ ᚲᚢᛗ ᛊᛟᛚ ᚢᛏᚨ ᚾᛟ ᛒᛁᛊ  ᛖ ᛊᛏ  ᛖᛚ ᛁ ᚷ ᛖ ᚾᛞ ᛁ ᛟᛈᛏ ᛁᛟ ᚲ ᚢ ᛗᚲᚢᛖ ᚾ ᛁᚺᛁᛚ ᛁᛗᛈᛖᛞᛁᛏ ᚲᚢ ᛟ ᛗᛁ ᚾ ᚢ ᛊ ᛁᛞ ᚲ ᚢᛟᛞ ᛗᚨᚲᛊ ᛁᛗ ᛖ  ᛈ ᛚᚨᚲ ᛖᚨ ᛏ ᚠᚨᚲᛖᚱᛖ  ᛈᛟᛊᛊᛁᛗᚢᛊ ᛟ ᛗ ᚾ ᛁᛊ  ᚹᛟ ᛚᚢ ᛈᛏ ᚨᛊ  ᚨ ᛊᛊᚢ ᛗ ᛖ ᚾᛞᚨ  ᛖ ᛊᛏ ᛟ ᛗᚾᛁᛊ ᛞᛟ ᛚᛟᚱ ᚱ ᛖᛈᛖᛚᛚᛖᚾ ᛞ ᚢ ᛊ  ᛏ ᛖᛗᛈᛟᚱ ᛁ ᛒᚢ ᛊ ᚨᚢᛏᛖᛗ ᚲᚢᛁᛒ ᚢᛊᛞᚨ ᛗ ᛖ ᛏ ᚨ ᚢᛏ ᛟᚠᚠᛁᚲᛁ ᛁᛊ ᛞ ᛖᛒᛁ ᛏᛁᛊ ᚨ ᚢ ᛏ  ᚱᛖᚱ ᚢᛗ ᚾᛖᚲᛖ ᛊᛊᛁᛏ ᚨᛏᛁᛒ ᚢᛊ ᛊ ᚨ ᛖᛈᛖ ᛖ ᚹᛖᚾ ᛁᛖᛏ ᚢ ᛏ ᛖᛏ ᚹᛟᛚᚢ ᛈᛏᚨᛏᛖᛊ ᚱ ᛖᛈᚢᛞ ᛁᚨᚾᛞᚨᛖ  ᛊᛁᚾᛏ ᛖᛏ ᛗᛟᛚ ᛖᛊᛏ ᛁᚨᛖ ᚾᛟᚾ ᚱᛖ ᚲᚢᛊ ᚨᚾᛞᚨᛖ  ᛁ ᛏᚨ ᚲᚢᛖ ᛖ ᚨᚱᚢᛗ ᚱᛖᚱ ᚢᛗ  ᚺ ᛁᚲ ᛏᛖ ᚾ ᛖᛏᚢᚱ ᚨ  ᛊᚨ ᛈᛁᛖᚾ ᛏᛖ ᛞ ᛖᛚᛖᚲ ᛏᚢᛊ  ᚢ ᛏ ᚨᚢ ᛏ  ᚱᛖᛁᚲ ᛁᛖᚾᛞᛁᛊ ᚹ ᛟᛚᚢᛈᛏᚨᛏᛁᛒᚢ ᛊ ᛗ ᚨᛁ ᛟᚱᛖᛊ ᚨᛚᛁᚨᛊ  ᚲᛟ ᚾᛊᛖ ᚲᚢᚨ ᛏᚢ ᚱ ᚨ ᚢᛏ ᛈᛖᚱᚠᛖ ᚱᛖ ᚾᛞᛁᛊ ᛞᛟᛚᛟ ᚱᛁᛒᚢᛊ ᚨᛊᛈᛖᚱᛁᛟᚱᛖᛊ ᚱ ᛖᛈᛖᛚ ᛚᚨ ᛏ ";
     position: absolute;
     inset: -0.6em -0.3em;
+    overflow: hidden;
     pointer-events: none;
-    background: var(--element-x);
-    --runes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='116' font-family='serif' font-size='19'%3E%3Ctext x='4' y='22' textLength='462' lengthAdjust='spacing'%3E%E1%9B%87%E1%9A%BF%E1%9B%85%E1%9B%A7%E1%9B%9F%E1%9B%9B%E1%9A%B0%E1%9B%8E%E1%9B%94%E1%9B%A0%E1%9B%A3%E1%9B%91%E1%9B%8F%E1%9A%A1%E1%9B%9B%E1%9B%88%E1%9B%87%E1%9B%85%E1%9A%B9%E1%9B%8D%E1%9A%A9%E1%9A%AB%E1%9B%82%E1%9A%AF%3C/text%3E%3Ctext x='14' y='51' textLength='462' lengthAdjust='spacing'%3E%E1%9B%9C%E1%9A%A7%E1%9B%A7%E1%9B%96%E1%9B%9D%E1%9B%8E%E1%9A%B7%E1%9B%88%E1%9A%A1%E1%9B%9C%E1%9B%AA%E1%9B%8B%E1%9B%A2%E1%9B%84%E1%9A%AD%E1%9A%A7%E1%9A%AE%E1%9B%92%E1%9A%B5%E1%9B%A6%E1%9A%AC%E1%9B%96%E1%9B%A7%E1%9B%86%3C/text%3E%3Ctext x='4' y='80' textLength='462' lengthAdjust='spacing'%3E%E1%9B%A8%E1%9A%A8%E1%9B%9F%E1%9A%B6%E1%9B%9D%E1%9A%BB%E1%9B%81%E1%9A%BB%E1%9B%95%E1%9B%8C%E1%9B%93%E1%9A%BB%E1%9B%A8%E1%9A%A9%E1%9A%AF%E1%9A%AF%E1%9A%B4%E1%9B%A2%E1%9B%90%E1%9A%BD%E1%9B%88%E1%9B%87%E1%9B%83%E1%9A%AA%3C/text%3E%3Ctext x='14' y='109' textLength='462' lengthAdjust='spacing'%3E%E1%9B%9E%E1%9B%8E%E1%9A%AC%E1%9A%B9%E1%9B%94%E1%9B%82%E1%9A%BF%E1%9B%93%E1%9A%A9%E1%9A%AF%E1%9B%85%E1%9A%B8%E1%9A%B4%E1%9B%89%E1%9B%83%E1%9B%8D%E1%9A%A8%E1%9B%98%E1%9B%A5%E1%9B%A2%E1%9B%A9%E1%9B%95%E1%9B%A4%E1%9A%BC%3C/text%3E%3C/svg%3E");
-    -webkit-mask: var(--runes) 0 0 / 24em auto repeat;
-    mask: var(--runes) 0 0 / 24em auto repeat;
-    opacity: 0.14;
+    font-size: 1.2em;
+    line-height: 1.45;
+    letter-spacing: 0.3em;
+    word-break: break-all;
+    color: var(--element-x);
+    opacity: 0.2;
 }
 
 /* ---- Themes: class="hud" and the like on a screen. A style or color on the screen still comes after. Rules for
