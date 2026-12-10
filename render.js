@@ -58,6 +58,7 @@ const HUD_EXAMPLE = `Example, a screen in a built-in theme, with built-in classe
 <shields><fore value=34 max=100 chart=ring color="#ff3b3b"/><aft value=91 max=100 chart=ring/><port value=78 max=100 chart=ring/><starboard value=80 max=100 chart=ring/></shields>
 <power><engines value=6 max=10 chart=column/><weapons value=9 max=10 chart=column color="#ff3b3b"/><shields value=8 max=10 chart=column color="#5ab0ff"/><life_support value=3 max=10 chart=column color="#ffb000" alert="Rerouted"/></power>
 <hull value=62 max=100 chart=segments color="#ffb000"/>
+<breach class="breadcrumb">Deck 4 / Aft / Compartment 4Z01</breach>
 <targeting color="#ff3b3b"><contact class="hot flicker">Raider</contact><range>4.2 km</range><bearing>032°</bearing><lock value=87 max=100 chart=segments badge="Locked"/></targeting>
 <comms><msg time="T+00:14">Raider hailing on open channel</msg><msg time="T+00:31">Damage control team to deck 4</msg></comms>
 </screen>`;
