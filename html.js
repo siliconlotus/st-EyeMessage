@@ -103,12 +103,17 @@ export function lines(text) {
         const tag = /\d/.test(item[2]) ? 'ol' : 'ul';
         closeTo(indent);
         const top = open.at(-1);
-        if (top?.indent === indent && top.tag === tag) html += '</li><li>';
-        else {
+        const number = parseInt(item[2], 10);
+        if (top?.indent === indent && top.tag === tag) {
+            // A list whose second number is one less than its first counts down, as a ranking read from the bottom.
+            if (tag === 'ol' && top.items === 1 && number === top.number - 1) html = `${html.slice(0, top.at)} reversed${html.slice(top.at)}`;
+            Object.assign(top, { number, items: top.items + 1 });
+            html += '</li><li>';
+        } else {
             if (top?.indent === indent) html += `</li></${open.pop().tag}>`;
-            const start = tag === 'ol' && parseInt(item[2], 10) !== 1 ? ` start="${parseInt(item[2], 10)}"` : '';
-            html += `<${tag}${start}><li>`;
-            open.push({ tag, indent });
+            html += `<${tag}`;
+            open.push({ tag, indent, at: html.length, number, items: 1 });
+            html += `${tag === 'ol' && number !== 1 ? ` start="${number}"` : ''}><li>`;
         }
         html += item[3];
         plain = false;

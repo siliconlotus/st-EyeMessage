@@ -1153,4 +1153,13 @@ assert.ok(instructionFor(['screen'], { hud: true }).includes('class="hud cut"'),
 // ---- a heading's name stays whole, its lozenges together ----
 assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="Pride"><age>31</age></target>').includes('<span class="eye-sw-heading"><span>Callahan, Rory</span><span class="eye-sw-chips"><span class="eye-sw-chip">Case #519-BOS</span><span class="eye-sw-chip eye-sw-badge">Pride</span></span></span>'), 'the name and its lozenges are two pieces, so they wrap as two');
 
+// ---- a countdown counts down ----
+{
+    const { lines } = await import('./html.js');
+    assert.equal(lines('3. Bronze\n2. Silver\n1. Gold'), '<ol reversed start="3"><li>Bronze</li><li>Silver</li><li>Gold</li></ol>', 'a list numbered down is drawn counting down');
+    assert.equal(lines('1. One\n2. Two'), '<ol><li>One</li><li>Two</li></ol>', 'a list numbered up is as before');
+    assert.equal(lines('4. Four\n5. Five'), '<ol start="4"><li>Four</li><li>Five</li></ol>', 'and one starting past 1');
+    assert.equal(lines('- a\n  3. x\n  2. y\n- b'), '<ul><li>a<ol reversed start="3"><li>x</li><li>y</li></ol></li><li>b</li></ul>', 'a nested countdown too');
+}
+
 console.log('ok: all checks passed');
