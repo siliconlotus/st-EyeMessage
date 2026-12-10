@@ -346,7 +346,8 @@
     --eye-ink: #2b2118; --eye-ink-hue: 60;
     max-width: var(--eyemessage-w-paper);
     padding: 1.1em 1.4em;
-    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --eye-printed: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    font-family: var(--eye-printed);
     font-size: calc(1em * var(--eyemessage-scale, 1));
     line-height: 1.55;
     border: 1px solid var(--element-line);
@@ -357,22 +358,28 @@
 .custom-eye-surface .custom-eye-run.custom-eye-gap { margin-top: 1lh; }
 /* SillyTavern shadows the text of every element, which smudges ink on paper. */
 .custom-eye-document, .custom-eye-document * { text-shadow: none; }
+/* The sender line is the paper's, not the writing's, so it stays printed whatever made the document. */
 .custom-eye-document .custom-eye-head {
+    font-family: var(--eye-printed);
     font-variant: small-caps;
     letter-spacing: 0.04em;
     color: var(--element-muted);
 }
 /* What made it, and so its letterforms. Printed is the paper's own face, above. A typewriter and a till keep
    their spacing, so columns line up: a typewriter in its slab face, which reads more easily than Courier, and a
-   till in the system's monospace, whose letters are all one width. */
+   till in the system's monospace, whose letters are all one width. The face is the document's own, so its prose,
+   its title and any structure in it all take it. */
+.custom-eye-document.custom-eye-typed { font-family: "American Typewriter", Rockwell, "Courier New", ui-monospace, monospace; }
+.custom-eye-document.custom-eye-till { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 .custom-eye-document:is(.custom-eye-typed, .custom-eye-till) .custom-eye-body { font-size: 0.95em; white-space: pre-wrap; }
-.custom-eye-document.custom-eye-typed .custom-eye-body { font-family: "American Typewriter", Rockwell, "Courier New", ui-monospace, monospace; }
-.custom-eye-document.custom-eye-till .custom-eye-body { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
+.custom-eye-document.custom-eye-till .custom-eye-body { font-size: 0.9em; }
 /* Written in pen, from whatever hand the reader's system has, in a blue-black ink unless it is given another.
    font-size-adjust evens out the sizes of the different hands. */
-.custom-eye-document.custom-eye-hand { --eye-ink: #22304f; --eye-ink-hue: 265; }
-.custom-eye-document.custom-eye-hand :is(.custom-eye-body, .custom-eye-title) {
+.custom-eye-document.custom-eye-hand {
+    --eye-ink: #22304f; --eye-ink-hue: 265;
     font-family: "Bradley Hand", "Segoe Print", Noteworthy, "Ink Free", casual, cursive;
+}
+.custom-eye-document.custom-eye-hand :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) {
     font-size-adjust: 0.5;
     font-size: 1.08em;
     line-height: 1.5;
