@@ -1188,4 +1188,17 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.ok(!structuredBody('<t><pride>Pride / Wrath</pride></t>').includes('eye-sw-crumb'), 'without the class, nothing is split');
 }
 
+// ---- icons: Font Awesome, as the web writes it or as a shortcode ----
+{
+    const { icons, iconsDrawn } = await import('./html.js');
+    const mark = name => `<i class="eye-icon eye-icon-${name}"></i>`;
+    assert.equal(icons('<i class="fa-brands fa-instagram"></i> @me'), `${mark('fa-instagram')} @me`, 'the web\'s own <i> is an icon');
+    assert.equal(icons(':fa-anchor: Port'), `${mark('fa-anchor')} Port`, 'and so is a shortcode');
+    assert.equal(icons('<i class="fa-solid fa-2x fa-anchor fa-spin"></i>'), mark('fa-anchor'), 'a size or a spin is not its name');
+    assert.equal(icons("<i class='fa fa-ship'/>"), mark('fa-ship'), 'single quotes and a self-closed tag');
+    assert.equal(icons('<i class="note"></i> <i>so</i> at 13:17Z'), '<i class="note"></i> <i>so</i> at 13:17Z', 'other <i>s and times are left alone');
+    const drawn = structuredBody('<t><path class="breadcrumb">:fa-instagram: / @username</path><post by=":fa-user: Bob">Hi <i class="fa-solid fa-heart"></i></post></t>');
+    assert.deepEqual(iconsDrawn(drawn).sort(), ['fa-heart', 'fa-instagram', 'fa-user'], 'in a level, a lozenge and a value');
+}
+
 console.log('ok: all checks passed');

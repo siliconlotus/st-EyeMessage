@@ -603,6 +603,10 @@
 }
 .custom-eye-sw-cells + *,
 .custom-eye-sw-rows > * + .custom-eye-sw-cells { margin-top: 0.35em; }
+/* A Font Awesome icon a model wrote, as <i class="fa-solid fa-anchor"></i> or :fa-anchor:. The extension gives each
+   its character; the solid font is tried first, and brand icons are in a font of their own. */
+.custom-eye-icon { display: inline-block; font-style: normal; line-height: 1; }
+.custom-eye-icon::before { font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands"; font-weight: 900; font-synthesis: none; }
 /* A path, as class="breadcrumb": its levels after a dimmed ›, the last, the most particular, at full strength. A
    level breaks onto a new line whole where it can. */
 .custom-eye-sw-crumb { display: inline-block; opacity: 0.7; }

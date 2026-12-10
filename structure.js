@@ -1,6 +1,6 @@
 // The inside of a <screen>. The model may nest tags of its own naming; they are drawn by their
 // shape, not by a fixed vocabulary. Pure functions, no SillyTavern imports.
-import { escapeHtml, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
+import { escapeHtml, icons, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
 
 // Tags that format text and are not structure. They are kept in the text as they are.
 const INLINE = new Set(['b', 'i', 'em', 'strong', 'u', 's', 'code', 'small', 'sub', 'sup', 'span', 'font', 'q', 'mark']);
@@ -97,10 +97,10 @@ function chips(node, named = true) {
     const used = new Set([...NAMING, ...(named && !givenName(node) ? ['id'] : []), ...lookKeys(node), 'section-style', ...(isBar(node) ? ['value', 'max', 'chart'] : [])]);
     return Object.entries(node.attrs).filter(([key]) => !used.has(key)).map(([key, value]) => {
         if (/^(false|no|0)$/i.test(value)) return '';
-        if (MODIFIERS.has(key) && value) return span(`eye-sw-chip eye-sw-${key}`, escapeHtml(value));
+        if (MODIFIERS.has(key) && value) return span(`eye-sw-chip eye-sw-${key}`, icons(escapeHtml(value)));
         if (/^(true|yes)$/i.test(value) || value === '') return span('eye-sw-chip', escapeHtml(words(key)));
-        if (/^(date|time|status|state|type|kind|rank|tier|rarity)$/.test(key)) return span('eye-sw-chip', escapeHtml(words(value)));
-        return span('eye-sw-chip', `${escapeHtml(words(key))}${/^[+\-−#]?\d/.test(value) ? '' : ':'} ${escapeHtml(value)}`);
+        if (/^(date|time|status|state|type|kind|rank|tier|rarity)$/.test(key)) return span('eye-sw-chip', icons(escapeHtml(words(value))));
+        return span('eye-sw-chip', `${escapeHtml(words(key))}${/^[+\-−#]?\d/.test(value) ? '' : ':'} ${icons(escapeHtml(value))}`);
     }).join('');
 }
 
@@ -131,7 +131,7 @@ export const builtIns = attrs => [...new Set(classNames(attrs).map(name => LOOK_
  */
 function asPath(node) {
     const keep = new Set([...NAMING, 'id', 'section-style', ...MODIFIERS, ...lookKeys(node)]);
-    const levels = Object.entries(node.attrs).filter(([key]) => !keep.has(key)).map(([, value]) => escapeHtml(value));
+    const levels = Object.entries(node.attrs).filter(([key]) => !keep.has(key)).map(([, value]) => icons(escapeHtml(value)));
     const rest = [];
     for (const child of node.children) {
         if (typeof child === 'string') levels.push(...splitLevels(child));

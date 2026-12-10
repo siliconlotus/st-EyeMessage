@@ -77,9 +77,26 @@ export function safeAlign(value = '') {
     return /^(?:left|center|right)$/.test(text) ? text : '';
 }
 
+// A Font Awesome icon, as a model writes one: the web's own <i class="fa-solid fa-anchor"></i>, or the shortcode
+// :fa-anchor:. The classes that size, turn or animate an icon are not its name.
+const ICON = /<i\s+class\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*?(?:\/>|>\s*<\/i>)|:(fa-[a-z0-9-]+):/gi;
+const NOT_A_NAME = /^fa-(?:solid|regular|brands|light|thin|duotone|sharp|classic|\d*x|2?xs|sm|lg|2?xl|fw|li|ul|border|inverse|spin(?:-\w+)?|pulse|beat(?:-fade)?|fade|bounce|flip(?:-\w+)?|shake|rotate-\w+|pull-\w+|stack(?:-\w+)?|width-auto)$/;
+const iconName = (classes = '', short = '') => short.toLowerCase()
+    || classes.toLowerCase().split(/\s+/).filter(name => name.startsWith('fa-') && !NOT_A_NAME.test(name)).at(-1) || '';
+/**
+ * Text with each icon in it as an empty mark, eye-icon-fa-anchor, for a rule the extension writes once it knows the
+ * icon's character. An <i> that names no icon is left as it is.
+ */
+export const icons = s => s.replace(ICON, (whole, double, single, short) => {
+    const name = iconName(double ?? single, short);
+    return name ? `<i class="eye-icon eye-icon-${name}"></i>` : whole;
+});
+/** The icons drawn in some HTML, by their Font Awesome names. */
+export const iconsDrawn = html => [...new Set([...html.matchAll(/\beye-icon-(fa-[a-z0-9-]+)/g)].map(m => m[1]))];
+
 // Markdown is not parsed inside an HTML block, so the two marks a model reaches for are converted here.
 // An italic star opens before a word and closes after one, so "* item" is a list's bullet, not emphasis.
-export const inlineMarks = s => quoteSafe(s
+export const inlineMarks = s => quoteSafe(icons(s)
     .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
     .replace(/\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '<i>$1</i>'));
 

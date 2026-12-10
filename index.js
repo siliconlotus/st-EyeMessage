@@ -5,7 +5,7 @@ import {
     renderArtifacts, expandShorthand, typedHandles, conversationsIn, commandToTag, splitCommands, collectContacts, namesIn, channelsIn, channelKey, mergeChatBlocks, wrapThreads, ANY_CHANNEL, normaliseName, autoHex, pickRules, appsIn, readIcon, iconRule,
     instructionFor, TAGS, TAG_LABELS,
 } from './render.js';
-import { allowOutsideImages } from './html.js';
+import { allowOutsideImages, iconsDrawn } from './html.js';
 import { setChatStyles, stylesInChat, stylesForReply } from './structure.js';
 import { emptyStore, complete, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy, personOf, linkAlias, unlinkAlias } from './store.js';
 
@@ -167,7 +167,9 @@ if (!messageFormatter) {
             if (ctx.isReasoning) return mes;
             allowOutsideImages(isExternalMediaAllowed());
             readChatStyles();
-            return renderArtifacts(mes, ownNames(), personaName());
+            const drawn = renderArtifacts(mes, ownNames(), personaName());
+            addIcons(iconsDrawn(drawn));
+            return drawn;
         },
         { stage: messageFormatter.stage.AFTER_REGEX },
     );
@@ -310,6 +312,23 @@ function glyphOf(icon) {
     const content = getComputedStyle(probe, '::before').content;
     probe.remove();
     return content.match(/^"(.+)"$/)?.[1] ?? '';
+}
+
+// The icons drawn in messages, each with a rule that gives its mark the icon's character: SillyTavern prefixes a
+// message's classes, so Font Awesome's own rules never reach an icon in one. An unknown name gets no rule and
+// draws nothing.
+const iconsKnown = new Set();
+function addIcons(names) {
+    const fresh = names.filter(name => !iconsKnown.has(name));
+    if (!fresh.length) return;
+    fresh.forEach(name => iconsKnown.add(name));
+    let style = document.getElementById('eyemessage-icons');
+    if (!style) {
+        style = document.createElement('style');
+        style.id = 'eyemessage-icons';
+        document.head.append(style);
+    }
+    style.textContent += fresh.map(name => glyphOf(name) && `.custom-eye-icon-${name}::before { content: ${JSON.stringify(glyphOf(name))}; }\n`).join('');
 }
 
 /** Writes the picked colours and icons as CSS. Messages already on screen pick them up without redrawing. */
