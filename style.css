@@ -533,9 +533,10 @@
     padding: 0.55em 0.7em 0.65em;
     border-radius: var(--element-radius, 7px);
 }
+/* A section's heading stands clearly above the small labels of the fields in it. */
 .custom-eye-sw-heading {
     font-family: var(--element-label-font, inherit);
-    font-size: 0.78em;
+    font-size: 0.9em;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
