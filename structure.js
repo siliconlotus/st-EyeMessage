@@ -115,12 +115,54 @@ const isGauge = node => node && isBar(node) && gaugeOf(node);
 
 /** A bar; with chart="ring" (or "donut") drawn round, its count in the hole; with chart="column" (or "vertical") standing up. */
 // Classes the stylesheet draws, as eye-x-name: effects for any box, and themes for a screen.
-export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'inline', 'stacked', 'hud', 'dashboard', 'terminal']);
+export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'inline', 'stacked', 'breadcrumb', 'hud', 'dashboard', 'terminal']);
 export const classNames = attrs => (attrs.class ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 /** The built-in classes a tag asks for, as the classes to put on its box. */
 // A word a model may write for a look, never taught: in web code a console is a text terminal.
-const LOOK_ALIAS = { console: 'terminal' };
+const LOOK_ALIAS = { console: 'terminal', path: 'breadcrumb', trail: 'breadcrumb' };
 export const builtIns = attrs => [...new Set(classNames(attrs).map(name => LOOK_ALIAS[name] ?? name).filter(name => BUILT_INS.has(name)))].map(name => `eye-x-${name}`);
+
+/**
+ * A path, as class="breadcrumb" asks: one value of levels, from the most general to the most particular. Its levels
+ * are, in the order written, its attributes' values, its text split at / > › » or →, or a JSON list, and the values
+ * of the plain fields inside it. Anything inside it that cannot be a level, such as a bar, is drawn after it, as it
+ * would be anyway. The levels are never reordered.
+ * @returns {XmlNode[]} The path, as a field whose value is its levels, then whatever else was inside it.
+ */
+function asPath(node) {
+    const keep = new Set([...NAMING, 'id', 'section-style', ...MODIFIERS, ...lookKeys(node)]);
+    const levels = Object.entries(node.attrs).filter(([key]) => !keep.has(key)).map(([, value]) => escapeHtml(value));
+    const rest = [];
+    for (const child of node.children) {
+        if (typeof child === 'string') levels.push(...splitLevels(child));
+        else if (isLevel(child)) levels.push(inlineMarks(textOf(child)));
+        else rest.push(child);
+    }
+    const crumbs = levels.map(level => level.trim()).filter(Boolean);
+    const attrs = Object.fromEntries(Object.entries(node.attrs).filter(([key]) => keep.has(key)));
+    return [{ ...node, attrs, children: [crumbs.join(' › ')], crumbs }, ...rest];
+}
+const isLevel = node => !elements(node).length && !isBar(node) && !['button', 'hr'].includes(node.name) && textOf(node) && !textOf(node).includes('\n');
+const SEPARATOR = /\s*(?:\/|›|»|→|>)\s*/;
+/** Text as levels: a JSON list's items, or the text split at its separators, leaving any tag in it whole. */
+function splitLevels(text) {
+    const raw = text.trim();
+    if (/^\[[\s\S]*\]$/.test(raw)) {
+        try {
+            const list = JSON.parse(raw.replace(/[“”]/g, '"'));
+            if (Array.isArray(list)) return list.map(item => inlineMarks(String(item)));
+        } catch { /* not a list: it is split as text */ }
+    }
+    const tags = [];
+    return raw.replace(/<[^>]*>/g, tag => `\u0000${tags.push(tag) - 1}\u0000`).split(SEPARATOR)
+        .map(level => inlineMarks(level.replace(/\u0000(\d+)\u0000/g, (_, i) => tags[i])));
+}
+/** Children, with each path among them laid out as its levels and then the rest of what was in it. */
+const withPaths = children => children.flatMap(child => typeof child !== 'string' && !child.crumbs && builtIns(child.attrs).includes('eye-x-breadcrumb') ? asPath(child) : [child]);
+/** A value as HTML: a path's levels, each but the first after a dimmed ›, or its text. */
+const valueOf = node => node.crumbs
+    ? node.crumbs.map((level, i) => `${i ? '<span class="eye-sw-sep" aria-hidden="true">\u00a0› </span>' : ''}${span('eye-sw-crumb', level)}`).join('')
+    : html(textOf(node));
 
 // Styles defined by <styles> anywhere in the open chat, set before drawing, and the named styles of the screen
 // being drawn: the chat's with the screen's own on top. CSS by lower-case name.
@@ -208,7 +250,7 @@ function draw(node, listed, sectionStyle, widths) {
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809".
     const title = listed ? givenName(node) || idName(node, true) || '' : naming(node);
-    const value = text ? html(text) : '';
+    const value = text ? valueOf(node) : '';
     const shown = listed
         ? coloured(node, title ? escapeHtml(title) + (value ? ` ${value}` : '') : value)
         : span('eye-sw-label', escapeHtml(title || label(node.words))) + coloured(node, value);
@@ -253,7 +295,7 @@ function drawAll(parent, sectionStyle, widths) {
     const isShort = node => node && node.name !== 'button' && isCell(node, length(node)) && (allShort || !repeated(node));
     const isLong = node => node && !isShort(node) && !elements(node).length && !isBar(node) && !['button', 'hr'].includes(node.name) && !repeated(node);
     const cell = node => look('<span class="eye-sw-cell">', node, alignOf(node)) + span('eye-sw-label', escapeHtml(label(node.words)))
-        + `${coloured(node, html(textOf(node)))}${span('eye-sw-chips', chips(node))}</span>`;
+        + `${coloured(node, valueOf(node))}${span('eye-sw-chips', chips(node))}</span>`;
     let out = '';
     for (let i = 0; i < inside.length;) {
         let end = i;
@@ -304,12 +346,12 @@ function strip(children, sectionStyle) {
     const parts = [];
     let run = [];
     const flush = () => { if (run.length) { parts.push(`<span class="eye-sw-inline">${run.join('')}</span>`); run = []; } };
-    for (const child of children) {
+    for (const child of withPaths(children)) {
         if (typeof child === 'string') {
             if (child.trim()) { flush(); parts.push(span('eye-sw-note', html(child))); }
         } else if (isField(child)) {
             run.push(`${look('<span class="eye-sw-field">', child)}${span('eye-sw-label', escapeHtml(naming(child) || label(child.words)))}`
-                + `${coloured(child, html(textOf(child)))}${chips(child)}</span>`);
+                + `${coloured(child, valueOf(child))}${chips(child)}</span>`);
         } else {
             flush();
             parts.push(drawAll({ name: '', attrs: {}, children: [child] }, sectionStyle));
@@ -324,7 +366,7 @@ function drawMixed(children, sectionStyle, widths) {
     const parts = [];
     let run = [];
     const flush = () => { if (run.length) { parts.push(drawAll({ name: '', attrs: {}, children: run }, sectionStyle, widths)); run = []; } };
-    for (const child of children) {
+    for (const child of withPaths(children)) {
         if (typeof child !== 'string') { run.push(child); continue; }
         if (!child.trim()) continue;
         flush();

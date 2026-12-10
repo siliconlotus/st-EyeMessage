@@ -603,6 +603,11 @@
 }
 .custom-eye-sw-cells + *,
 .custom-eye-sw-rows > * + .custom-eye-sw-cells { margin-top: 0.35em; }
+/* A path, as class="breadcrumb": its levels after a dimmed ›, the last, the most particular, at full strength. A
+   level breaks onto a new line whole where it can. */
+.custom-eye-sw-crumb { display: inline-block; opacity: 0.7; }
+.custom-eye-sw-crumb:last-child { opacity: 1; }
+.custom-eye-sw-sep { opacity: 0.45; }
 /* A long value written between short ones is drawn after them, across the width, so they pack together. */
 .custom-eye-sw-cells > .custom-eye-sw-row { order: 1; flex: 0 0 100%; }
 .custom-eye-sw-cells > .custom-eye-sw-row ~ .custom-eye-sw-row { margin-top: calc(-1 * var(--gap)); border-top: 1px solid var(--element-line); }

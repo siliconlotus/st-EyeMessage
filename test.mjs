@@ -1170,4 +1170,22 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.equal(lines('- a\n  3. x\n  2. y\n- b'), '<ul><li>a<ol reversed start="3"><li>x</li><li>y</li></ol></li><li>b</li></ul>', 'a nested countdown too');
 }
 
+// ---- breadcrumb: a path of levels, in the order written ----
+{
+    const crumbs = h => [...h.matchAll(/<span class="eye-sw-crumb">(.*?)<\/span>(?=<span class="eye-sw-sep"|<\/span>)/g)].map(m => m[1]);
+    const seps = h => (h.match(/class="eye-sw-sep"/g) ?? []).length;
+    const short = structuredBody('<t><location class="breadcrumb" country="USA">Boston / Ladder 14</location></t>');
+    assert.deepEqual(crumbs(short), ['USA', 'Boston', 'Ladder 14'], 'attributes, then the text split at its separators');
+    assert.equal(seps(short), 2, 'a separator between each two levels');
+    assert.ok(!short.includes('Country'), 'an attribute that is a level is not also a lozenge');
+    assert.deepEqual(crumbs(structuredBody('<t><location class="path">["USA", "AC/DC fan club"]</location></t>')), ['USA', 'AC/DC fan club'], 'a JSON list keeps a slash in a level');
+    const named = structuredBody('<t><location class="breadcrumb"><country>USA</country><threat value="3" max="5"/><city>Boston</city><site>Ladder 14</site></location></t>');
+    assert.deepEqual(crumbs(named), ['USA', 'Boston', 'Ladder 14'], 'the values of the fields inside, in order');
+    assert.ok(named.indexOf('eye-sw-bar') > named.indexOf('Ladder 14'), 'what cannot be a level is drawn after the path');
+    const marked = structuredBody('<t><location class="trail" badge="Hot">USA › <b>Boston</b> » Ladder 14</location></t>');
+    assert.deepEqual(crumbs(marked), ['USA', '<b>Boston</b>', 'Ladder 14'], 'a tag in a level stays whole');
+    assert.ok(marked.includes('eye-sw-badge'), 'and a badge is a badge');
+    assert.ok(!structuredBody('<t><pride>Pride / Wrath</pride></t>').includes('eye-sw-crumb'), 'without the class, nothing is split');
+}
+
 console.log('ok: all checks passed');
