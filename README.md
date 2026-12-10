@@ -259,7 +259,7 @@ Screens take their colours from your SillyTavern theme: the main text colour, sh
 .custom-eye-screen { --element-ink: #dcdcd2; --element-accent: #58a6ff; }
 ```
 
-A screen, a document or a sign also reads `--element-layer` (the shade behind sections), `--element-line` (rules and borders), `--element-muted` (labels), `--element-font` (the font inside it), `--element-label-font` (its labels and section headings) and `--element-radius` (the corners of its sections and cells). Set in a named style, these make a house style for one place, as `<styles><club>--element-accent:#f2c335;--element-font:Georgia,serif;--element-radius:0;background:#080808;color:#f4f4f2</club></styles>`.
+A screen, a document or a sign also reads `--element-layer` (the shade behind sections), `--element-line` (rules and borders), `--element-muted` (labels), `--element-font` (the font inside it), `--element-label-font` (its labels and section headings), `--element-label-scale` (how much larger or smaller they are drawn, `1.25` for a display face that runs small) and `--element-radius` (the corners of its sections and cells). Set in a named style, these make a house style for one place, as `<styles><club>--element-accent:#f2c335;--element-font:Georgia,serif;--element-radius:0;background:#080808;color:#f4f4f2</club></styles>`.
 
 Every other object sets both its background and its text colour, so it reads the same on a light or a dark theme. Keep that pairing when you change one.
 
