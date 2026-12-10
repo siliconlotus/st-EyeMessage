@@ -592,7 +592,7 @@
 
 /* Short values, side by side, in as many even columns as fit: the renderer gives the width (--basis) from --w, a
    box's least width, which holds the group's longest value or label (--len characters). */
-.custom-eye-sw-cells { --gap: 0.4em; --w: max(2.4em, calc(var(--len, 0) * 1ch + 1.4em)); display: flex; flex-wrap: wrap; gap: var(--gap); }
+.custom-eye-sw-cells { --gap: 0.4em; --w: max(2.4em, calc(var(--len, 0) * var(--element-char, 1ch) + 1.4em)); display: flex; flex-wrap: wrap; gap: var(--gap); }
 .custom-eye-sw-cell {
     display: block;
     box-sizing: border-box;
@@ -757,7 +757,7 @@
 .custom-eye-surface .custom-eye-x-banner > .custom-eye-sw-label { flex-basis: auto; align-self: center; font-size: 0.6em; letter-spacing: 0.15em; }
 :is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-glow { text-shadow: 0 0 6px var(--element-x); --element-glow: drop-shadow(0 0 4px var(--element-x)); }
 :is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-ticks { --element-ticks: color-mix(in srgb, var(--element-x) 55%, transparent); }
-:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-caps { text-transform: uppercase; letter-spacing: 0.08em; }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-caps { text-transform: uppercase; letter-spacing: 0.08em; --element-char: calc(1cap + 0.08em); }
 :is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-pulse { animation: eye-pulse 1.6s ease-in-out infinite; }
 :is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-blink { animation: eye-blink 1s infinite; }
 :is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-flicker { animation: eye-flicker 3s infinite; }
@@ -850,6 +850,9 @@
    dashboard's orange does against its blue, gives a colour it is handed to both. ---- */
 .custom-eye-screen.custom-eye-x-hud {
     --element-mix: 88%;
+    /* Its words are in capitals, wider than the 0 a ch measures, so boxes are sized by a capital and its spacing,
+       about as wide as it is tall. */
+    --element-char: calc(1cap + 0.08em);
     --element-shell: var(--element-paint, #00e5ff);
     --element-base: var(--element-ground, #020a0e);
     --element-accent: var(--element-shell);
