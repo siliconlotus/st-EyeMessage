@@ -533,10 +533,11 @@
     padding: 0.55em 0.7em 0.65em;
     border-radius: var(--element-radius, 7px);
 }
-/* A section's heading stands clearly above the small labels of the fields in it. */
+/* A section's heading is larger than the values in it, so it reads as the name of what is under it, not as one more
+   label. Its lozenges stay the size of a value's. */
 .custom-eye-sw-heading {
     font-family: var(--element-label-font, inherit);
-    font-size: 0.9em;
+    font-size: 1.15em;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -545,7 +546,7 @@
 }
 /* A section inside a section is headed by its own words, such as a quest's name. */
 .custom-eye-sw-group .custom-eye-sw-group > .custom-eye-sw-heading {
-    font-size: 1em;
+    font-size: 1.1em;
     letter-spacing: 0;
     text-transform: none;
     color: inherit;
@@ -587,7 +588,7 @@
 .custom-eye-sw-chip.custom-eye-sw-alert { --element-lozenge: color-mix(in srgb, #bd8c00 58%, var(--element-ink)); }
 /* A heading's name stays whole, and its lozenges go to a line of their own together when it leaves them no room. */
 .custom-eye-sw-heading:has(> .custom-eye-sw-chips) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.6em; }
-.custom-eye-sw-heading > .custom-eye-sw-chips { flex-wrap: wrap; gap: 0.3em 0.45em; margin-left: 0; }
+.custom-eye-sw-heading > .custom-eye-sw-chips { flex-wrap: wrap; gap: 0.3em 0.45em; margin-left: 0; font-size: 0.8em; letter-spacing: 0; }
 .custom-eye-sw-heading .custom-eye-sw-chip { font-weight: 400; }
 .custom-eye-sw-heading .custom-eye-sw-chip:is(.custom-eye-sw-badge, .custom-eye-sw-alert) { font-size: 0.85em; font-weight: 700; }
 
