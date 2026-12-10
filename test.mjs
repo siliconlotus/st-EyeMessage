@@ -1,10 +1,88 @@
 // Checks for render.js. Run with:  node test.mjs
 import assert from 'node:assert/strict';
-import { emptyStore, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy } from './store.js';
-import { parseTree, systemWindowBody } from './system-window.js';
+import { emptyStore, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy, personOf, linkAlias, unlinkAlias } from './store.js';
+import { parseTree, structuredBody, stylesInChat, stylesForReply, setChatStyles } from './structure.js';
+import { safeColour, allowOutsideImages } from './html.js';
 import { channelsIn, channelKey, mergeChatBlocks, ANY_CHANNEL, conversationsIn, wrapThreads } from './render.js';
-import { renderArtifacts, expandShorthand, typedHandles, commandToTag, splitCommands, clockTime, namesIn, collectContacts, hueOf, normaliseName, autoHex, overrideRule, HUES, TAGS, TAG_LABELS, instructionFor, taughtByDefault } from './render.js';
+import { renderArtifacts, expandShorthand, typedHandles, commandToTag, splitCommands, clockTime, namesIn, collectContacts, hueOf, normaliseName, autoHex, overrideRule, pickRules, appsIn, readIcon, iconRule, HUES, TAGS, TAG_LABELS, instructionFor } from './render.js';
 const INSTRUCTION = instructionFor(TAGS); // everything switched on
+
+// ---- aliases: several names, one person ----
+{
+    const s = emptyStore();
+    s.colors = { rob: '#007d00' };
+    linkAlias(s, 'rob', 'bob');
+    assert.deepEqual(s.aliases, { rob: 'bob' });
+    assert.deepEqual(s.colors, { bob: '#007d00' }, 'the main name takes a colour only the alias had');
+    assert.equal(personOf(s, 'rob'), 'bob');
+    assert.equal(personOf(s, 'bob'), 'bob');
+    assert.equal(personOf(s, 'constructor'), 'constructor', 'a name is never read off the object itself');
+
+    s.colors.bobby = '#112233';
+    linkAlias(s, 'bobby', 'rob');
+    assert.deepEqual(s.aliases, { rob: 'bob', bobby: 'bob' }, 'an alias of an alias is an alias of the person');
+    assert.deepEqual(s.colors, { bob: '#007d00' }, 'the main name keeps its own colour');
+
+    linkAlias(s, 'bob', 'rob');
+    linkAlias(s, 'bob', 'bob');
+    linkAlias(s, '', 'bob');
+    linkAlias(s, 'bob', '');
+    assert.deepEqual(s.aliases, { rob: 'bob', bobby: 'bob' }, 'nothing can be its own alias, or no one\'s');
+
+    linkAlias(s, 'bob', 'robert');
+    assert.deepEqual(s.aliases, { rob: 'robert', bobby: 'robert', bob: 'robert' }, 'a person\'s aliases move with them');
+    assert.deepEqual(s.colors, { robert: '#007d00' });
+    unlinkAlias(s, 'bob');
+    assert.deepEqual(s.aliases, { rob: 'robert', bobby: 'robert' });
+
+    const merged = mergeStores({ ...emptyStore(), aliases: { a: 'b' } }, { ...emptyStore(), aliases: { b: 'a', c: 'a' } });
+    assert.deepEqual(merged.aliases, { a: 'b', c: 'b' }, 'two sets that name a person differently still make one person');
+    assert.deepEqual(copyStore({}).aliases, {});
+    assert.equal(emptyStore().hud, false, 'the HUD example is off in a new set');
+    assert.equal(copyStore({}).hud, false, 'and in one saved before it existed');
+    assert.equal(mergeStores(emptyStore(), { ...emptyStore(), hud: true }).hud, true, 'a merge carries it');
+    assert.deepEqual(mergeStores({ ...emptyStore(), aliases: { rob: 'bob' } }, { ...emptyStore(), colors: { rob: '#007d00' } }).colors, { bob: '#007d00' },
+        'a colour picked for what is an alias in the other set goes to the person');
+    assert.deepEqual(mergeStores({ ...emptyStore(), aliases: { rob: 'bob' }, colors: { bob: '#112233' } }, { ...emptyStore(), colors: { rob: '#007d00' } }).colors, { bob: '#112233' });
+
+    const picked = pickRules({ colors: { bob: '#007d00', rob: '#ffffff', x: 'red;}' }, aliases: { rob: 'bob' } });
+    assert.equal(picked.length, 1, 'one rule for the person; an alias has no colour of its own, and only hex is written');
+    assert.ok(picked[0].startsWith('.mes_text [data-from="bob"], .mes_text [data-from="rob"] { --element-bg: #007d00;'));
+    const auto = pickRules({ colors: {}, aliases: { rob: 'bob', bobby: 'bob' } });
+    assert.deepEqual(auto, [`.mes_text [data-from="rob"], .mes_text [data-from="bobby"] { --element-hue: ${hueOf('bob') * (360 / HUES)}; }`], 'an automatic colour is shared too');
+    assert.deepEqual(pickRules({ colors: {}, aliases: {} }), []);
+}
+
+// ---- app icons ----
+{
+    assert.deepEqual(appsIn('<thread app="Chatter"><dm from="@A">a</dm><dm from="@B">b</dm></thread> and <dm app="Other" from="@A">c</dm>'), ['Chatter', 'Other'], 'one per conversation');
+    assert.deepEqual(appsIn('<thread><dm app="Chatter" from="@A">a</dm><dm app="Chatter" from="@B">b</dm></thread>'), ['Chatter'], 'an app named on the messages counts once');
+    assert.deepEqual(appsIn('<thread app="Signal"><sms from="Bob">a</sms></thread>'), ['Signal'], 'texts in an app too');
+    assert.deepEqual(appsIn('<thread app="sms"><dm app="Chatter" from="Bob">a</dm></thread><dm app="text" from="Bob">a</dm><screen app="Maps">a</screen>'), [], 'nothing that shows no app name');
+    assert.deepEqual([undefined, 'prose'].flatMap(appsIn), []);
+
+    assert.equal(readIcon(' fa-camera '), 'fa-camera');
+    assert.equal(readIcon('fa-brands fa-Instagram'), 'fa-instagram', 'a style class in front is dropped');
+    assert.equal(readIcon('fa-instagram fa-brands'), 'fa-instagram');
+    assert.equal(readIcon('<i class="fa-solid fa-camera"></i>'), 'fa-camera', 'pasted from the Font Awesome site');
+    assert.equal(readIcon('\u{1F4F8}'), '\u{1F4F8}');
+    assert.equal(readIcon('\u{1F469}\u200D\u{1F4BB} work'), '\u{1F469}\u200D\u{1F4BB}', 'one character, joined emoji kept whole');
+    assert.equal(readIcon('  '), '');
+    assert.equal(readIcon(undefined), '');
+
+    const emoji = iconRule('chatter', '\u{1F4F8}');
+    assert.ok(emoji.startsWith('.custom-eye-app-chatter .custom-eye-app::before {') && emoji.includes('content: "\u{1F4F8}"'));
+    assert.ok(!emoji.includes('Font Awesome'), 'the icon font has its own glyphs for emoji, so it is not used for one');
+    const fa = iconRule('chatter', '\uF16D', true);
+    assert.ok(fa.includes('"Font Awesome 6 Free", "Font Awesome 6 Brands"') && fa.includes('font-synthesis: none'), 'a brand icon is not made bold');
+    assert.equal(iconRule('chatter', ''), '');
+    assert.equal(iconRule('!!!', 'x'), '', 'an app with no letters has no class to aim at');
+    assert.ok(iconRule('a{}b', '"').startsWith('.custom-eye-app-ab ') && iconRule('a', '"').includes('content: "\\""'), 'a saved set cannot add rules of its own');
+
+    const target = mergeStores({ ...emptyStore(), icons: { a: 'fa-x', b: 'B' } }, { ...emptyStore(), icons: { a: 'A' } });
+    assert.deepEqual(target.icons, { a: 'A', b: 'B' });
+    assert.deepEqual(copyStore({}).icons, {}, 'a set saved before icons reads as having none');
+}
 
 // ---- names and hues ----
 assert.equal(normaliseName('@Bob_Smith '), normaliseName('bob smith'));
@@ -46,16 +124,15 @@ for (const tag of [...TAGS, 'thread']) assert.ok(INSTRUCTION.includes(`\`<${tag}
 for (const tag of TAGS) assert.ok(TAG_LABELS[tag], `<${tag}> has a name for the settings panel`);
 // each tag brings its own line and example; the model is told only about the ones switched on
 const usual = instructionFor();
-assert.ok(!usual.includes('system_window') && !usual.includes('quest_log'), 'system windows are left out unless chosen');
+assert.equal(usual, INSTRUCTION, 'every tag is taught unless switched off');
+assert.ok(!TAGS.includes('system_window') && !INSTRUCTION.includes('system_window'), 'a system window is taught as a screen');
+assert.match(INSTRUCTION, /`<screen[^\n]*System/);
 assert.ok(usual.includes('`<sms') && usual.includes('`<thread>`') && usual.includes('Example, two conversations'));
-assert.equal(taughtByDefault('system_window'), false);
-assert.ok(TAGS.filter(t => t !== 'system_window').every(taughtByDefault));
 const onlySigns = instructionFor(['sign']);
-assert.ok(onlySigns.includes('`<sign>`') && !onlySigns.includes('<thread') && !onlySigns.includes('Example') && !onlySigns.includes('{{user}}'), 'with no messages taught, the notes on threads and the example go too');
-const onlyWindows = instructionFor(['system_window']);
-assert.ok(onlyWindows.includes('Example, a system window') && !onlyWindows.includes('Example, two conversations'));
+assert.ok(onlySigns.includes('`<sign>`') && !onlySigns.includes('<thread') && !onlySigns.includes('Example, two conversations') && !onlySigns.includes('{{user}}'), 'with no messages taught, the notes on threads and the example go too');
+assert.equal(instructionFor(['system_window']), '', 'a choice saved for a tag that is no longer taught does nothing');
 assert.equal(instructionFor([]), '', 'nothing switched on: nothing injected');
-assert.equal(instructionFor(['system_window', 'sms']), instructionFor(['sms', 'system_window']), 'the order chosen does not matter');
+assert.equal(instructionFor(['screen', 'sms']), instructionFor(['sms', 'screen']), 'the order chosen does not matter');
 
 // ---- conversations: each one is drawn on its own panel ----
 /** The panels in a rendered message, each as the list of its bubbles. */
@@ -78,6 +155,100 @@ assert.deepEqual(panels(mixed).map(p => p.length), [3, 1], 'a text from someone 
 assert.ok(!mixed.includes('eye-to'), 'a reply inside an open conversation needs no "To"');
 assert.equal(panels(renderArtifacts('<sms from="Mara">a</sms>\n<sms from="Mara">b</sms>\n<sms from="Tobias">c</sms>')).length, 2, 'received texts from two people are two panels');
 
+// ---- Emails ----
+{
+    const me = new Set(['alice']);
+    const mail = renderArtifacts('<email from="Frank Stone &lt;frank@example.com&gt;" to="Alice, Gina" subject="FWD: Re: Lease" time="9:41 AM" attachments="plan.pdf, sizes <1>.xlsx">\nAlice —\n\nOne,\nstill one. She said "yes\n\nNo" then.\n\n— Frank\n</email>', me, 'Alice');
+    assert.ok(mail.includes('<span class="eye-title"><span class="eye-re">FWD</span>Re: Lease</span>'), 'the first RE or FWD is a pill, and only that one');
+    assert.ok(mail.includes('<span class="eye-badge" aria-hidden="true">F</span>'), 'the badge holds the sender\'s initial');
+    assert.ok(mail.includes('<span class="eye-who">Frank Stone</span><span class="eye-handle">frank@example.com</span><span class="eye-to">To Alice, Gina</span>'), 'the name, the address, and who it is to');
+    assert.ok(!mail.includes('→'), 'the To line says it, so no arrow');
+    assert.ok(mail.includes('<span class="eye-time">9:41 AM</span>'));
+    assert.deepEqual([...mail.matchAll(/<span class="eye-par">(.*?)<\/span>/g)].map(m => m[1]), ['Alice —', 'One,<br>still one. She said &#34;yes', 'No&#34; then.'], 'a paragraph each; SillyTavern would squash a blank line made of line breaks');
+    assert.ok(mail.includes('<span class="eye-par eye-signoff">— Frank</span>'));
+    assert.ok(mail.includes('<span class="eye-files"><span class="eye-file eye-file-pdf">plan.pdf</span><span class="eye-file eye-file-excel">sizes &lt;1&gt;.xlsx</span></span>'));
+    assert.equal(mail.trim().split('\n').length, 1, 'one line, so Markdown leaves it alone');
+
+    const sent = renderArtifacts('<email to="Gina (Print Works)" subject="Re: Posters">tonight</email>', me, 'Alice');
+    assert.ok(sent.includes('eye-out') && sent.includes('>A</span>') && sent.includes('<span class="eye-who">Alice</span><span class="eye-to">To Gina (Print Works)</span>'), 'a sent one is labelled the same way');
+    assert.ok(!sent.includes('eye-signoff') && !sent.includes('eye-files') && !sent.includes('eye-thread'), 'nothing is drawn for what it does not have');
+    assert.ok(renderArtifacts('<email from="f.vale@example.com">x</email>').includes('>F</span><span class="eye-names"><span class="eye-who">f.vale@example.com</span></span>'), 'a bare address is the name');
+    assert.ok(renderArtifacts('<email from="@fs" display_name="Frank">x</email>').includes('<span class="eye-who">Frank</span><span class="eye-handle">@fs</span>'));
+    assert.ok(!renderArtifacts('<email subject="Notice">x</email>').includes('eye-head'), 'no sender, no header');
+    assert.ok(renderArtifacts('<email from="B" subject="Re:">x</email>').includes('<span class="eye-title">Re:</span>'), 'a prefix with nothing after it is the subject');
+    assert.ok(renderArtifacts('<email from="B" subject="Reading list">x</email>').includes('>Reading list<'));
+    assert.ok(!renderArtifacts('<email from="B" subject="">\n— just this\n</email>').includes('eye-signoff'), 'a body that is only a dashed line is not a sign-off');
+    assert.ok(renderArtifacts('<email from="B">Bye\n— B</email>').includes('<span class="eye-par">Bye</span><span class="eye-par eye-signoff">— B</span>'), 'a sign-off on the line below');
+    assert.ok(!renderArtifacts('<email from="B">Buy:\n\n- milk</email>').includes('eye-signoff'), 'a list is not one');
+    assert.ok(!renderArtifacts(`<email from="B">Hi\n\n— ${'and on '.repeat(20)}</email>`).includes('eye-signoff'), 'nor is a long line');
+    assert.ok(/<div class="eye eye-email[^"]*"[^>]* style="--element-accent:color-mix\([^"]*;background:#fff">/.test(renderArtifacts('<email from="B" color="red" style="background:#fff">x</email>')), 'a color or a style on the tag overrides the theme');
+    assert.ok(!renderArtifacts('<sms from="B" style="background:#fff">x</sms>').includes('style='), 'a message still takes none');
+    assert.ok(instructionFor(['document']).includes('typed, handwritten') && !instructionFor(['sms']).includes('typed'), 'the model is told how paper was made');
+    assert.ok(instructionFor(['email']).includes('<attachment>tide_tables_march.pdf</attachment></email></thread>') && !instructionFor(['sms']).includes('<email'), 'an email example shows an attachment, only when emails are taught');
+    assert.ok(renderArtifacts(instructionFor(['email']).split('Example, an email:\n')[1]).includes('<span class="eye-file eye-file-pdf">tide_tables_march.pdf</span>'), 'and draws as it teaches');
+    const files = renderArtifacts('<email from="Ana">See attached.\n<attachments><attachment filename="example.pdf" icon="fa-file-pdf" />\n<attachment name="shot.PNG"/><attachment>notes.weird</attachment><attachment filename="x" icon="fa-file-zipper"></attachment></attachments></email>');
+    assert.ok(files.includes('<span class="eye-par">See attached.</span>'), 'the attachment tags leave the body');
+    assert.ok(files.includes('<span class="eye-files"><span class="eye-file eye-file-pdf">example.pdf</span><span class="eye-file eye-file-image">shot.PNG</span><span class="eye-file">notes.weird</span><span class="eye-file eye-file-zipper">x</span></span>'), 'each is a chip, its icon by extension or named');
+}
+
+// ---- A tag in code is quoted, not written ----
+{
+    const quoted = 'Plan: use a `<screen>` tag for the till, and `<sms>` later.\n[Monday, 2 PM]\n<screen title="Till">Total: 40</screen>\nAfter.';
+    const drawn = renderArtifacts(quoted);
+    assert.ok(drawn.startsWith('Plan: use a `<screen>` tag for the till, and `<sms>` later.\n[Monday, 2 PM]\n'), 'the quoted tags and the text after them stay as written');
+    assert.equal(drawn.split('class="eye ').length - 1, 1);
+    assert.ok(drawn.includes('<span class="eye-title">Till</span><span class="eye-body">Total: 40</span>'), 'the real screen is drawn');
+    const fenced = 'Like this:\n```\n<sms from="Bob">hi</sms>\n```\nand ``<email>`` too.';
+    assert.equal(renderArtifacts(fenced), fenced, 'nor in a fenced block or a double-backtick span');
+    assert.deepEqual(collectContacts(fenced), [], 'and nobody in one is listed');
+    const inside = renderArtifacts('<email from="Frank">run `ls <dir>` first</email>');
+    assert.ok(inside.includes('run `ls &lt;dir&gt;` first') || inside.includes('run `ls <dir>` first'), 'code inside a tag is kept');
+    assert.ok(!inside.includes('\u0001'));
+    const whole = 'Check her reply to `<sms to="Gina">bring the ladder</sms>` first.\n<thread><sms from="Gina">done</sms></thread>';
+    const wholeDrawn = renderArtifacts(whole, new Set(['alice']), 'Alice');
+    assert.ok(wholeDrawn.startsWith('Check her reply to `<sms to="Gina">bring the ladder</sms>` first.'), 'a whole tag in backticks is quoted too');
+    assert.equal(wholeDrawn.split('class="eye ').length - 1, 1, 'only the real text is drawn');
+    assert.deepEqual(conversationsIn(whole, new Set(['alice'])).map(c => c.to), ['Gina'], 'and only it is answered');
+}
+
+// ---- Several emails as one card ----
+{
+    const me = new Set(['alice']);
+    const cards = html => [...html.matchAll(/<div class="(eye-mails|eye eye-email)/g)].map(m => m[1]);
+    const subjects = html => [...html.matchAll(/<span class="eye-title">(.*?)<\/span>(?=<span class="eye-head)/g)].map(m => m[1].replace(/<[^>]+>/g, '|'));
+    const J = 'eye-mails';
+    const E = 'eye eye-email';
+
+    const thread = renderArtifacts('<thread title="Lettings">\n<email from="Frank &lt;frank@example.com&gt;" to="Alice" subject="Lease">a</email>\n<email to="Frank &lt;frank@example.com&gt;, Gina" subject="Re: lease">b</email>\n<email from="Gina" subject="RE: Re: Lease">c</email>\n<email from="Gina">d</email>\n<email from="Frank" subject="Keys">e</email>\n</thread>', me, 'Alice');
+    assert.deepEqual(cards(thread), [J, E, E, E, E, E], 'the emails of a thread are one card');
+    assert.deepEqual(subjects(thread), ['Lease', 'Keys'], 'a reply repeats no subject; a new subject is shown');
+    assert.equal(thread.split('Lettings').length, 2, 'the title is shown once');
+    assert.ok(thread.includes('<span class="eye-to">To Frank, Gina</span>'), 'the To line gives names, not addresses');
+    assert.equal(thread.trim().split('\n').length, 1);
+    assert.equal(thread.split('<div').length, thread.split('</div>').length);
+
+    assert.ok(!renderArtifacts('<thread title="Lease"><email from="Frank" subject="RE: Lease">a</email></thread>').includes('eye-group'), 'a title that only repeats the subject is not shown');
+    assert.deepEqual(cards(renderArtifacts('<thread><email from="Frank" subject="Lease">a</email></thread>')), [E], 'one email is a card by itself');
+    const loose = '<email from="Frank" subject="Lease">a</email>\n\n<email from="Gina" subject="Fwd: Lease">b</email>';
+    assert.deepEqual(cards(renderArtifacts(loose)), [J, E, E], 'the same subject joins outside a thread too');
+    assert.deepEqual(cards(renderArtifacts(`${loose}\nShe scrolls.\n${loose}`)), [J, E, E, J, E, E], 'prose between starts a new card');
+    assert.ok(/<\/div>\s*She scrolls\.\s*<div class="eye-mails/.test(renderArtifacts(`${loose}\nShe scrolls.\n${loose}`)), 'and stays where it was');
+    assert.deepEqual(cards(renderArtifacts('<email from="Frank" subject="Lease">a</email>\n<email from="Gina" subject="Keys">b</email>')), [E, E], 'another subject does not');
+    assert.deepEqual(cards(renderArtifacts('<email from="Frank">a</email>\n<email from="Gina">b</email>')), [E, E], 'nor do emails with no subject');
+    assert.deepEqual(cards(renderArtifacts('<email from="Frank" subject="Lease">a</email>\n<thread><email from="Gina" subject="Re: Lease">b</email></thread>')), [E, E], 'a thread is a card of its own');
+    const order = html => [...html.matchAll(/eye-mails|eye eye-email|eye-convo |eye-note/g)].map(m => m[0].trim());
+    const mail = n => `<email from="${n}" subject="Lease">x</email>`;
+    assert.deepEqual(order(renderArtifacts(`<thread>${mail('A')}${mail('B')}<sms from="Bob">t</sms>${mail('C')}</thread>`)), [J, E, E, 'eye-convo', E], 'a text between them ends the card');
+    assert.deepEqual(order(renderArtifacts(`<thread>${mail('A')}\nTwo days later\n${mail('B')}</thread>`)), [E, 'eye-note', E], 'and so does a plain line, with no panel of its own');
+    assert.equal(renderArtifacts(`<thread title="Lettings">Monday\n${mail('A')}\nTwo days later\n${mail('B')}</thread>`).split('Lettings').length, 2, 'and no title: that is on the first email');
+    assert.deepEqual(order(renderArtifacts('<thread>Seen 2:14 PM</thread>')), ['eye-convo', 'eye-note'], 'a thread of only a plain line is still a panel');
+    assert.ok(renderArtifacts('<email from="Frank" time="9:41 AM">x</email>').includes('<span class="eye-names"><span class="eye-time">'), 'the time comes first, so it floats beside the name');
+    assert.equal(conversationsIn('<thread app="Chatter"><email from="Frank">a</email></thread>')[0].app, '', 'a thread\'s app is not an email\'s');
+    assert.deepEqual(subjects(renderArtifacts(`<thread>${mail('A')}\nTwo days later\n${mail('B')}</thread>`)), ['Lease', 'Lease'], 'a new card names its subject again');
+    assert.deepEqual(order(renderArtifacts(`${mail('A')}\n<sms from="Bob">t</sms>\n${mail('B')}`)), [E, 'eye-convo', E]);
+    assert.ok(instructionFor(['email']).includes('`<thread>`') && !instructionFor(['document']).includes('<thread>'), 'the model is told emails can go in a thread');
+}
+
 // ---- <thread>: an explicit conversation ----
 const explicit = renderArtifacts('Two people answer.\n<thread><sms from="Mara">a</sms>\n<sms from="Mara">b</sms></thread>\n<thread><sms from="Tobias">c</sms></thread>\nAfter.');
 assert.deepEqual(panels(explicit).map(p => p.length), [2, 1], 'each <thread> is one panel');
@@ -90,6 +261,23 @@ assert.ok(groupThread.includes('<span class="eye-note">Seen 2:14 PM</span>'), 't
 const streaming = renderArtifacts('<thread><sms from="Mara">a</sms>\n<sms from="Mara">b</sms>');
 assert.deepEqual(panels(streaming).map(p => p.length), [2], 'an unclosed thread still draws the messages that are complete');
 assert.equal(renderArtifacts('x <thread></thread> y'), 'x  y', 'an empty thread draws nothing');
+// Models put other objects in a thread too. They are drawn as themselves, off the messages' panel.
+{
+    const mailIn = '<thread title="Stone & Sons">\n<email from="frank@example.com" subject="RE: Lease">\nDear Alice,\n\nTwo?\n</email>\n</thread>';
+    const drawn = renderArtifacts(mailIn);
+    assert.ok(drawn.includes('class="eye eye-email') && drawn.includes('<span class="eye-title"><span class="eye-re">RE</span>Lease</span>') && drawn.includes('frank@example.com'), 'an email in a thread keeps its subject and sender');
+    assert.ok(!drawn.includes('eye-note') && !drawn.includes('eye-convo'), 'and is neither a note nor on a panel');
+    assert.equal(drawn.split('Stone &amp; Sons').length, 2, 'the thread\'s title is shown once');
+    const two = renderArtifacts('<thread title="Lease"><email from="Frank">a</email><email from="Gina">b</email></thread>');
+    assert.deepEqual([two.split('class="eye eye-email').length - 1, two.split('eye-group').length - 1], [2, 1]);
+    const mixed = renderArtifacts('<thread title="Club"><sms from="Bob">a</sms><screen title="Map">b</screen><sms from="Bob">c</sms></thread>');
+    assert.deepEqual([...mixed.matchAll(/eye-convo |eye eye-screen/g)].map(m => m[0].trim()), ['eye-convo', 'eye eye-screen', 'eye-convo'], 'a screen between texts stands between their panels');
+    assert.ok(!/<div class="eye-convo(?:(?!<\/div>).)*<div class="eye eye-screen/s.test(mixed), 'not inside one');
+    assert.ok(renderArtifacts('<thread title="Club"><chat>Bob: hi</chat></thread>').includes('<span class="eye-title">Club</span>'), 'a live chat with no title takes the thread\'s');
+    assert.ok(!renderArtifacts('<thread app="Chatter"><email from="Frank">a</email></thread>').includes('eye-app-'), 'a thread\'s app themes its messages, not an email in it');
+    assert.equal(renderArtifacts('<thread title="Club"><email from="Frank">a</email><sms from="Bob">b</sms></thread>').split('eye-group').length, 3, 'a panel after an email still names its conversation');
+    assert.ok(drawn.trim().split('\n').length === 1, 'still one line, so Markdown leaves it alone');
+}
 assert.deepEqual(collectContacts('<thread><sms from="Mara">a</sms><sms to="Mara">b</sms></thread>'), [{ name: 'Mara', kind: 'sender' }]);
 
 // ---- group threads ----
@@ -152,33 +340,278 @@ assert.deepEqual(panels(renderArtifacts('<dm app="Chatter" from="@Dave_88" displ
     'a display name does not split the conversation with that handle');
 assert.ok(INSTRUCTION.includes('display_name="Display name"') && INSTRUCTION.includes('from="@handle"') && INSTRUCTION.includes('from="Contact name"'));
 
-// ---- system window ----
+// ---- a system window, as older chats have it, is a screen ----
 const status = renderArtifacts('The air chimes.\n<system_window title="Status">Name: Alice\nLevel: 3  →  4\n[Skill gained: Appraisal]</system_window>\nShe blinks.');
-assert.ok(status.includes('<div class="eye eye-system_window eye-in">') && status.includes('<span class="eye-title">Status</span>'));
+assert.ok(status.includes('<div class="eye eye-screen eye-surface eye-in">') && status.includes('<span class="eye-title">Status</span>'));
 assert.ok(status.includes('Name: Alice<br>Level: 3  →  4<br>[Skill gained: Appraisal]'), 'its lines are kept as written');
 assert.ok(status.startsWith('The air chimes.') && status.endsWith('She blinks.'));
 assert.equal(renderArtifacts('<system>not ours</system>'), '<system>not ours</system>', 'a bare <system> tag is left alone');
 
-// ---- system window with nested tags of the model's own naming ----
-const example = INSTRUCTION.slice(INSTRUCTION.indexOf('<system_window title="Status">'));
-const win = renderArtifacts(example);
+// ---- nested tags of the model's own naming ----
+const statusBody = `
+<identity><name>Alice</name><class>Wanderer</class><level>4</level></identity>
+<vitals><hp value="42" max="60"/><mp value="18" max="18"/></vitals>
+<attributes><str>7</str><agi>11</agi><int>14</int></attributes>
+<skills><skill level="2">Appraisal</skill><skill level="1" new="true">Night Sight</skill></skills>
+<quest_log><quest status="active">Clear the cellar<reward>40 silver</reward></quest></quest_log>
+`;
+const win = renderArtifacts(`<screen title="Status">${statusBody}</screen>`);
+assert.equal(renderArtifacts(`<system_window title="Status">${statusBody}</system_window>`), win, 'drawn the same by either name');
 assert.equal(win.trim().split('\n').length, 1, 'the whole window is one line');
-assert.ok(win.includes('<span class="eye-sw-heading">Identity</span><span class="eye-sw-cells"><span class="eye-sw-cell"><span class="eye-sw-label">Name</span><span class="eye-sw-value">Alice</span></span>'), 'short plain values sit side by side under a heading made from the tag name');
+assert.ok(win.replace(/;--basis:[^"]*/g, '').includes('<span class="eye-sw-heading">Identity</span><span class="eye-sw-rows"><span class="eye-sw-cells" style="--len:8"><span class="eye-sw-cell"><span class="eye-sw-label">Name</span><span class="eye-sw-value">Alice</span></span>'), 'short plain values sit side by side under a heading made from the tag name');
 assert.ok(win.includes('<span class="eye-sw-bar" data-name="hp"><span class="eye-sw-label">HP</span><span class="eye-sw-track"><span class="eye-sw-fill" style="width:70%"></span></span><span class="eye-sw-count">42 / 60</span></span>'), 'value and max make a bar');
 assert.ok(win.includes('<span class="eye-sw-label">STR</span><span class="eye-sw-value">7</span>'), 'a short tag name is an abbreviation');
 assert.ok(win.includes('<span class="eye-sw-row"><span class="eye-sw-value">Night Sight</span><span class="eye-sw-chips"><span class="eye-sw-chip">Level 1</span><span class="eye-sw-chip">New</span></span></span>'), 'repeated tags are a list; other attributes are shown beside each');
 assert.ok(win.includes('<span class="eye-sw-heading">Quest log</span>'));
-assert.ok(win.includes('<span class="eye-sw-group"><span class="eye-sw-heading">Clear the cellar<span class="eye-sw-chip">Active</span></span><span class="eye-sw-rows"><span class="eye-sw-row"><span class="eye-sw-label">Reward</span><span class="eye-sw-value">40 silver</span></span></span></span>'), 'a tag with words and tags inside is a section headed by its words');
-assert.equal(systemWindowBody('Name: Alice\nLevel: 3 < 4\n[Skill gained: Appraisal]'), null, 'plain lines are not nested');
-assert.equal(systemWindowBody('A <b>bold</b> line and an <i>italic</i> one'), null, 'formatting tags are not structure');
+assert.ok(win.includes('<span class="eye-sw-group"><span class="eye-sw-heading"><span>Clear the cellar</span><span class="eye-sw-chips"><span class="eye-sw-chip">Active</span></span></span><span class="eye-sw-rows"><span class="eye-sw-row"><span class="eye-sw-label">Reward</span><span class="eye-sw-value">40 silver</span></span></span></span>'), 'a tag with words and tags inside is a section headed by its words');
+assert.equal(structuredBody('Name: Alice\nLevel: 3 < 4\n[Skill gained: Appraisal]'), null, 'plain lines are not nested');
+assert.equal(structuredBody('A <b>bold</b> line and an <i>italic</i> one'), null, 'formatting tags are not structure');
 // the reader is forgiving
 assert.deepEqual(parseTree('<a><b2>x</a>tail').children.map(c => c.name ?? c), ['a', 'tail'], 'a tag left open is closed by its parent');
 assert.equal(parseTree('</nope>text').children.join(''), 'text', 'a closing tag with no opener is ignored');
-assert.ok(systemWindowBody('<hp value="12" max="0"/><hp value="x" max="10"/>').includes('eye-sw-row'), 'a bar needs real numbers; otherwise it is a row');
-assert.ok(systemWindowBody('<hp value="90" max="60"/>').includes('width:100%'), 'a bar never overflows');
-assert.ok(systemWindowBody('Level up!\n<stats><str>8</str><agi>11</agi></stats>').startsWith('<span class="eye-sw"><span class="eye-sw-note">Level up!</span>'), 'loose text between tags is kept as a note');
-assert.ok(systemWindowBody('<item name="Potion" qty="3"/><item name="Rope"/>').includes('<span class="eye-sw-value">Potion</span><span class="eye-sw-chips"><span class="eye-sw-chip">Qty 3</span>'), 'a name attribute names the row');
-assert.ok(systemWindowBody('<note>She said "wait</note><note>for me"</note>').includes('She said &#34;wait'), 'quote marks are made safe here too');
+assert.ok(structuredBody('<hp value="12" max="0"/><hp value="x" max="10"/>').includes('eye-sw-row'), 'a bar needs real numbers; otherwise it is a row');
+assert.ok(structuredBody('<hp value="90" max="60"/>').includes('width:100%'), 'a bar never overflows');
+
+// a ring: a bar drawn round
+const ring = structuredBody('<hp value=42 max=60 chart=ring/>');
+assert.ok(ring.includes('<span class="eye-sw-bar eye-sw-ring" data-name="hp" style="--element-fill:70%"><span class="eye-sw-dial"><span class="eye-sw-count">42 / 60</span></span><span class="eye-sw-label">HP</span>'), 'chart=ring draws the bar as a ring, the count in its hole');
+assert.ok(!ring.includes('eye-sw-track') && !ring.includes('Chart'), 'with no track, and chart is not shown as a fact');
+assert.ok(structuredBody('<hp value=4 max=8 chart=donut/>').includes('eye-sw-ring'), 'donut is a ring too');
+assert.ok(structuredBody('<fuel value=60 max=100 chart=column/>').includes('<span class="eye-sw-bar eye-sw-column" data-name="fuel" style="--element-fill:60%"><span class="eye-sw-count">60 / 100</span><span class="eye-sw-gauge"></span><span class="eye-sw-label">Fuel</span>'), 'chart=column draws a bar standing up, the count over it');
+assert.ok(structuredBody('<fuel value=6 max=10 chart=vertical/>').includes('eye-sw-column') && !structuredBody('<fuel value=6 max=10 chart=vertical/>').includes('Chart'), 'vertical is a column too');
+const gauges = structuredBody('<shields><fore value=1 max=2 chart=ring/><aft value=1 max=2 chart=ring/><port value=1 max=2 chart=column/><note>x</note><hp value=1 max=2 chart=ring/></shields>');
+assert.ok(gauges.includes('<span class="eye-sw-gauges" style="--n:3"><span class="eye-sw-bar eye-sw-ring" data-name="fore"'), 'rings and columns next to each other are laid out as a group, which knows its size');
+assert.equal(gauges.match(/eye-sw-gauges/g).length, 1, 'a ring on its own is not a group');
+assert.ok(!structuredBody('<a1><hp value=1 max=2/><mp value=1 max=2/></a1>').includes('eye-sw-gauges'), 'plain bars are not gauges');
+assert.ok(structuredBody('<hp value=90 max=60 chart=ring/>').includes('--element-fill:100%'), 'a ring never overflows');
+assert.ok(structuredBody('<hp value=4 max=8 chart=ring color="#00ff00"/>').includes('style="--element-fill:50%;--element-bar:#00ff00"'), 'a ring takes the colour');
+assert.ok(!structuredBody('<hp value=4 max=8 chart=bar/>').includes('eye-sw-ring') && !structuredBody('<hp value=4 max=8 chart=bar/>').includes('Chart'), 'any other chart is a bar');
+assert.ok(structuredBody('Level up!\n<stats><str>8</str><agi>11</agi></stats>').startsWith('<span class="eye-sw"><span class="eye-sw-note">Level up!</span>'), 'loose text between tags is kept as a note');
+assert.ok(structuredBody('<item name="Potion" qty="3"/><item name="Rope"/>').includes('<span class="eye-sw-value">Potion</span><span class="eye-sw-chips"><span class="eye-sw-chip">Qty 3</span>'), 'a name attribute names the row');
+assert.ok(structuredBody('<note>She said "wait</note><note>for me"</note>').includes('She said &#34;wait'), 'quote marks are made safe here too');
+
+// tag-like text is not structure
+assert.equal(structuredBody('$ cp <from> <to>\nUsage: grep <pattern> [file]'), null, 'when no tag is closed or carries attributes, the lines are plain');
+assert.equal(structuredBody('<b>Usage</b><br/>cp <from> <to>'), null, 'a closed formatting tag or a line break does not count');
+assert.ok(structuredBody('<hp value="42" max="60">').includes('eye-sw-bar'), 'a lone bar left open is still a bar');
+assert.equal(structuredBody('See <https://example.com/> or <bob@example.com>'), null, 'an address in angle brackets is not a tag');
+assert.ok(structuredBody('<entry date="Mar 14" time="9:40">One</entry><entry>Two</entry>').includes('<span class="eye-sw-chip">Mar 14</span><span class="eye-sw-chip">9:40</span>'), 'a date or time needs no label');
+
+// ---- screens: plain lines, or nested tags drawn the same way ----
+assert.ok(renderArtifacts('<screen title="Shell">$ cp <from> <to>\nName   Size</screen>').includes('<span class="eye-body">$ cp <from> <to><br>Name   Size</span>'), 'plain lines are kept as written');
+const screenGuide = instructionFor(['screen']);
+assert.ok(screenGuide.includes('chart=ring'), 'the model is taught the ring');
+// the advanced HUD example: off unless asked for, and only with screens
+assert.ok(!screenGuide.includes('ISV KESTREL'), 'the HUD example is off by default');
+const hudGuide = instructionFor(['screen'], { hud: true });
+assert.ok(hudGuide.includes('ISV KESTREL') && hudGuide.indexOf('ISV KESTREL') > hudGuide.indexOf('MV Corrigan'), 'when asked for, it comes after the dashboard');
+assert.ok(!instructionFor(['sms'], { hud: true }).includes('ISV KESTREL'), 'and only when screens are taught');
+const hud = renderArtifacts(hudGuide.slice(hudGuide.indexOf('<screen title="ISV')));
+assert.ok(screenGuide.includes('`segments`') && screenGuide.includes('title-style='), 'the model is told of segments, and shown title-style');
+assert.ok(screenGuide.includes(': banner,') && screenGuide.includes('themes hud,') && !screenGuide.includes('eye-pulse') && !screenGuide.includes('--element-ticks'), 'and of the built-in classes and themes, not the stylesheet hooks behind them');
+assert.ok(screenGuide.includes('whole chat'), 'it is told a <styles> lasts the whole chat');
+assert.equal(hud.trim().split('\n').length, 1, 'the HUD is one screen');
+assert.ok(hud.includes('eye-x-hud') && hud.includes('eye-x-banner eye-x-pulse') && hud.includes('eye-sw-gauges') && hud.includes('eye-sw-chip eye-sw-alert">Hull breach') && hud.includes('eye-sw-segments') && hud.includes('>Targeting<'), 'with its theme, classes, gauges, alert, segments and targeting');
+assert.ok(hudGuide.length - screenGuide.length < 1300, `and it is short: ${hudGuide.length - screenGuide.length}`);
+assert.ok(screenGuide.includes('Example, a screen with structure') && !onlySigns.includes('Example, a screen'), 'the example comes with the tag');
+assert.ok(screenGuide.includes('plain lines'));
+const screen = renderArtifacts(screenGuide.slice(screenGuide.indexOf('<screen title="MV Corrigan')));
+assert.equal(screen.trim().split('\n').length, 1, 'the whole screen is one line');
+assert.ok(screen.includes('<div class="eye eye-screen eye-surface eye-in eye-x-dashboard" style="--element-accent:#ffb000;--element-paint:#ffb000;--element-ground:#140b02">') && !screen.includes('eye-body'), 'a screen in a built-in theme, painted by its colour and ground');
+assert.ok(screen.replace(/;--basis:[^"]*/g, '').includes('<span class="eye-sw-cells" style="--len:7"><span class="eye-sw-cell"><span class="eye-sw-label">Heading</span>'), 'short values side by side');
+assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-ring" data-name="port"') && screen.includes('<span class="eye-sw-chip eye-sw-badge">Vibration</span>'), 'a ring with a badge');
+assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-column" data-name="lube_oil"') && screen.includes('<span class="eye-sw-chip eye-sw-alert">Low</span>'), 'a column with an alert');
+assert.ok(screen.includes('<span class="eye-sw-value">Chief Okafor took the watch</span><span class="eye-sw-chips"><span class="eye-sw-chip">05:30</span></span>'), 'a list');
+assert.ok(renderArtifacts('<screen title="Card"><email>bob@example.com</email><sign>Open</sign></screen>').match(/class="eye /g).length === 1, 'a nested tag named like one of ours is part of the screen');
+
+// ---- nested tags: short values among long ones, names with spaces, a quote left open ----
+const cellsIn = html => [...html.matchAll(/eye-sw-cells" style="--len:\d+;--basis:[^"]*">(.*?)<\/span><\/span><\/span>/g)].map(m => m[1].match(/eye-sw-cell"/g)?.length);
+const lotBody = structuredBody('<lot><name>Bob</name><volume>3 L</volume><grade>A long value that is no cell, being far too long for two lines of one</grade><solo>x</solo></lot>');
+assert.deepEqual(cellsIn(lotBody), [3], 'short values pack into boxes together past a long one between them');
+assert.ok(/Volume.*A long value.*Solo/.test(lotBody), 'the markup keeps the written order');
+{
+    const listed = structuredBody('<log><a>x</a><entry>A long entry, far too long to be drawn in a box beside the rest of them</entry><entry>Another long entry, also far too long for any box at all</entry><b>y</b></log>');
+    assert.ok(!listed.includes('eye-sw-cells'), 'the items of a list are never moved to pack boxes');
+}
+{
+    const alone = structuredBody('<lot><grade>A long value that is no cell, being far too long for two lines of one</grade><solo>x</solo></lot>');
+    assert.ok(alone.includes('<span class="eye-sw-label">Grade</span>') && alone.includes('<span class="eye-sw-row"><span class="eye-sw-label">Solo</span>') && !alone.includes('eye-sw-cells'), 'a long value, and a short one on its own, are rows');
+}
+assert.deepEqual(cellsIn(structuredBody('<a><avoid>Cold</avoid><avoid>Noise</avoid><why>A long value that is no cell, being far too long for two lines of one</why></a>')), [], 'repeated tags among others stay a list');
+const spaced = structuredBody('<lot><Donor ID>#1</Donor ID><Total Volume>7 L</Total Volume></lot>');
+assert.ok(spaced.includes('>Donor ID</span>') && spaced.includes('>Total Volume</span>'), 'a name with spaces is kept whole');
+assert.ok(structuredBody('<Storage used value="3" max="5"/>').includes('<span class="eye-sw-label">Storage used</span>'), 'on a self-closing tag too');
+assert.ok(!structuredBody('<skill new>Night Sight</skill><skill>Appraisal</skill>').includes('Skill new'), 'a bare word the closing tag does not repeat is no part of the name');
+const unquoted = structuredBody('<lot name="LOT 01"><id>1</id></lot><lot name="LOT 02><id>2</id></lot>');
+assert.ok(unquoted.includes('<span class="eye-sw-heading">LOT 02</span>'), 'a quote left open ends with its tag');
+assert.deepEqual(parseTree('<a t="Q3 > Q2">x</a>').children[0].attrs, { t: 'Q3 > Q2' });
+assert.ok(structuredBody('<a name="Q3 > Q2"><b2>x</b2></a>').includes('Q3 &gt; Q2'), 'a ">" inside quotes is left alone');
+
+// ---- colour ----
+const valueOf = (tag) => structuredBody(`<x>${tag}</x>`).match(/<span class="eye-sw-value"[^>]*>/)[0];
+assert.equal(valueOf('<hp color=#ffffff>7</hp>'), '<span class="eye-sw-value" style="color:#ffffff">');
+assert.match(valueOf('<hp color="red">7</hp>'), /style="color:color-mix\(in srgb, #[\da-f]{6} var\(--element-mix, 58%\), var\(--element-ink\)\)"/, 'a colour name is mixed with the text colour, so it reads on a light or a dark theme');
+assert.equal(valueOf('<hp color="White">7</hp>'), '<span class="eye-sw-value" style="color:var(--element-ink)">', 'white is the text colour');
+assert.ok(renderArtifacts('<screen title="T" color="teal">x</screen>').includes('style="--element-accent:#159aa5;--element-paint:#159aa5"'), 'a name on the screen paints it, unmixed');
+assert.ok(!INSTRUCTION.includes('dark background'), 'the model is not told that the background is dark');
+assert.ok(INSTRUCTION.includes('color="red"') && INSTRUCTION.includes('color="#3fc1ff"') && INSTRUCTION.includes('color="#5fe0c0b3"') && INSTRUCTION.includes('color="color-mix('), 'the example shows a colour name, a hex colour, one with alpha, and a mix');
+assert.deepEqual(cellsIn(structuredBody('<s><a1 color="red">1</a1><b1>2</b1></s>')), [2], 'a coloured value is still a cell');
+assert.ok(structuredBody('<x><horse color="roan">Dusty</horse></x>').includes('<span class="eye-sw-chip">Color: roan</span>'), 'a colour that is only a fact about the thing is shown');
+assert.ok(structuredBody('<hp value="4" max="8" color="#00ff00"/>').includes('style="--element-bar:#00ff00"'), 'a bar takes the colour');
+assert.ok(structuredBody('<hp value="4" max="8" color="#00ff0080"/>').includes('style="--element-bar:#00ff0080"') && structuredBody('<hp value="4" max="8" color="#0f08"/>').includes('style="--element-bar:#0f08"'), 'a hex colour may carry alpha');
+assert.ok(!structuredBody('<hp value="4" max="8" color="#00ff008"/>').includes('--element-bar'), 'but only with 4 or 8 digits');
+
+// a colour function: a mix, or a colour by its numbers
+for (const fn of ['color-mix(in srgb, red 60%, gold)', 'hsl(200 80% 60% / 0.7)', 'rgb(255, 0, 0)', 'oklch(70% 0.1 200)', 'color-mix(in oklch, rgb(255 0 0) 40%, #00f)'])
+    assert.equal(safeColour(fn), fn, fn);
+for (const bad of ['red; background:url(x)', 'rgb(1 2 3);color:red', 'url(x)', 'rgb(1 2 3', 'expression(1)', 'color-mix(in srgb, url(x) 1%, red)', 'rgb("1")', 'rgb(a(b(c)))'])
+    assert.equal(safeColour(bad), '', bad);
+assert.ok(structuredBody('<fuel value=6 max=10 chart=column color="color-mix(in srgb, orange 70%, gold)"/>').includes('--element-bar:color-mix(in srgb, orange 70%, gold)'), 'a bar takes a mixed colour');
+assert.ok(structuredBody('<quest color="#00ff00">Find it<reward>1</reward></quest>').includes('<span class="eye-sw-group" style="--element-accent:#00ff00"><span class="eye-sw-heading" style="color:#00ff00">Find it'), 'a section colours its heading');
+assert.ok(renderArtifacts('<screen title="T" color="#c13584">x</screen>').includes('<div class="eye eye-screen eye-surface eye-in" style="--element-accent:#c13584;--element-paint:#c13584">'), 'color on the screen is the colour it is painted from');
+assert.ok(renderArtifacts('<screen title="T" class="hud" color="crimson" bg="#140306">x</screen>').includes('--element-accent:#d4203f;--element-paint:#d4203f;--element-ground:#140306'), 'a theme is given both the colour and the ground, as they were written');
+assert.ok(structuredBody('<hp value="4" max="8" color="crimson"/>').includes('--element-bar:color-mix(in srgb, #d4203f var(--element-mix, 58%), var(--element-ink))'), 'but a mark inside one is still mixed, by however much its surroundings ask for');
+assert.equal(safeColour('white', true), '#fff', 'white paints white rather than the text colour');
+assert.ok(renderArtifacts('<screen title="T" background="navy">x</screen>').includes('--element-ground:'), 'bg may be written as background');
+assert.ok(!renderArtifacts('<screen title="T" bg="chestnut">x</screen>').includes('--element-ground'), 'a ground that is not a colour is dropped');
+assert.ok(renderArtifacts('<letter from="A" bg="navy">x</letter>').includes('--element-ground'), 'paper takes a ground too, as its paper');
+assert.ok(!renderArtifacts('<email from="A" bg="navy">x</email>').includes('--element-ground'), 'but an email does not');
+for (const word of ['crimson', 'magenta', 'indigo', 'turquoise', 'amber', 'lime'])
+    assert.ok(safeColour(word), `${word} is a colour a model may reach for`);
+assert.equal(safeColour('roan'), '', 'a word that is not a colour is still only a fact');
+assert.ok(!renderArtifacts('<screen title="T" color="x;y"><x><hp color="expression(1)">7</hp></x></screen>').includes('style='), 'a color that is not one is never CSS');
+assert.ok(renderArtifacts('<sign color="#c13584">x</sign>').includes('--element-paint:#c13584'), 'a sign takes its lettering colour');
+for (const word of ['`color`', '`style`', '`align`', 'section-style=', 'title-style=', '`<styles>`', '`class`']) assert.ok(screenGuide.includes(word), word);
+assert.ok(renderArtifacts('<screen title="T" class="runes"><a><v1>1</v1></a></screen>').includes('eye-x-runes'), 'runes is a built-in look');
+assert.ok(screenGuide.includes(' runes,'), 'and it is taught');
+assert.ok(onlySigns.includes('`color`') && !instructionFor(['sms']).includes('`color`'), 'taught wherever it applies, and only there');
+
+// ---- section-style: one style for every section inside ----
+const sectioned = renderArtifacts('<screen title="T" section-style="border-radius:0"><a><v1>1</v1></a><c style="color:red"><d>2</d></c></screen>');
+assert.ok(sectioned.includes('<span class="eye-sw-group" style="border-radius:0"><span class="eye-sw-heading">A</span>'), 'section-style on the screen styles each section');
+assert.ok(sectioned.includes('<span class="eye-sw-group" style="border-radius:0;color:red">'), 'and a section\'s own style comes after it, so it wins');
+assert.ok(!sectioned.includes('eye-in" style=') && !sectioned.includes('Section style'), 'it is not put on the screen itself, nor shown as a fact');
+const nestedSections = structuredBody('<a section-style="padding:0"><inner><c>1</c></inner></a>', { sectionStyle: 'border:0' });
+assert.ok(nestedSections.includes('<span class="eye-sw-group" style="border:0"><span class="eye-sw-heading">A</span>') && nestedSections.includes('<span class="eye-sw-group" style="border:0;padding:0"><span class="eye-sw-heading">Inner</span>'), 'a section can set one for the sections inside it too');
+assert.ok(!structuredBody('<a><v1>1</v1></a><c><d>2</d></c>', { sectionStyle: 'x" onmouseover="y' }).includes('" onmouseover'), 'quote marks cannot end the attribute');
+
+// ---- images in CSS: drawn from the message itself or this site, never fetched from elsewhere ----
+const SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E";
+assert.ok(structuredBody(`<a1 style="background:url(&quot;${SVG}&quot;) center/cover">1</a1><b1>2</b1>`).includes(`background:url(&quot;${SVG}&quot;) center/cover`), 'an image written into the message is kept');
+assert.ok(structuredBody('<a1 style="background:url(/img/ship.png)">1</a1><b1>2</b1>').includes('url(/img/ship.png)'), 'and one from this site');
+for (const far of ['url(https://example.com/x.png)', "url('//example.com/x.png')", 'url( "http://example.com/x.png" )', 'image-set("https://example.com/x.png" 1x)'])
+    assert.ok(!structuredBody(`<a1 style="background:${far} no-repeat, red">1</a1><b1>2</b1>`).includes('example.com'), far);
+assert.ok(structuredBody('<a1 style="background:url(https://example.com/x.png) no-repeat, red">1</a1><b1>2</b1>').includes('background:none no-repeat, red'), 'the rest of the CSS is kept');
+for (const sly of ['\\75rl(https://example.com/x.png)', 'url(/\\/example.com/x.png)', 'url(/\\example.com/x.png)', 'url(https://example.com/x.png', "url('https://example.com/x.png", 'url(img/x.png)'])
+    assert.ok(!/example\.com|img\/x/.test(structuredBody(`<a1 style="background:${sly}">1</a1><b1>2</b1>`)), sly);
+for (const sly of ['&#117;rl(https://example.com/x.png)', 'url(&quot;https://example.com/x.png&quot;)', 'url(&#x2f;&#47;example.com/x.png)'])
+    assert.ok(!structuredBody(`<a1 style="background:${sly}">1</a1><b1>2</b1>`).includes('example.com'), `${sly}: character references are read as the browser reads them`);
+assert.ok(structuredBody('<a1 style="background:url(/&sol;example.com/x.png)">1</a1><b1>2</b1>').includes('url(/&amp;sol;example.com/x.png)'), 'and any left are escaped, so the browser reads them as written');
+assert.ok(!renderArtifacts('<screen title="T" style="background:url(https://example.com/x.png)">x</screen>').includes('example.com'), 'on the screen too');
+assert.ok(!renderArtifacts('<email from="a" subject="s" style="background:url(https://example.com/x.png)">x</email>').includes('example.com'), 'and on any other object');
+allowOutsideImages(true);
+assert.ok(structuredBody('<a1 style="background:url(https://example.com/x.png)">1</a1><b1>2</b1>').includes('url(https://example.com/x.png)'), 'where SillyTavern allows outside media, outside images are kept');
+allowOutsideImages(false);
+
+// ---- title-style: CSS for a screen's title bar ----
+assert.ok(renderArtifacts('<screen title="T" align="center" title-style="letter-spacing:0.3em">x</screen>').includes('<span class="eye-title" style="text-align:center;letter-spacing:0.3em">T</span>'), 'title-style is put on the title bar, after align');
+assert.ok(!renderArtifacts('<screen title="T" title-style="x" style="y:1">x</screen>').includes('y:1;x'), 'and not on the screen');
+assert.ok(!renderArtifacts('<screen title="T" title-style="background:url(https://example.com/x.png)">x</screen>').includes('example.com'), 'nor any image from elsewhere');
+
+// ---- segments: a bar drawn as blocks ----
+const segs = structuredBody('<hull value=62 max=100 chart=segments/>');
+assert.ok(segs.includes('<span class="eye-sw-bar eye-sw-segments" data-name="hull" style="--element-segs:10"><span class="eye-sw-label">Hull</span><span class="eye-sw-track"><span class="eye-sw-fill" style="width:60%"></span></span><span class="eye-sw-count">62 / 100</span>'), 'chart=segments: ten blocks for a large max, filled to the nearest whole block');
+assert.ok(structuredBody('<ammo value=5 max=8 chart=segments/>').includes('style="--element-segs:8"') && structuredBody('<ammo value=5 max=8 chart=segments/>').includes('width:63%'), 'one block for each unit of a small max');
+assert.ok(!structuredBody('<a1><x1 value=1 max=8 chart=segments/><x2 value=1 max=8 chart=segments/></a1>').includes('eye-sw-gauges'), 'segmented bars are bars, not gauges');
+
+// ---- named styles: defined once in <styles>, used with class ----
+const STYLES = '<styles><panel>border-radius:0</panel><Danger>color:red</Danger><loud>font-weight:800</loud></styles>';
+const classed = structuredBody(`${STYLES}<a class="panel"><v1 class="danger loud">1</v1><v2 class="danger">2</v2></a><x><hp value=1 max=2 class="danger" style="opacity:1"/><r1 class="loud">A value too long for any cell</r1></x>`);
+assert.ok(!classed.includes('Styles') && !classed.includes('Panel') && !classed.includes('border-radius:0</'), 'the styles are not drawn');
+assert.ok(classed.includes('<span class="eye-sw-group" style="border-radius:0">'), 'a section takes its class');
+assert.ok(classed.includes('<span class="eye-sw-cell" style="color:red;font-weight:800">'), 'a value box takes several, in order, and names are not case-sensitive');
+assert.ok(classed.includes('data-name="hp" style="color:red;opacity:1">'), 'a bar takes one, and its own style comes after');
+assert.ok(classed.includes('<span class="eye-sw-row" style="font-weight:800">'), 'and a row');
+assert.ok(!classed.includes('Class'), 'class is not shown as a fact');
+assert.ok(structuredBody('<styles><p1>x:1</p1></styles><a class="nope p1"><v1>1</v1></a>').includes('<span class="eye-sw-group" style="x:1">'), 'a class with no definition is ignored');
+assert.ok(structuredBody('<a class="p1"><v1>1</v1></a><styles><p1>x:1</p1></styles>').includes('style="x:1"'), 'the styles may come anywhere at the top');
+assert.ok(!structuredBody('<styles><p1>a:"b" onclick="c"</p1></styles><a class="p1"><v1>1</v1></a>').includes('" onclick'), 'quote marks cannot end the attribute');
+assert.equal(structuredBody('<styles><p1>x:1</p1></styles>'), null, 'styles alone are not a screen of structure');
+assert.ok(structuredBody('<a class="p1" section-style="y:2"><b1><v1>1</v1></b1></a><styles><p1>x:1</p1></styles>').includes('<span class="eye-sw-group" style="y:2">'), 'section-style and classes work together');
+
+// ---- built-in classes and themes: real classes from a fixed list, coloured by the tag's own color ----
+assert.ok(structuredBody('<condition class="banner pulse" color="#ff0000">Red alert</condition>').includes('<span class="eye-sw-row eye-x-banner eye-x-pulse" style="--element-tint:#ff0000">'), 'a built-in class is put on the box, with the tag\'s colour');
+assert.ok(structuredBody('<condition class="nope Banner x&quot;y">Red alert</condition>').includes('<span class="eye-sw-row eye-x-banner">'), 'only names from the list are used');
+assert.ok(structuredBody('<a1 color="#ff0000" class="p">1</a1>').includes('<span class="eye-sw-row">'), 'a colour alone adds no tint');
+assert.ok(structuredBody('<styles><banner>x:1</banner></styles><a class="banner"><v1>1</v1></a>').includes('<span class="eye-sw-group eye-x-banner" style="x:1">'), 'a style of the same name is put on top');
+assert.ok(structuredBody('<hp value=1 max=2 class="glow" color="#00ff00"/>').includes('<span class="eye-sw-bar eye-x-glow" data-name="hp" style="--element-tint:#00ff00;--element-bar:#00ff00">'), 'on bars too');
+assert.ok(structuredBody('<a1 class="cut">1</a1><b1>2</b1>').includes('<span class="eye-sw-cell eye-x-cut">'), 'and cells');
+assert.ok(renderArtifacts('<screen title="T" class="terminal glow">$ ls</screen>').includes('<div class="eye eye-screen eye-surface eye-in eye-x-terminal eye-x-glow">'), 'a theme is a class on the screen, even of plain lines');
+assert.ok(!renderArtifacts('<email from="a" subject="s" class="hud">x</email>').includes('eye-x-hud'), 'and only on a screen');
+
+// ---- styles defined anywhere in the chat ----
+const styledChat = [{ mes: 'hi' }, { mes: '<screen title="A"><styles><hot>color:red</hot><Warn>x:1</Warn></styles><a1>1</a1></screen>' }, {}, { mes: '<screen title="B"><styles><hot>color:blue</hot></styles><a1>1</a1></screen>' }];
+assert.deepEqual([...stylesInChat(styledChat)], [['hot', 'color:blue'], ['warn', 'x:1']], 'every <styles> in the chat, the later definition winning');
+setChatStyles(stylesInChat(styledChat));
+assert.equal(stylesForReply([...styledChat.slice(0, 3), { mes: styledChat[3].mes, is_user: false }], 'swipe').get('hot'), 'color:red', 'a swipe does not count the styles of the reply it replaces');
+assert.equal(stylesForReply([{ mes: '<styles><a1>x</a1></styles>', is_user: false }], 'regenerate').size, 0, 'nor does a regenerate');
+assert.equal(stylesForReply([{ mes: '<styles><a1>x</a1></styles>', is_user: true }], 'regenerate').size, 1, 'but the user\'s own last message counts');
+assert.equal(stylesForReply([{ mes: '<styles><a1>x</a1></styles>', is_user: false }], 'normal').size, 1, 'as does everything for a new reply');
+assert.deepEqual([...stylesInChat([], '<club>color:gold</club>\n<Quiet>opacity:0.6</Quiet>')], [['club', 'color:gold'], ['quiet', 'opacity:0.6']], 'saved styles are read like a <styles> block');
+assert.equal(stylesInChat([{ mes: '<styles><club>color:red</club></styles>' }], '<club>color:gold</club>').get('club'), 'color:red', 'a style defined in the chat replaces a saved one');
+assert.equal(stylesInChat([], '<styles><club>color:gold</club></styles>').get('club'), 'color:gold', 'saved styles pasted with their <styles> tag still read');
+{
+    const saved = '<club>color:gold</club><quiet>opacity:0.6</quiet>';
+    assert.deepEqual([...stylesForReply([{ mes: 'hi' }], 'normal', saved).keys()], [], 'the model is not told of saved styles the chat has not used');
+    assert.deepEqual([...stylesForReply([{ mes: '<screen class="hud club">x</screen>' }], 'normal', saved).keys()], ['club'], 'it is told of one a message uses');
+    assert.deepEqual([...stylesForReply([], 'normal', saved, ['Example: <screen title="A" class=Quiet>']).keys()], ['quiet'], 'or the Author\'s Note uses');
+    assert.equal(stylesForReply([{ mes: '<styles><club>color:red</club></styles><x class="club">' }], 'normal', saved).get('club'), 'color:red', 'the chat\'s own definition wins');
+}
+assert.ok(structuredBody('<a1 class="warn">1</a1><b1>2</b1>').includes('<span class="eye-sw-cell" style="x:1">'), 'a style defined earlier in the chat is used');
+assert.ok(structuredBody('<styles><warn>y:2</warn></styles><a1 class="warn">1</a1><b1>2</b1>').includes('<span class="eye-sw-cell" style="y:2">'), 'the message\'s own definition wins');
+assert.ok(renderArtifacts('<screen title="T" class="warn">x</screen>').includes('style="x:1"'), 'a screen can use one on itself');
+setChatStyles(new Map());
+assert.ok(!structuredBody('<a1 class="warn">1</a1><b1>2</b1>').includes('x:1'), 'and they go with the chat');
+assert.ok(instructionFor(['screen'], { styles: ['hot', 'warn'] }).includes('Styles already defined in this chat, to use with `class`: `hot`, `warn`.'), 'the model is told which styles the chat has');
+const manyStyles = instructionFor(['screen'], { styles: ['x'.repeat(40), 'a b', ...Array.from({ length: 30 }, (_, i) => `s${i}`)] });
+assert.ok(!manyStyles.includes('xxxxxxxxxx') && !manyStyles.includes('`a b`') && manyStyles.includes('`s19`') && !manyStyles.includes('`s20`'), 'only plain short names, and at most twenty');
+assert.ok(!instructionFor(['sms'], { styles: ['hot'] }).includes('hot') && !instructionFor(['screen']).includes('already defined'), 'only with objects that take styles, and only when there are some');
+
+// ---- style: CSS, passed through to the element's own box ----
+const CSS = 'background:#300; transform:rotate(-1deg)';
+assert.ok(structuredBody(`<a1 style="${CSS}">1</a1><b1>2</b1>`).includes(`<span class="eye-sw-cell" style="${CSS}">`), 'a short value: its cell, and it is still a cell');
+assert.ok(structuredBody(`<x><a1 style="${CSS}">A value too long for any cell</a1></x>`).includes(`<span class="eye-sw-row" style="${CSS}">`), 'a longer value: its row');
+assert.ok(structuredBody(`<x style="${CSS}"><a1>1</a1></x>`).includes(`<span class="eye-sw-group" style="${CSS}">`), 'a section: its card');
+assert.ok(structuredBody(`<hp value="4" max="8" style="${CSS}"/>`).includes(`data-name="hp" style="${CSS}">`), 'a bar');
+assert.ok(renderArtifacts(`<screen title="T" style="${CSS}">x</screen>`).includes(`<div class="eye eye-screen eye-surface eye-in" style="${CSS}">`), 'the screen itself');
+assert.ok(renderArtifacts(`<screen title="T" color="#c13584" style="${CSS}">x</screen>`).includes(`style="--element-accent:#c13584;--element-paint:#c13584;${CSS}"`), 'beside a color, which its own CSS still comes after');
+assert.ok(structuredBody("<x><a1 style='font-family:\"A B\"'>1</a1></x>").includes('style="font-family:&quot;A B&quot;"'), 'quote marks cannot end the attribute');
+assert.ok(structuredBody("<x><a1 style='a:b\"><img src=x>'>1</a1></x>").includes('style="a:b&quot;&gt;&lt;img src=x&gt;"'), 'nor can a tag be opened from it');
+assert.ok(structuredBody("<x><a1 style=\"content:'$&'\">1</a1></x>").includes("style=\"content:'$&amp;'\""), 'a "$" is only a "$"');
+assert.equal(renderArtifacts('<screen title="T" style="color:red;\n\n  top:0">x</screen>').trim().split('\n').length, 1, 'line breaks in it do not break the block');
+assert.ok(renderArtifacts('<sign style="color:red">x</sign>').includes('style="color:red"'), 'a sign takes a style, as a screen does');
+
+// ---- align: where an element's own words stand ----
+assert.ok(renderArtifacts('<screen title="T" align="center">x</screen>').includes('<span class="eye-title" style="text-align:center">T</span>'), 'on a screen it places the title');
+assert.ok(renderArtifacts('<system_window title="T" align="left"><a1>1</a1></system_window>').includes('<span class="eye-title" style="text-align:left">T</span>'), 'on a system window too');
+assert.ok(renderArtifacts('<screen title="T" align=centre color=#c13584>x</screen>').includes('text-align:center'), 'either spelling');
+assert.ok(renderArtifacts('<screen title="T" text-align="center">x</screen>').includes('<span class="eye-title" style="text-align:center">T</span>'), 'text-align is read as align');
+assert.ok(structuredBody('<lot name="One" align="center"><id>1</id></lot>').includes('<span class="eye-sw-heading" style="text-align:center">One</span>'), 'on a section, its heading');
+assert.ok(structuredBody('<x><hp text-align="right" style="top:0">7</hp></x>').includes('<span class="eye-sw-row" style="text-align:right;top:0">'), 'on a value, its row');
+assert.ok(structuredBody('<a1 align="right">1</a1><b1>2</b1>').includes('<span class="eye-sw-cell" style="text-align:right">'), 'on a short value, its cell');
+assert.ok(structuredBody('<x><hero align="Chaotic Good">Bo</hero></x>').includes('<span class="eye-sw-chip">Align: Chaotic Good</span>'), 'an align that is only a fact about the thing is shown');
+for (const bad of ['align="center;color:red"', 'align="constructor"']) assert.ok(!renderArtifacts(`<screen title="T" ${bad}><x><hp ${bad}>7</hp></x></screen>`).includes(' style='), `${bad} never reaches the page as style`);
+
+// ---- nested tags: what an attribute says, and a modifier ----
+const chipsOf = attrs => [...structuredBody(`<x><lot ${attrs}>A value too long for any cell</lot></x>`).matchAll(/eye-sw-chip(?=[ "])[^>]*>([^<]*)</g)].map(m => m[1]);
+assert.deepEqual(chipsOf('grade="Fraction"'), ['Grade: Fraction'], 'an attribute in words is a key and its value');
+assert.deepEqual(chipsOf('level="2" qty="3" amount="+5" since="2018"'), ['Level 2', 'Qty 3', 'Amount +5', 'Since 2018'], 'a number needs no colon');
+assert.deepEqual(chipsOf('badge="Platinum Seal +40%" alert="Cold chain"'), ['Platinum Seal +40%', 'Cold chain'], 'a badge and an alert are shown as they are');
+const graded = structuredBody('<lot><volume>3 L</volume><grade badge="Platinum Seal +40%">Fraction</grade></lot>');
+assert.deepEqual(cellsIn(graded), [2], 'a short value with a badge is still a cell');
+assert.ok(graded.includes('<span class="eye-sw-value">Fraction</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-badge">Platinum Seal +40%</span></span></span>'), 'the badge is inside its cell');
+assert.ok(structuredBody('<lot name="One" alert="Hold"><id>1</id></lot>').includes('<span>One</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-alert">Hold</span></span></span>'), 'a section can carry one');
+assert.ok(screenGuide.includes('badge="') && screenGuide.includes('alert="'), 'the model is shown badge and alert');
 
 // ---- attribute values without quotes ----
 const bare = renderArtifacts('<thread><dm from="@alice" to="@Dave_88" app="Chatter">one</dm>\n<dm from=@alice to=@Dave_88 app=Chatter> two</dm></thread>', new Set(['alice']));
@@ -273,6 +706,14 @@ assert.deepEqual(
     [{ name: 'Bob', kind: 'sender' }, { name: 'Heidi', kind: 'chat' }],
 );
 assert.deepEqual(collectContacts('no tags here'), []);
+assert.deepEqual(collectContacts('<letter from="Bob">a</letter><sign from="Bob">b</sign><screen from="Bob">c</screen><system_window from="Bob">d</system_window>'), [],
+    'no colour is drawn on these, so there is nothing to pick');
+assert.equal(normaliseName('Frank Stone &lt;frank@example.com&gt;'), normaliseName('Frank Stone'), 'an address after a name is not part of it');
+assert.equal(normaliseName('Frank Stone <frank@example.com>'), normaliseName('Frank Stone'));
+assert.notEqual(normaliseName('<frank@example.com>'), '', 'an address alone is the name');
+assert.equal(normaliseName('A &amp; B'), normaliseName('A & B'));
+assert.deepEqual(collectContacts('<email from="Frank Stone &lt;frank@example.com&gt;">a</email><email from="A &amp; B">b</email>').map(c => c.name), ['Frank Stone', 'A & B'], 'listed as it reads');
+
 
 // ---- shorthand ----
 assert.equal(expandShorthand('text Bob: running late'), '<sms to="Bob">running late</sms>');
@@ -361,6 +802,13 @@ assert.equal(expandShorthand('text Bob: 10:30 works?'), '<sms to="Bob">10:30 wor
 assert.equal(expandShorthand('text Bob:30 mins: ok'), '<sms to="Bob">30 mins: ok</sms>');
 assert.equal(expandShorthand('dm Dave on Chatter as @alice 10:29 pm: hi'), '<dm from="@alice" to="Dave" app="Chatter" time="10:29 PM">hi</dm>');
 assert.deepEqual(typedHandles('dm Dave on Chatter as @alice 10:29 pm: hi'), [{ app: 'chatter', handle: '@alice' }]);
+// "from @handle" is the same as "as @handle"; without the "@" it may be part of the recipient's name
+assert.equal(expandShorthand('dm to @Dave_88 from @alice at 9:27: hi'), '<dm from="@alice" to="@Dave_88" time="9:27 AM">hi</dm>');
+assert.equal(expandShorthand('dm Dave on Chatter from @alice: hi'), '<dm from="@alice" to="Dave" app="Chatter">hi</dm>');
+assert.deepEqual(typedHandles('dm Dave on Chatter from @alice: hi'), [{ app: 'chatter', handle: '@alice' }]);
+assert.deepEqual(typedHandles('dm to @Dave_88 from @alice: hi'), typedHandles('dm to @Dave_88 as @alice: hi'));
+assert.equal(expandShorthand('dm Bob from Accounting: hi'), '<dm to="Bob from Accounting">hi</dm>');
+assert.equal(expandShorthand('Dm from @Dave_88: nothing yet.'), 'Dm from @Dave_88: nothing yet.');
 assert.equal(expandShorthand('text Bob 10: hey'), 'text Bob 10: hey', 'a bare number is not a time, and not part of a name');
 assert.equal(expandShorthand('text bob 22:29: hey', {}, canon), '<sms to="Bob" time="10:29 PM">hey</sms>');
 assert.equal(commandToTag('sms', 'Bob hey', { time: '22:29' }), '<sms to="Bob" time="10:29 PM">hey</sms>');
@@ -372,14 +820,14 @@ assert.equal(expandShorthand(timedOnce), timedOnce, 'running it twice changes no
 const timed = renderArtifacts('<thread><sms from="Mara" time="9:41 PM">a</sms><sms from="Mara" time="9:44 PM">b</sms></thread>');
 assert.equal((timed.match(/<span class="eye-time">9:4[14] PM<\/span>/g) || []).length, 2);
 assert.ok(!timed.includes('eye-same'), 'a message with a time keeps its name and time line');
-assert.ok(INSTRUCTION.includes('time="9:41 PM"') && INSTRUCTION.includes('Seen 2:14 PM'));
+assert.ok(INSTRUCTION.includes('time="9:41 PM"') && INSTRUCTION.includes('Seen 9:43 PM'));
 
 // ---- picker colours ----
 assert.match(autoHex('Bob'), /^#[0-9a-f]{6}$/);
-assert.ok(overrideRule('bob', '#050505').includes('--eye-fg: #ffffff'), 'near-black pick gets white text');
-assert.ok(overrideRule('bob', '#fafafa').includes('--eye-fg: #000000'), 'near-white pick gets black text');
-assert.ok(!overrideRule('bob', '#050505').includes('--eye-nick: #050505'), 'near-black pick is lightened for the dark chat panel');
-assert.ok(overrideRule('bob', '#ffcc00').includes('--eye-nick: #ffcc00'), 'a bright pick is used as it is in the chat panel');
+assert.ok(overrideRule('bob', '#050505').includes('--element-fg: #ffffff'), 'near-black pick gets white text');
+assert.ok(overrideRule('bob', '#fafafa').includes('--element-fg: #000000'), 'near-white pick gets black text');
+assert.ok(!overrideRule('bob', '#050505').includes('--element-nick: #050505'), 'near-black pick is lightened for the dark chat panel');
+assert.ok(overrideRule('bob', '#ffcc00').includes('--element-nick: #ffcc00'), 'a bright pick is used as it is in the chat panel');
 assert.ok(overrideRule('bob', '#7a2e4d').startsWith('.mes_text [data-from="bob"] {'));
 
 // ---- what is remembered: one set per chat, or per character when its chats share one ----
@@ -401,13 +849,13 @@ rememberNames(characterSet, ['Bob \u{1F43A}', 'Carol']);
 assert.equal(rememberNames(characterSet, ['bob', 'CAROL']), false, 'a name already known keeps its first spelling');
 chatSet.colors.bob = '#112233';
 chatSet.inject = false;
-chatSet.tags.system_window = true;
+chatSet.tags.sign = false;
 learnHandle(chatSet, 'Alice', 'chatter', '@AliceCo');
 const before = JSON.stringify(chatSet);
 const shared = mergeStores(copyStore(characterSet), chatSet);
 assert.deepEqual(shared.colors, { bob: '#112233', carol: '#ffffff' }, 'the set being merged in wins a clash; nothing else is lost');
 assert.equal(emptyStore().inject, true, 'injection is on unless turned off');
-assert.deepEqual(shared.tags, { system_window: true }, 'which tags are taught carries over');
+assert.deepEqual(shared.tags, { sign: false }, 'which tags are taught carries over');
 assert.equal(shared.inject, false, 'turning it off in the set merged in carries over');
 assert.deepEqual(shared.personas.Alice, { accounts: ['@old', '@alice', '@AliceCo'], handles: { chatter: '@AliceCo' } });
 assert.deepEqual(shared.names, { bob: 'Bob \u{1F43A}', carol: 'Carol' });
@@ -419,7 +867,7 @@ assert.equal(shared.colors.bob, '#112233', 'a copy is separate');
 // ---- moving what earlier versions kept for every chat ----
 const oldSettings = { colors: { bob: '#112233' }, handles: { chatter: '@alice' }, accounts: ['@alice', '@AliceCo'], inject: false, shared: { x: true } };
 const moved = takeLegacy(oldSettings, 'Alice');
-assert.deepEqual(moved, { colors: { bob: '#112233' }, inject: true, tags: {}, personas: { Alice: { accounts: ['@alice', '@AliceCo'], handles: { chatter: '@alice' } } }, names: {} });
+assert.deepEqual(moved, { colors: { bob: '#112233' }, aliases: {}, icons: {}, inject: true, hud: false, tags: {}, personas: { Alice: { accounts: ['@alice', '@AliceCo'], handles: { chatter: '@alice' } } }, names: {} });
 assert.deepEqual(oldSettings, { shared: { x: true } }, 'the old fields are removed and nothing else is touched');
 assert.equal(takeLegacy(oldSettings, 'Alice'), null, 'there is nothing to move a second time');
 assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }, 'Alice'), null, 'an empty old set is not moved, and its old off-by-default choice is dropped');
@@ -439,6 +887,8 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
         { kind: 'dm', to: '@Dave_88', app: 'Chatter', subject: '' },
         { kind: 'email', to: 'Frank Stone &lt;frank@example.com&gt;', app: '', subject: 'FWD: Re: Invoice' },
     ], 'a thread is one conversation with everyone else in it; an email answers its sender');
+    assert.deepEqual(conversationsIn('<thread title="Stone & Sons"><email from="Frank" to="Alice" subject="Lease">a</email></thread>', new Set(['alice'])),
+        [{ kind: 'email', to: 'Frank', app: '', subject: 'Lease' }], 'an email in a thread is answered to its sender, not to the thread');
     assert.deepEqual(conversationsIn('<sms to="Bob">mine</sms> <sms from="Alice" to="Erin">also mine</sms>', own).map(c => c.to), ['Bob', 'Erin'],
         'the user\'s own message answers to who it was sent to');
     const info = { last: Object.fromEntries(convos.map(c => [c.kind, c])) };
@@ -489,7 +939,7 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.equal(expandShorthand('text: i can host', handles, undefined, { last: { sms: conversationsIn(club, own)[0] } }), '<sms to="Book Club">i can host</sms>');
     assert.equal(expandShorthand('dm Bob on sms: hi'), '<sms to="Bob">hi</sms>', 'a typed dm on sms is a text');
     assert.equal(commandToTag('dm', 'sms Bob hi'), '<sms to="Bob">hi</sms>', 'and so is the command');
-    assert.ok(instructionFor(['sms']).includes('<thread title="Group name">'), 'the model is told a group can carry its name');
+    assert.ok(instructionFor(['sms']).includes('<thread title="Flat 4B">'), 'the model is told a group can carry its name');
 
     // The same from a command, which has no colon: the leading word is the recipient only when it reads as one.
     const canon = name => ({ bob: 'Bob' })[name.toLowerCase()] ?? null;
@@ -507,9 +957,248 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.equal(cmd('email', 'thanks, got it'), '<email to="Frank Stone &lt;frank@example.com&gt;" subject="Re: Invoice">thanks, got it</email>');
     assert.equal(cmd('email', 'thanks', { subject: 'Other' }), '<email to="Frank Stone &lt;frank@example.com&gt;" subject="Other">thanks</email>');
     assert.equal(commandToTag('sms', 'on my way', {}, handles, canon, {}), '<sms to="on">my way</sms>', 'with nothing to answer, the first word is the recipient');
-    assert.ok(renderArtifacts('<email from="Frank Stone &lt;frank@example.com&gt;">x</email>').includes('Frank Stone &lt;frank@example.com&gt;'),
+    assert.ok(renderArtifacts('<letter from="Frank Stone &lt;frank@example.com&gt;">x</letter>').includes('Frank Stone &lt;frank@example.com&gt;'),
         'a character reference in an attribute is not escaped twice');
     assert.ok(renderArtifacts('<email from="A & B">x</email>').includes('A &amp; B'), 'a plain ampersand still is');
+}
+
+{
+    const board = structuredBody('<x><option id="2" badge="$400"><cargo>Crates</cargo></option><berth id="TUE-14-0900"><ship>Corrigan</ship></berth><file id="File B: The Tank"><note>Sealed</note></file><parcel id="SH-1922">Boxes</parcel><gauge id="P-4" value="3" max="5"/><lot id="7" name="Overflow">Rope</lot></x>');
+    assert.ok(board.includes('<span class="eye-sw-heading"><span>Option 2</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-badge">$400</span>'), 'an id that is a number follows the name');
+    assert.ok(board.includes('<span class="eye-sw-heading">Berth TUE-14-0900</span>'), 'so does an id that is a code');
+    assert.ok(board.includes('<span class="eye-sw-heading">File B: The Tank</span>'), 'an id in words is the name');
+    assert.ok(board.includes('<span class="eye-sw-label">Parcel SH-1922</span><span class="eye-sw-value">Boxes</span>'), 'a row is named by its id');
+    assert.ok(board.includes('<span class="eye-sw-label">Gauge P-4</span>'), 'so is a bar');
+    assert.ok(board.includes('<span class="eye-sw-label">Overflow</span><span class="eye-sw-value">Rope</span><span class="eye-sw-chips"><span class="eye-sw-chip">Id 7</span>'), 'a name wins, and the id is shown beside it');
+    assert.ok(!/Id:? (2|TUE|File|SH|P-4)/.test(board), 'an id used as the name is not shown again');
+    assert.ok(structuredBody('<x><lot id="7">Rope<weight>2 kg</weight></lot></x>').includes('<span>Rope</span><span class="eye-sw-chips"><span class="eye-sw-chip">Id 7</span>'), 'an id not used as the name is still shown');
+    assert.ok(structuredBody('<x><item id="c1">Ana</item><item id="INV-809">Bo</item></x>').includes('<span class="eye-sw-value">INV-809 Bo</span>'), 'in a list, which shows no label, the id stands alone');
+}
+
+// ---- a document and a sign are built like a screen, and change only its defaults ----
+{
+    const doc = renderArtifacts('<document from="A">x</document>');
+    assert.ok(doc.includes('eye-document eye-surface') && doc.includes('eye-printed"'), 'a document is a surface, printed unless it says otherwise');
+    assert.equal(renderArtifacts('<letter from="Mara">Hi</letter>'), renderArtifacts('<document from="Mara" class="letter">Hi</document>'), '<letter> is a document of the letter kind');
+    assert.ok(renderArtifacts('<letter from="Mara">Hi</letter>').includes('eye-hand"'), 'which is written by hand');
+    assert.ok(renderArtifacts('<document from="A" class="letter typed">x</document>').includes('eye-typed"'), 'unless a maker says otherwise');
+    assert.ok(renderArtifacts('<document from="A" class="handwritten">x</document>').includes('eye-hand"'), 'and a maker needs no kind');
+    assert.ok(renderArtifacts('<document from="A" class="typed handwritten">x</document>').includes('eye-hand"'), 'the last maker named wins');
+    const form = renderArtifacts('<document title="Form 66-B"><applicant>Parsons</applicant><hp value="4" max="8"/></document>');
+    assert.ok(form.includes('eye-sw-row') && form.includes('eye-sw-bar'), 'a document holds structure');
+    const letter = renderArtifacts('<letter from="Bo"><greeting>Dear Ann,</greeting> I hope you are well.</letter>');
+    assert.ok(!letter.includes('eye-sw') && letter.includes('Dear Ann,'), 'but a letter is prose: a tag in it is part of the writing');
+    assert.ok(renderArtifacts('<sign><open>9 to 5</open></sign>').includes('eye-sw-row'), 'a sign holds structure too');
+    assert.ok(renderArtifacts('<document class="pulse">x</document>').includes('eye-x-pulse'), 'and takes the built-in looks');
+    assert.ok(renderArtifacts('<sign color="crimson" bg="#111">OPEN</sign>').includes('--element-paint:crimson;--element-ground:#111'), 'its colour and ground are its lettering and board, taken as given');
+    setChatStyles(stylesInChat([{ mes: STYLES }]));
+    assert.ok(renderArtifacts('<sign class="loud">OPEN</sign>').includes('style="font-weight:800"'), 'and a saved style');
+    setChatStyles(new Map());
+    assert.ok(renderArtifacts('<document title="T" align="center" title-style="letter-spacing:0.3em">x</document>').includes('style="text-align:center;letter-spacing:0.3em"'), 'and align and title-style');
+}
+
+// ---- the vocabulary: kinds are tags, styles are tags, every colour name ----
+{
+    const same = (a, b, message) => assert.equal(renderArtifacts(a), renderArtifacts(b), message);
+    same('<receipt from="Harbour Café">Total 4.20</receipt>', '<document from="Harbour Café" class="receipt">Total 4.20</document>', 'a kind is a tag of its own');
+    same('<document type="receipt">x</document>', '<document class="receipt">x</document>', 'and type= is read as class');
+    assert.ok(renderArtifacts('<memo>x</memo>').includes('eye-printed"'), 'a memo is printed');
+    const postcard = renderArtifacts('<postcard from="Ann"><wish>Wish you were here</wish></postcard>');
+    assert.ok(postcard.includes('eye-hand"') && !postcard.includes('eye-sw'), 'a postcard is handwritten prose');
+    assert.ok(renderArtifacts('<poster>WANTED</poster>').includes('eye-document eye-surface'), 'a poster is printed paper');
+    assert.ok(renderArtifacts('<card title="Ann"><hp value=3 max=5/></card>').includes('eye-screen eye-surface'), 'a card is a panel on a screen, as on the web');
+    assert.ok(renderArtifacts('<hud title="Ship">x</hud>').includes('eye-x-hud'), 'a theme is a tag too');
+    assert.ok(renderArtifacts('<system_window title="S">x</system_window>').includes('eye-screen'), 'a former name is one more alias');
+    assert.ok(!renderArtifacts('<banner>x</banner>').includes('eye-'), 'banner is a look, never a sign');
+    assert.ok(!renderArtifacts('<p>x</p>').includes('eye-'), 'and HTML stays HTML');
+
+    setChatStyles(stylesInChat([{ mes: '<styles><wanted>color:#8b0000</wanted><table>color:red</table><pulse>color:red</pulse></styles>' }]));
+    const wanted = renderArtifacts('<wanted title="Bo">Dead or alive</wanted>');
+    assert.ok(wanted.includes('eye-screen eye-surface') && wanted.includes('color:#8b0000'), 'a saved style is a tag, drawn as a screen of that style');
+    assert.ok(!renderArtifacts('<table>x</table>').includes('eye-') && !renderArtifacts('<pulse>x</pulse>').includes('eye-'), 'unless its name is already a word');
+    assert.ok(renderArtifacts('<styles><wanted>color:#8b0000</wanted></styles>').startsWith('<styles><wanted>'), 'a definition is read, not drawn');
+    assert.ok(!stylesForReply([{ mes: '<screen title="Guild"><club>Ravens</club></screen><input type="club">' }], 'normal', '<club>color:gold</club>').has('club'), 'a field or a type of the same name does not use a saved style');
+    setChatStyles(new Map());
+
+    assert.equal(safeColour('tan', true), 'tan', 'every CSS colour name is a colour');
+    assert.equal(safeColour('RebeccaPurple', true), 'rebeccapurple', 'in any case');
+    assert.equal(safeColour('crimson', true), '#d4203f', 'the tuned ones keep their tuning');
+    assert.equal(safeColour('horse', true), '', 'and a word that is not one is not');
+}
+
+// ---- a kind may bring a look; paper's letterforms come from what made it ----
+{
+    const receipt = renderArtifacts('<receipt from="Harbour Café">Tea  2.10</receipt>');
+    assert.ok(receipt.includes('eye-k-receipt') && receipt.includes('eye-till"'), 'a receipt is a till roll');
+    assert.ok(renderArtifacts('<receipt class="handwritten">x</receipt>').includes('eye-k-receipt eye-hand"'), 'which a maker may still write by hand');
+    assert.ok(renderArtifacts('<document class="till">x</document>').includes('eye-till"'), 'and till is a maker of its own');
+    assert.ok(renderArtifacts('<chalkboard>Soup of the day</chalkboard>').includes('eye-sign eye-surface eye-in eye-k-chalkboard'), 'a chalkboard is a sign with a look');
+    const scroll = renderArtifacts('<parchment title="Decree"><bearer>Ann</bearer></parchment>');
+    assert.ok(scroll.includes('eye-document') && scroll.includes('eye-k-parchment') && scroll.includes('eye-sw-row'), 'parchment is paper that holds structure');
+    assert.ok(!renderArtifacts('<screen class="parchment">x</screen>').includes('eye-x-parchment'), 'and no longer a screen theme');
+}
+
+// ---- paper and boards take a colour name exactly as CSS has it; a screen takes the tuned one ----
+assert.ok(renderArtifacts('<document bg="black">x</document>').includes('--element-ground:black'), 'black paper is black');
+assert.ok(renderArtifacts('<sign color="Navy">x</sign>').includes('--element-paint:navy'), 'navy lettering is navy');
+assert.ok(renderArtifacts('<letter color="#1d2a44">x</letter>').includes('--element-paint:#1d2a44'), 'and hex is as written');
+assert.ok(renderArtifacts('<screen class="hud" color="crimson">x</screen>').includes('--element-paint:#d4203f'), 'a screen keeps the tuning');
+assert.ok(renderArtifacts('<document title="T"><fee color="red">4</fee></document>').includes('color-mix(in srgb, #f85149'), 'and a tag inside paper still mixes towards its ink');
+
+// ---- writing: a tag in a letter or on a board is a run of the writing; HTML stays HTML ----
+{
+    const body = html => html.match(/<span class="eye-body">([\s\S]*)<\/span><\/div>/)[1];
+    assert.equal(body(renderArtifacts('<letter from="Bo"><greeting>Dear Ann,</greeting> I hope you are well.<signature color="navy">Bo</signature></letter>')),
+        '<span class="eye-run">Dear Ann,</span> I hope you are well.<span class="eye-run" style="color:color-mix(in srgb, #3b62c9 var(--element-mix, 58%), var(--element-ink))">Bo</span>',
+        'each tag is a line of its own, and takes a colour');
+    const board = body(renderArtifacts('<whiteboard><title color="red" align="center">Heist</title>\n<text>Vault at 02:10</text></whiteboard>'));
+    assert.ok(board.startsWith('<span class="eye-run" style="color:') && board.includes('text-align:center">Heist</span><span class="eye-run">Vault at 02:10</span>'), 'a whiteboard is written on, and <title> is writing there; the line break beside a run is its own');
+    assert.equal(body(renderArtifacts('<letter> Dearest Jeffrey,\n I have been absolutely <span style="color:red">dying</span> to hear from you.</letter>')),
+        'Dearest Jeffrey,<br> I have been absolutely <span style="color:red">dying</span> to hear from you.', 'HTML stays inline, as written');
+    assert.ok(body(renderArtifacts('<letter>absolutely <span class="x" color="red">dying</span>.</letter>')).includes('<span class="x" style="color:color-mix(in srgb, #f85149'), 'and an HTML element takes color too, its other attributes kept');
+    assert.ok(body(renderArtifacts('<letter><ps class="pulse">PS: burn this</ps></letter>')).includes('<span class="eye-run eye-x-pulse">'), 'a run takes the built-in looks');
+    assert.ok(body(renderArtifacts('<letter>Para one.\n\n<signature>Bo</signature></letter>')).includes('Para one.<span class="eye-run eye-gap">'), 'a blank line before a run is kept as a gap');
+    assert.ok(renderArtifacts('<sign><open>9 to 5</open></sign>').includes('eye-sw-row'), 'a plain board still holds structure');
+}
+
+// ---- boards ----
+assert.ok(renderArtifacts('<gravestone>Here lies Bo</gravestone>').includes('eye-sign eye-surface eye-in eye-k-gravestone'), 'a gravestone is a board with a look');
+assert.ok(renderArtifacts('<plaque>Founded 1887</plaque>').includes('eye-k-plaque'), 'and so is a plaque');
+
+// ---- the three objects are taught together, once ----
+{
+    assert.ok(INSTRUCTION.includes('A screen, a document and a sign hold the same things:'), 'once, for all three');
+    assert.ok(instructionFor(['sign']).includes('A sign holds more than words:') && !instructionFor(['sign']).includes('hud'), 'for one alone, with no screen themes');
+    assert.ok(instructionFor(['document', 'sign']).startsWith('[Diegetic') && instructionFor(['document', 'sign']).includes('A document and a sign hold the same things:'), 'for two');
+    assert.ok(!instructionFor(['sms']).includes('hold the same things'), 'and not at all without them');
+    const paper = instructionFor(['document']);
+    assert.ok(paper.includes('Example, paper:') && paper.includes('<letter from="Mara"') && !paper.includes('GILDED STAG'), 'paper brings its own example');
+    assert.ok(instructionFor(['sign']).includes('Example, a board:\n<sign color="gold"'), 'and a board its own');
+    for (const notation of ['color="navy"', 'bg="#e8eef5"', 'color="#d4203f"', 'bg="#3b0d0dcc"', 'color="#f00"', 'color="color-mix(']) assert.ok(INSTRUCTION.includes(notation), `the examples show ${notation}`);
+    assert.ok(instructionFor(['document']).includes('Styles already') === false && instructionFor(['document'], { styles: ['hot'] }).includes('`hot`'), 'paper is told of the chat\'s styles too');
+}
+
+// ---- console is a terminal, as in web code; the gauge panel is a dashboard ----
+assert.ok(renderArtifacts('<console title="Shell">$ ls</console>').includes('eye-x-terminal') && renderArtifacts('<screen class="console">x</screen>').includes('eye-x-terminal'), 'console draws a terminal');
+assert.ok(!renderArtifacts('<screen class="console">x</screen>').includes('eye-x-console'), 'and is no theme of its own');
+assert.ok(renderArtifacts('<dashboard title="Plant">x</dashboard>').includes('eye-x-dashboard'), 'a dashboard is the gauge panel');
+assert.ok(!INSTRUCTION.includes('console'), 'console is never taught');
+assert.ok(INSTRUCTION.includes('text-shadow:0 0 6px currentColor') && INSTRUCTION.includes('class="warn"'), 'the screen example shows a style that takes its own colour');
+
+assert.ok(!renderArtifacts('<console title="Log"><styles><warn>color:red</warn></styles>$ make</console>').includes('color:red'), 'a <styles> in plain lines is read, not printed');
+assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear Ann,</letter>').includes('color:red'), 'nor in writing');
+
+// ---- review fixes ----
+{
+    const body = html => html.match(/<span class="eye-body">([\s\S]*)<\/span><\/div>/)[1];
+    assert.ok(body(renderArtifacts('<letter><span title="a > b" color="red">x</span></letter>')).startsWith('<span title="a > b" style="color:'), 'a ">" in a quoted value leaves the tag whole when it takes a colour');
+    assert.ok(renderArtifacts('<sms from="A">hi <span title="a > b">x</span> "q"</sms>').includes('<span title="a > b">x</span> &#34;q&#34;'), 'and quote marks are escaped only outside tags');
+    assert.equal(body(renderArtifacts('<letter>well.<b><signature>Bo</signature></b></letter>')), 'well.<b><span class="eye-run">Bo</span></b>', 'a run inside HTML is still a run');
+    assert.equal(body(renderArtifacts('<letter>use <code><greeting></code></letter>')), 'use <code><greeting></code>', 'but not inside code');
+    assert.ok(instructionFor(['dm']).includes('A friend answers') && instructionFor(['sms']).includes('Two people answer'), 'the example narration matches its threads');
+    assert.ok(renderArtifacts('<sign bg="transparent" color="currentColor">x</sign>').includes('--element-paint:currentcolor;--element-ground:transparent'), 'paper and boards take transparent and currentColor');
+}
+
+// ---- buttons and rules ----
+{
+    const sw = renderArtifacts('<screen title="Purge"><prompt>Delete all logs?</prompt><hr><warning>This cannot be undone.</warning><actions><button color="red">Delete</button><button>Cancel</button><button disabled>Archive</button></actions></screen>');
+    assert.ok(sw.includes('</span><span class="eye-sw-rule"></span><span class="eye-sw-row"><span class="eye-sw-label">Warning</span>'), 'an hr is a rule, and leaves nothing after it inside it');
+    assert.ok(sw.includes('<span class="eye-sw-buttons"><span class="eye-sw-button" style="color:'), 'buttons next to each other are a row');
+    assert.ok(sw.includes('>Delete</span><span class="eye-sw-button">Cancel</span><span class="eye-sw-button eye-sw-disabled">Archive</span></span>'), 'each its words, and disabled is greyed');
+    assert.ok(!sw.includes('eye-sw-cell'), 'buttons are not cells');
+    assert.ok(renderArtifacts('<screen><x>1</x><button title="disabled" label="Go"/></screen>').includes('<span class="eye-sw-button">Go</span>'), 'disabled in a quoted value is not the flag');
+}
+
+// ---- a section's own text ----
+{
+    const mixed = renderArtifacts('<screen><target_01 badge="Pride"><id>#519</id><name>Rory</name>Ladder 14, Thursday night.</target_01></screen>');
+    assert.ok(mixed.includes('<span class="eye-sw-heading"><span>Target 01</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-badge">Pride</span></span></span>'), 'text after its elements does not head a section');
+    assert.match(mixed, /Rory(<\/span>)+<span class="eye-sw-note">Ladder 14, Thursday night\.<\/span>/, 'it is a note in its place');
+    assert.ok(renderArtifacts('<screen><bag>Backpack<item>Rope</item><item>Lamp</item></bag></screen>').includes('<span class="eye-sw-heading">Backpack</span>'), 'a short line before them still heads it');
+    assert.ok(renderArtifacts('<screen><pack>A long line of text that is far too long to be a heading.<item>Rope</item></pack></screen>').includes('<span class="eye-sw-heading">Pack</span><span class="eye-sw-note">A long line'), 'a long one is a note too');
+}
+
+// ---- records of one name share a layout ----
+{
+    const t = (where, when) => `<target name="X"><where>${where}</where><when>${when}</when><build>6'1" / 215 lbs (Muscular / Ginger)</build></target>`;
+    const roster = structuredBody(`<targets>${t('Boston Fire Dept. Ladder 14', 'Thursday, 01:15')}${t('Private Luxury Yacht moored off Bainbridge Island, Puget Sound', 'Saturday, 21:40')}</targets>`);
+    assert.equal(roster.match(/eye-sw-row"><span class="eye-sw-label">Where/g)?.length, 2, 'a field too long in one record is a row in all of them');
+    const short = structuredBody(`<targets>${t('Ladder 14', 'Thursday, 01:15')}${t('Puget Sound', 'Saturday, 21:40')}</targets>`);
+    assert.equal(short.match(/eye-sw-cells"/g)?.length, 2, 'and a field short in all of them is a box in all');
+    assert.equal(structuredBody(`<a>${t('Private Luxury Yacht moored off Bainbridge Island, Puget Sound', 'Sat')}</a><b><where>Ladder 14</where><when>Thu</when></b>`).match(/eye-sw-cells"/g)?.length, 2, 'records of other names are judged on their own');
+}
+
+// ---- Markdown lists ----
+{
+    const body = html => html.match(/<span class="eye-body">([\s\S]*)<\/span><\/div>/)[1];
+    assert.equal(body(renderArtifacts('<screen title="P">Checklist:\n- fuel *now*\n- water\n  - fresh\n3. third\n4. fourth\nDone.</screen>')),
+        'Checklist:<ul><li>fuel <i>now</i></li><li>water<ul><li>fresh</li></ul></li></ul><ol start="3"><li>third</li><li>fourth</li></ol>Done.', 'lists, nested by indent, numbered from where they start');
+    assert.ok(renderArtifacts('<letter>Bring:\n* eggs\n* milk</letter>').includes('Bring:<ul><li>eggs</li><li>milk</li></ul>'), 'in writing too, and a star bullet is not emphasis');
+    assert.ok(renderArtifacts('<sms from="A">a *b* c</sms>').includes('a <i>b</i> c'), 'emphasis still is');
+    const sw = renderArtifacts('<screen><todo>Do:\n- fuel\n- water</todo><x>1</x></screen>');
+    assert.ok(!sw.includes('eye-sw-cell') && sw.includes('<span class="eye-sw-value">Do:<ul><li>fuel</li><li>water</li></ul></span>'), 'a value of several lines is a row, never a box');
+}
+
+// ---- balanced boxes ----
+{
+    const six = structuredBody('<stats><str>7</str><dex>12</dex><con>9</con><int>14</int><wis>10</wis><cha>16</cha></stats>').match(/--basis:([^"]*)/)[1];
+    assert.deepEqual([...six.matchAll(/\) \/ (\d+) - 0\.5px/g)].map(m => +m[1]), [6, 3, 2], 'six boxes go 6, 3 + 3 or 2 + 2 + 2, never 4 + 2');
+}
+
+// ---- inline groups ----
+{
+    const body = structuredBody('<body class="inline"><age>41</age><build badge="soft">Dadbod</build><hp value=3 max=10/>Quiet.</body>');
+    assert.ok(body.includes('<span class="eye-sw-inline"><span class="eye-sw-field"><span class="eye-sw-label">AGE</span><span class="eye-sw-value">41</span></span><span class="eye-sw-field"><span class="eye-sw-label">Build</span><span class="eye-sw-value">Dadbod</span><span class="eye-sw-chip eye-sw-badge">soft</span></span></span>'), 'an inline group\'s fields are one strip, labels and values, modifiers kept');
+    assert.ok(body.includes('</span><span class="eye-sw-rows"><span class="eye-sw-bar"') && body.includes('<span class="eye-sw-note">Quiet.</span>'), 'a bar among them is drawn as usual, and text is a note');
+    assert.ok(!structuredBody('<body><age>41</age><build>Dadbod</build></body>').includes('eye-sw-inline'), 'without the class, fields are boxes as before');
+    assert.ok(instructionFor(['screen']).includes('caps, inline, stacked'), 'the model is told of them among the looks');
+    assert.ok(structuredBody('<body class="inline stacked"><age>41</age></body>').includes('eye-sw-cell eye-sw-boxed eye-x-inline eye-x-stacked"><span class="eye-sw-heading">Body</span><span class="eye-sw-inline">'), 'stacked rides on the inline strip');
+}
+
+// ---- cut corners are a look, not the HUD's ----
+assert.ok(instructionFor(['screen'], { hud: true }).includes('class="hud cut"'), 'the HUD example asks for cut corners itself');
+
+// ---- a heading's name stays whole, its lozenges together ----
+assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="Pride"><age>31</age></target>').includes('<span class="eye-sw-heading"><span>Callahan, Rory</span><span class="eye-sw-chips"><span class="eye-sw-chip">Case #519-BOS</span><span class="eye-sw-chip eye-sw-badge">Pride</span></span></span>'), 'the name and its lozenges are two pieces, so they wrap as two');
+
+// ---- a countdown counts down ----
+{
+    const { lines } = await import('./html.js');
+    assert.equal(lines('3. Bronze\n2. Silver\n1. Gold'), '<ol reversed start="3"><li>Bronze</li><li>Silver</li><li>Gold</li></ol>', 'a list numbered down is drawn counting down');
+    assert.equal(lines('1. One\n2. Two'), '<ol><li>One</li><li>Two</li></ol>', 'a list numbered up is as before');
+    assert.equal(lines('4. Four\n5. Five'), '<ol start="4"><li>Four</li><li>Five</li></ol>', 'and one starting past 1');
+    assert.equal(lines('- a\n  3. x\n  2. y\n- b'), '<ul><li>a<ol reversed start="3"><li>x</li><li>y</li></ol></li><li>b</li></ul>', 'a nested countdown too');
+}
+
+// ---- breadcrumb: a path of levels, in the order written ----
+{
+    const crumbs = h => [...h.matchAll(/<span class="eye-sw-crumb">(.*?)<\/span>(?=<span class="eye-sw-sep"|<\/span>)/g)].map(m => m[1]);
+    const seps = h => (h.match(/class="eye-sw-sep"/g) ?? []).length;
+    const short = structuredBody('<t><location class="breadcrumb" country="USA">Boston / Ladder 14</location></t>');
+    assert.deepEqual(crumbs(short), ['USA', 'Boston', 'Ladder 14'], 'attributes, then the text split at its separators');
+    assert.equal(seps(short), 2, 'a separator between each two levels');
+    assert.ok(!short.includes('Country'), 'an attribute that is a level is not also a lozenge');
+    assert.deepEqual(crumbs(structuredBody('<t><location class="path">["USA", "AC/DC fan club"]</location></t>')), ['USA', 'AC/DC fan club'], 'a JSON list keeps a slash in a level');
+    const named = structuredBody('<t><location class="breadcrumb"><country>USA</country><threat value="3" max="5"/><city>Boston</city><site>Ladder 14</site></location></t>');
+    assert.deepEqual(crumbs(named), ['USA', 'Boston', 'Ladder 14'], 'the values of the fields inside, in order');
+    assert.ok(named.indexOf('eye-sw-bar') > named.indexOf('Ladder 14'), 'what cannot be a level is drawn after the path');
+    const marked = structuredBody('<t><location class="trail" badge="Hot">USA › <b>Boston</b> » Ladder 14</location></t>');
+    assert.deepEqual(crumbs(marked), ['USA', '<b>Boston</b>', 'Ladder 14'], 'a tag in a level stays whole');
+    assert.ok(marked.includes('eye-sw-badge'), 'and a badge is a badge');
+    assert.ok(!structuredBody('<t><pride>Pride / Wrath</pride></t>').includes('eye-sw-crumb'), 'without the class, nothing is split');
+}
+
+// ---- icons: Font Awesome, as the web writes it or as a shortcode ----
+{
+    const { icons, iconsDrawn } = await import('./html.js');
+    const mark = name => `<i class="eye-icon eye-icon-${name}"></i>`;
+    assert.equal(icons('<i class="fa-brands fa-instagram"></i> @me'), `${mark('fa-instagram')} @me`, 'the web\'s own <i> is an icon');
+    assert.equal(icons(':fa-anchor: Port'), `${mark('fa-anchor')} Port`, 'and so is a shortcode');
+    assert.equal(icons('<i class="fa-solid fa-2x fa-anchor fa-spin"></i>'), mark('fa-anchor'), 'a size or a spin is not its name');
+    assert.equal(icons("<i class='fa fa-ship'/>"), mark('fa-ship'), 'single quotes and a self-closed tag');
+    assert.equal(icons('<i class="note"></i> <i>so</i> at 13:17Z'), '<i class="note"></i> <i>so</i> at 13:17Z', 'other <i>s and times are left alone');
+    const drawn = structuredBody('<t><path class="breadcrumb">:fa-instagram: / @username</path><post by=":fa-user: Bob">Hi <i class="fa-solid fa-heart"></i></post></t>');
+    assert.deepEqual(iconsDrawn(drawn).sort(), ['fa-heart', 'fa-instagram', 'fa-user'], 'in a level, a lozenge and a value');
 }
 
 console.log('ok: all checks passed');

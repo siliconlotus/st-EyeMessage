@@ -1,23 +1,37 @@
 /* EyeMessage. SillyTavern prefixes every class in a message with "custom-", so the renderer's
-   "eye-sms" is ".custom-eye-sms" here. Every object sets its own background and text colour,
-   so it reads the same on a light or a dark theme.
+   "eye-sms" is ".custom-eye-sms" here. A screen or an email takes its colours from the
+   SillyTavern theme. Every other object sets its own background and text colour, so it reads the same on a
+   light or a dark theme.
 
-   A sender's colour comes from a hash of the name (--eye-hue). The colour picker in the
+   A sender's colour comes from a hash of the name (--element-hue). The colour picker in the
    EyeMessage settings panel overrides it with these variables, and you can set them by hand:
-       .mes_text [data-from="bob"] { --eye-bg: #7a2e4d; --eye-fg: #ffffff; --eye-name: #ffffff; --eye-nick: #e08fb0; }
+       .mes_text [data-from="bob"] { --element-bg: #7a2e4d; --element-fg: #ffffff; --element-name: #ffffff; --element-nick: #e08fb0; }
    The key is the name in lowercase with only letters and digits.
 
    An app's conversation panel can be themed by the app's name, same key rule:
-       .custom-eye-app-chatter { --eye-app-accent: #c13584; background: #1a1016; color: #f5e9ef; }
+       .custom-eye-app-chatter { --element-app-accent: #c13584; background: #1a1016; color: #f5e9ef; }
 */
 
+/* The widths the objects are built to, gathered so a set of them can be retuned together rather than hunted
+   for one rule at a time. A sign is not here: it sizes to its own words. Override any of them in SillyTavern's
+   Custom CSS. A width in em is resolved where it is used, so each object still scales with its own text. */
+:root {
+    --eyemessage-w-wide: 40em;   /* a page: a screen, an email */
+    --eyemessage-w-paper: 34em;  /* a sheet of letter paper */
+    --eyemessage-w-panel: 30em;  /* a chat panel */
+    --eyemessage-w-phone: 26em;  /* a phone's bubble; the panel around it adds its own padding */
+    --eyemessage-w-till: 24em;   /* the most a till roll grows to; it sizes to its own widest line */
+}
+
 .custom-eye {
-    --eye-hue: 210;
+    --element-hue: 210;
     display: block;
     box-sizing: border-box;
     margin: 0.6em 0;
     padding: 0.6em 0.9em;
-    font-size: 0.93em;
+    /* Every size inside an object is relative to its root, so one multiplier here resizes the whole thing.
+       --eyemessage-scale is written by index.js from the setting; the chat's own text is left alone. */
+    font-size: calc(0.93em * var(--eyemessage-scale, 1));
     line-height: 1.4;
     overflow-wrap: anywhere;
 }
@@ -42,42 +56,42 @@
 .custom-eye-title { font-weight: 600; margin-bottom: 0.3em; }
 
 /* ---- Sender hues: 24 buckets, 15 degrees apart ---- */
-.custom-eye-hue-0 { --eye-hue: 0; }
-.custom-eye-hue-1 { --eye-hue: 15; }
-.custom-eye-hue-2 { --eye-hue: 30; }
-.custom-eye-hue-3 { --eye-hue: 45; }
-.custom-eye-hue-4 { --eye-hue: 60; }
-.custom-eye-hue-5 { --eye-hue: 75; }
-.custom-eye-hue-6 { --eye-hue: 90; }
-.custom-eye-hue-7 { --eye-hue: 105; }
-.custom-eye-hue-8 { --eye-hue: 120; }
-.custom-eye-hue-9 { --eye-hue: 135; }
-.custom-eye-hue-10 { --eye-hue: 150; }
-.custom-eye-hue-11 { --eye-hue: 165; }
-.custom-eye-hue-12 { --eye-hue: 180; }
-.custom-eye-hue-13 { --eye-hue: 195; }
-.custom-eye-hue-14 { --eye-hue: 210; }
-.custom-eye-hue-15 { --eye-hue: 225; }
-.custom-eye-hue-16 { --eye-hue: 240; }
-.custom-eye-hue-17 { --eye-hue: 255; }
-.custom-eye-hue-18 { --eye-hue: 270; }
-.custom-eye-hue-19 { --eye-hue: 285; }
-.custom-eye-hue-20 { --eye-hue: 300; }
-.custom-eye-hue-21 { --eye-hue: 315; }
-.custom-eye-hue-22 { --eye-hue: 330; }
-.custom-eye-hue-23 { --eye-hue: 345; }
+.custom-eye-hue-0 { --element-hue: 0; }
+.custom-eye-hue-1 { --element-hue: 15; }
+.custom-eye-hue-2 { --element-hue: 30; }
+.custom-eye-hue-3 { --element-hue: 45; }
+.custom-eye-hue-4 { --element-hue: 60; }
+.custom-eye-hue-5 { --element-hue: 75; }
+.custom-eye-hue-6 { --element-hue: 90; }
+.custom-eye-hue-7 { --element-hue: 105; }
+.custom-eye-hue-8 { --element-hue: 120; }
+.custom-eye-hue-9 { --element-hue: 135; }
+.custom-eye-hue-10 { --element-hue: 150; }
+.custom-eye-hue-11 { --element-hue: 165; }
+.custom-eye-hue-12 { --element-hue: 180; }
+.custom-eye-hue-13 { --element-hue: 195; }
+.custom-eye-hue-14 { --element-hue: 210; }
+.custom-eye-hue-15 { --element-hue: 225; }
+.custom-eye-hue-16 { --element-hue: 240; }
+.custom-eye-hue-17 { --element-hue: 255; }
+.custom-eye-hue-18 { --element-hue: 270; }
+.custom-eye-hue-19 { --element-hue: 285; }
+.custom-eye-hue-20 { --element-hue: 300; }
+.custom-eye-hue-21 { --element-hue: 315; }
+.custom-eye-hue-22 { --element-hue: 330; }
+.custom-eye-hue-23 { --element-hue: 345; }
 
 /* ---- Text message, and a direct message inside an app ---- */
 .custom-eye-sms,
 .custom-eye-dm {
     width: fit-content;
-    max-width: min(82%, 26em);
+    max-width: min(82%, var(--eyemessage-w-phone));
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    color: var(--eye-fg, #f3f5f7);
-    background: var(--eye-bg, hsl(var(--eye-hue) 32% 24%));
+    color: var(--element-fg, #f3f5f7);
+    background: var(--element-bg, hsl(var(--element-hue) 32% 24%));
     border-radius: 16px 16px 16px 4px;
 }
-:is(.custom-eye-sms, .custom-eye-dm) .custom-eye-who { color: var(--eye-name, hsl(var(--eye-hue) 75% 80%)); }
+:is(.custom-eye-sms, .custom-eye-dm) .custom-eye-who { color: var(--element-name, hsl(var(--element-hue) 75% 80%)); }
 :is(.custom-eye-sms, .custom-eye-dm).custom-eye-out {
     margin-left: auto;
     color: #ffffff;
@@ -93,7 +107,7 @@
     box-sizing: border-box;
     width: fit-content;
     min-width: min(100%, 15em);
-    max-width: min(100%, 27em);
+    max-width: min(100%, calc(var(--eyemessage-w-phone) + 1em));
     margin: 0.8em 0;
     padding: 0.45em 0.6em;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -106,14 +120,14 @@
 /* Only the vertical margins: a sent bubble keeps its automatic left margin, which pushes it right. */
 .custom-eye-convo > .custom-eye { margin-block: 0.35em; max-width: 88%; }
 /* Text between the messages of a <thread>, such as a date or "seen". */
-.custom-eye-note { text-align: center; font-size: 0.76em; opacity: 0.7; margin: 0.4em 0; }
+.custom-eye-note { display: block; text-align: center; font-size: 0.76em; opacity: 0.7; margin: 0.4em 0; }
 /* A repeated sender is named once, and the bubbles sit closer. */
 .custom-eye-convo > .custom-eye-same { margin-top: -0.15em; }
 .custom-eye-same .custom-eye-head { display: none; }
 
 /* The line at the top of a panel: the app's name, the group's name when it has one, and on a
    conversation you open, who it is to.
-   An email you send carries the same "To" line. */
+   A letter you send carries the same "To" line. */
 .custom-eye-thread {
     font-size: 0.74em;
     opacity: 0.85;
@@ -133,7 +147,7 @@
     height: 0.6em;
     margin-right: 0.45em;
     border-radius: 50%;
-    background: var(--eye-app-accent, currentColor);
+    background: var(--element-app-accent, currentColor);
 }
 .custom-eye-group { font-weight: 600; }
 .custom-eye-app + .custom-eye-group::before,
@@ -142,10 +156,10 @@
 
 /* ---- Live chat: a stream chat, a guild channel, a comment feed ---- */
 .custom-eye-chat {
-    max-width: 30em;
+    max-width: var(--eyemessage-w-panel);
     padding: 0.6em 0.8em;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 0.88em;
+    font-size: calc(0.88em * var(--eyemessage-scale, 1));
     line-height: 1.45;
     color: #efeff1;
     background: #18181b;
@@ -164,51 +178,228 @@
 .custom-eye-line > span { display: inline; }
 .custom-eye-nick {
     font-weight: 700;
-    color: var(--eye-nick, hsl(var(--eye-hue) 75% 72%));
+    color: var(--element-nick, hsl(var(--element-hue) 75% 72%));
 }
 .custom-eye-nick::after { content: ":"; }
 /* A line you posted yourself. */
 .custom-eye-nick.custom-eye-own { color: #8ab4ff; }
 .custom-eye-sys { font-style: italic; color: #adadb8; }
 
-/* ---- Email ---- */
+/* ---- Email ----
+   Its colours come from the SillyTavern theme, like a screen's. Lines and muted text are made from the email's
+   own text colour, so a style that sets a background and a colour carries through. The badge is in the sender's
+   colour; the edge is too, unless a color attribute sets --element-accent. */
 .custom-eye-email {
-    max-width: 36em;
-    padding: 0.8em 1em;
+    --element-ink: var(--SmartThemeBodyColor);
+    --element-mark: var(--element-bg, hsl(var(--element-hue) 45% 36%));
+    --element-layer: color-mix(in srgb, currentColor 5%, transparent);
+    --element-line: color-mix(in srgb, currentColor 18%, transparent);
+    --element-muted: color-mix(in srgb, currentColor 70%, transparent);
+    max-width: var(--eyemessage-w-wide);
+    padding: 0 0 1em;
+    overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    color: #1f2328;
-    background: #f6f8fa;
-    border: 1px solid #d0d7de;
-    border-left: 4px solid var(--eye-bg, hsl(var(--eye-hue) 55% 45%));
+    font-size: calc(1em * var(--eyemessage-scale, 1));
+    line-height: 1.55;
+    color: var(--element-ink);
+    background: var(--element-layer);
+    border: 1px solid var(--element-line);
+    border-top: 3px solid var(--element-accent, var(--element-mark));
+    border-radius: 8px;
+}
+.custom-eye-email.custom-eye-out { --element-mark: hsl(212 72% 42%); }
+.custom-eye-email > span { margin: 0.9em 1.1em 0; }
+/* The thread's title, on an email inside one. */
+.custom-eye-email > .custom-eye-thread { margin: 0.7em 1.3em 0; font-size: 0.85em; opacity: 1; color: var(--element-muted); }
+.custom-eye-email > .custom-eye-title {
+    margin: 0;
+    padding: 0.6em 0.95em;
+    font-size: 1.15em;
+    line-height: 1.35;
+    background: var(--element-layer);
+    border-bottom: 1px solid var(--element-line);
+}
+.custom-eye-email > .custom-eye-thread + .custom-eye-title { padding-top: 0.3em; background: none; }
+/* Several emails on one card: each keeps the sender's colour, as its left edge. */
+.custom-eye-mails {
+    max-width: var(--eyemessage-w-wide);
+    margin: 0.6em 0;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
+    border-radius: 8px;
+}
+.custom-eye-mails > .custom-eye-email {
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-left: 3px solid var(--element-accent, var(--element-mark));
+    border-radius: 0;
+}
+.custom-eye-mails > .custom-eye-email + .custom-eye-email { border-top: 1px solid var(--element-line); }
+.custom-eye-re {
+    display: inline-block;
+    margin-right: 0.6em;
+    padding: 0.1em 0.6em;
+    font-size: 0.65em;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    vertical-align: 0.2em;
+    color: var(--element-muted);
+    border: 1px solid var(--element-line);
+    border-radius: 99px;
+}
+.custom-eye-email > .custom-eye-head {
+    display: flex;
+    align-items: center;
+    gap: 0.7em;
+    font-size: 1em;
+    line-height: 1.3;
+}
+.custom-eye-badge {
+    flex: none;
+    width: 2.4em;
+    line-height: 2.4em;
+    text-align: center;
+    font-weight: 600;
+    color: var(--element-fg, #ffffff);
+    background: var(--element-mark);
+    border-radius: 50%;
+}
+.custom-eye-names { flex: 1; min-width: 0; }
+.custom-eye-names > span { display: block; }
+.custom-eye-email :is(.custom-eye-handle, .custom-eye-to, .custom-eye-time) {
+    margin: 0;
+    font-size: 0.85em;
+    opacity: 1;
+    color: var(--element-muted);
+}
+.custom-eye-email .custom-eye-time { float: right; margin-left: 0.8em; white-space: nowrap; }
+.custom-eye-email .custom-eye-time::before { content: ""; }
+.custom-eye-par { display: block; }
+.custom-eye-par + .custom-eye-par { margin-top: 0.9em; }
+.custom-eye-signoff { color: var(--element-muted); }
+.custom-eye-email > .custom-eye-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    padding-top: 0.8em;
+    border-top: 1px solid var(--element-line);
+}
+.custom-eye-file {
+    padding: 0.3em 0.7em;
+    font-size: 0.85em;
+    background: var(--element-layer);
+    border: 1px solid var(--element-line);
     border-radius: 6px;
 }
-.custom-eye-email .custom-eye-head { color: #57606a; }
-.custom-eye-email .custom-eye-title {
-    padding-bottom: 0.4em;
-    margin-bottom: 0.5em;
-    border-bottom: 1px solid #d0d7de;
+.custom-eye-file::before {
+    content: "\f0c6";
+    margin-right: 0.5em;
+    font: 900 0.9em "Font Awesome 6 Free";
+    color: var(--element-muted);
+}
+/* What the file is, by its extension or the icon named for it. */
+.custom-eye-file-file::before { content: "\f15b"; }
+.custom-eye-file-lines::before { content: "\f15c"; }
+.custom-eye-file-pdf::before { content: "\f1c1"; }
+.custom-eye-file-word::before { content: "\f1c2"; }
+.custom-eye-file-excel::before { content: "\f1c3"; }
+.custom-eye-file-powerpoint::before { content: "\f1c4"; }
+.custom-eye-file-image::before { content: "\f1c5"; }
+.custom-eye-file-zipper::before { content: "\f1c6"; }
+.custom-eye-file-audio::before { content: "\f1c7"; }
+.custom-eye-file-video::before { content: "\f1c8"; }
+.custom-eye-file-code::before { content: "\f1c9"; }
+.custom-eye-file-csv::before { content: "\f6dd"; }
+
+/* ---- Surface: what a screen, a document and a sign are all built on ----
+   Its layers, lines and muted text are mixed from its own text colour, so whatever sets that colour and a
+   background carries through to everything drawn on it: the structure inside, the built-in looks, a saved
+   style. A screen takes its colour from the SillyTavern theme; a document and a sign bring their own. */
+.custom-eye-surface {
+    --element-ink: currentColor;
+    --element-accent: currentColor;
+    --element-layer: color-mix(in srgb, currentColor 5%, transparent);
+    --element-line: color-mix(in srgb, currentColor 18%, transparent);
+    --element-muted: color-mix(in srgb, currentColor 68%, transparent);
+}
+/* Structure on paper or a board is set in that object's own face, unless a style names one. */
+:is(.custom-eye-document, .custom-eye-sign) .custom-eye-sw { font-family: var(--element-font, inherit); }
+
+/* ---- Contrast: paper and boards keep their own colours, so a model that gives only one of the two must not
+   get it on a default that hides it. Given the ink, the paper is derived from it, light under dark ink and dark
+   under light; given the paper, the ink. Only lightness is taken from the colour given; the derived one keeps
+   the object's own tint. A derived colour is defined only when the colour it comes from is, so with neither
+   given the object's defaults (--eye-paper, --eye-ink) stand. */
+.custom-eye-document, .custom-eye-sign {
+    --eye-paper-for-ink: oklch(from var(--element-paint) clamp(0.27, (0.62 - l) * 1000, 0.94) 0.02 var(--eye-paper-hue));
+    --eye-ink-for-paper: oklch(from var(--element-ground) clamp(0.25, (0.62 - l) * 1000, 0.93) 0.02 var(--eye-ink-hue));
+    --eye-sheet: var(--element-ground, var(--eye-paper-for-ink, var(--eye-paper)));
+    color: var(--element-paint, var(--eye-ink-for-paper, var(--eye-ink)));
+    background: var(--eye-sheet);
 }
 
-/* ---- Letter, note, card, receipt ---- */
-.custom-eye-letter {
-    max-width: 34em;
+/* ---- Document: a letter, a note, a form, any paper ----
+   Paper keeps its own colours on any theme: color is its ink and bg its paper. */
+.custom-eye-document {
+    --eye-paper: #f3ead8; --eye-paper-hue: 85;
+    --eye-ink: #2b2118; --eye-ink-hue: 60;
+    max-width: var(--eyemessage-w-paper);
     padding: 1.1em 1.4em;
     font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
-    font-size: 1em;
+    font-size: calc(1em * var(--eyemessage-scale, 1));
     line-height: 1.55;
-    color: #2b2118;
-    background: #f3ead8;
-    border: 1px solid #d9cbb0;
+    border: 1px solid var(--element-line);
     box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.3);
 }
-.custom-eye-letter .custom-eye-head {
+/* A run of writing (a <signature>, a whiteboard's <title>) is a line of its own. */
+.custom-eye-surface .custom-eye-run { display: block; }
+.custom-eye-surface .custom-eye-run.custom-eye-gap { margin-top: 1lh; }
+/* SillyTavern shadows the text of every element, which smudges ink on paper. */
+.custom-eye-document, .custom-eye-document * { text-shadow: none; }
+.custom-eye-document .custom-eye-head {
     font-variant: small-caps;
     letter-spacing: 0.04em;
-    color: #6b5a45;
+    color: var(--element-muted);
 }
+/* What made it, and so its letterforms. Printed is the paper's own face, above. A typewriter and a till keep
+   their spacing, so columns line up: a typewriter in its slab face, which reads more easily than Courier, and a
+   till in the system's monospace, whose letters are all one width. */
+.custom-eye-document:is(.custom-eye-typed, .custom-eye-till) .custom-eye-body { font-size: 0.95em; white-space: pre-wrap; }
+.custom-eye-document.custom-eye-typed .custom-eye-body { font-family: "American Typewriter", Rockwell, "Courier New", ui-monospace, monospace; }
+.custom-eye-document.custom-eye-till .custom-eye-body { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
+/* Written in pen, from whatever hand the reader's system has, in a blue-black ink unless it is given another.
+   font-size-adjust evens out the sizes of the different hands. */
+.custom-eye-document.custom-eye-hand { --eye-ink: #22304f; --eye-ink-hue: 265; }
+.custom-eye-document.custom-eye-hand :is(.custom-eye-body, .custom-eye-title) {
+    font-family: "Bradley Hand", "Segoe Print", Noteworthy, "Ink Free", casual, cursive;
+    font-size-adjust: 0.5;
+    font-size: 1.08em;
+    line-height: 1.5;
+}
+/* A till roll: narrow, as wide as its widest line up to a cap, with a torn foot. */
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill, .custom-eye-k-ticket) {
+    --eye-paper: #fbfaf6; --eye-paper-hue: 95;
+    width: fit-content;
+    max-width: min(100%, var(--eyemessage-w-till));
+    padding: 0.9em 1.1em 1.2em;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+/* Parchment and scrolls: aged and darkened towards the edges, with a centred title in small capitals. */
+.custom-eye-document:is(.custom-eye-k-parchment, .custom-eye-k-scroll) {
+    --eye-paper: #f1e2bd; --eye-ink: #3a2412;
+    background: radial-gradient(ellipse at 50% 30%, var(--eye-sheet), color-mix(in srgb, #8b6b3d 30%, var(--eye-sheet)) 90%);
+    border-color: color-mix(in srgb, #8b6b3d 70%, transparent);
+    border-radius: 3px;
+    box-shadow: inset 0 0 28px color-mix(in srgb, #8b6b3d 40%, transparent), 0 6px 18px #0006;
+}
+.custom-eye-document:is(.custom-eye-k-parchment, .custom-eye-k-scroll) > .custom-eye-title { display: block; font-size: 1.15em; font-variant: small-caps; letter-spacing: 0.06em; text-align: center; }
 
-/* ---- Sign, placard, chalkboard ---- */
+/* ---- Sign, placard, chalkboard ----
+   A board keeps its own colours on any theme: color is its lettering and bg its board. */
 .custom-eye-sign {
+    --eye-paper: #2a2f36; --eye-paper-hue: 255;
+    --eye-ink: #f0e9d6; --eye-ink-hue: 90;
     width: fit-content;
     max-width: 100%;
     margin-left: auto;
@@ -218,146 +409,562 @@
     font-family: "Gill Sans", "Trebuchet MS", sans-serif;
     font-weight: 600;
     letter-spacing: 0.06em;
-    color: #f0e9d6;
-    background: #2a2f36;
-    border: 2px solid #f0e9d6;
-    outline: 3px solid #2a2f36;
+    border: 2px solid currentColor;
+    outline: 3px solid var(--eye-sheet);
+}
+/* A chalkboard: black slate in a wooden frame, lettered in chalk. */
+.custom-eye-sign:is(.custom-eye-k-chalkboard, .custom-eye-k-blackboard) {
+    --eye-paper: #1f2120; --eye-paper-hue: 160;
+    --eye-ink: #ecebe2;
+    font-family: "Chalkboard SE", Chalkboard, "Segoe Print", casual, cursive;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    border: 0.45em solid #7b5836;
+    outline: none;
+    box-shadow: inset 0 0 18px #0008, 0 3px 8px #0006;
 }
 
-/* ---- Screen: terminal, feed, app ---- */
+/* A whiteboard follows the reader's theme, as a screen does, since most themes are dark and a white board
+   would glare in them: it is told apart by its marker lettering and its aluminium frame. Its colour is the
+   marker's, so a given color does not change the board. */
+.custom-eye-sign.custom-eye-k-whiteboard {
+    --eye-paper: color-mix(in srgb, var(--SmartThemeBodyColor) 5%, transparent);
+    --eye-ink: var(--SmartThemeBodyColor);
+    --eye-paper-for-ink: initial;
+    font-family: "Marker Felt", "Segoe Print", "Comic Sans MS", casual, cursive;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-align: left;
+    border: 0.3em solid #a9adb3;
+    border-radius: 4px;
+    outline: none;
+    box-shadow: 0 2px 6px #0005;
+}
+/* A gravestone: grey stone with a rounded top, its words cut in, in serif capitals. */
+.custom-eye-sign:is(.custom-eye-k-gravestone, .custom-eye-k-headstone, .custom-eye-k-tombstone) {
+    --eye-paper: #8e918d; --eye-paper-hue: 120;
+    --eye-ink: #2e302f; --eye-ink-hue: 120;
+    padding: 1.8em 2.2em 1.3em;
+    font-family: "Trajan Pro", "Cinzel", "Times New Roman", serif;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    text-shadow: 0 1px 0 color-mix(in srgb, #fff 35%, transparent);
+    background: linear-gradient(170deg, color-mix(in srgb, #fff 12%, var(--eye-sheet)), var(--eye-sheet) 45%, color-mix(in srgb, #000 18%, var(--eye-sheet)));
+    border: none;
+    border-radius: 48% 48% 4px 4px / 2.6em 2.6em 4px 4px;
+    outline: none;
+    box-shadow: inset 0 0 14px #0004, 0 3px 8px #0006;
+}
+/* A plaque: a brass plate, its words engraved in a serif. */
+.custom-eye-sign.custom-eye-k-plaque {
+    --eye-paper: #b38f42; --eye-paper-hue: 85;
+    --eye-ink: #2c2210; --eye-ink-hue: 70;
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-shadow: 0 1px 0 color-mix(in srgb, #fff3d0 45%, transparent);
+    background: linear-gradient(160deg, color-mix(in srgb, #fff 25%, var(--eye-sheet)), var(--eye-sheet) 50%, color-mix(in srgb, #000 22%, var(--eye-sheet)));
+    border: 2px solid color-mix(in srgb, #000 30%, var(--eye-sheet));
+    border-radius: 3px;
+    outline: none;
+    box-shadow: inset 0 1px 0 #fff6, 0 2px 6px #0006;
+}
+
+/* ---- Screen: terminal, feed, app, record ----
+   Its colours come from the SillyTavern theme. The panels are thin layers of the text colour over the
+   message, so text reads on them wherever it reads in the message. Everything is mixed from the screen's own
+   text colour, so a style that sets a background and a colour carries through. A color attribute on the screen, or on
+   a section inside it, sets --element-accent. */
 .custom-eye-screen {
-    max-width: 40em;
-    padding: 0.8em 1em;
+    --element-accent: var(--SmartThemeQuoteColor);
+    max-width: var(--eyemessage-w-wide);
+    padding: 0 0 0.8em;
+    overflow: hidden;
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 0.86em;
-    color: #c9d1d9;
-    background: #0d1117;
-    border: 1px solid #30363d;
+    font-size: calc(0.86em * var(--eyemessage-scale, 1));
+    color: var(--SmartThemeBodyColor);
+    background: var(--element-ground, var(--element-layer));
+    border: 1px solid var(--element-line);
     border-radius: 6px;
 }
+.custom-eye-screen > span { margin-left: 1em; margin-right: 1em; }
+.custom-eye-screen > span:first-child:not(.custom-eye-title) { margin-top: 0.8em; }
 /* Keeps the column spacing of a terminal or table. */
 .custom-eye-screen .custom-eye-body { white-space: pre-wrap; }
-.custom-eye-screen .custom-eye-title {
-    color: #8b949e;
-    padding-bottom: 0.4em;
-    margin-bottom: 0.5em;
-    border-bottom: 1px solid #30363d;
+.custom-eye-screen > .custom-eye-title {
+    margin: 0 0 0.8em;
+    padding: 0.55em 1em;
     font-weight: 400;
+    background: var(--element-layer);
+    border-bottom: 1px solid var(--element-line);
+    box-shadow: inset 3px 0 var(--element-accent);
 }
 
-/* ---- System window: the status screens and notifications of a game-like world ---- */
-.custom-eye-system_window {
-    width: fit-content;
-    min-width: min(100%, 16em);
-    max-width: min(100%, 34em);
-    margin-left: auto;
-    margin-right: auto;
-    padding: 0.7em 1.1em;
-    font-family: "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-    font-size: 0.9em;
-    letter-spacing: 0.02em;
-    color: #e2f4ff;
-    background: #0b1c33;
-    border: 1px solid #56b9ec;
-    outline: 1px solid #0b1c33;
-    border-radius: 3px;
-}
-/* Keeps the alignment of a stat table. */
-.custom-eye-system_window .custom-eye-body { white-space: pre-wrap; }
-.custom-eye-system_window .custom-eye-title {
-    text-align: center;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #8fd3f7;
-    padding-bottom: 0.4em;
-    margin-bottom: 0.5em;
-    border-bottom: 1px solid #2f6f9c;
-}
-
-/* A system window with nested tags. Each tag is drawn by its shape: a section, a row, a bar, or a
-   short value in a cell. To colour a bar by its tag name:
-       .custom-eye-sw-bar[data-name="stamina"] { --eye-bar: #5fbf7a; } */
+/* A screen with nested tags. Each tag is drawn by its shape: a section, a row, a bar, or a short value in a
+   cell. To colour a bar by its tag name:
+       .custom-eye-sw-bar[data-name="stamina"] { --element-bar: #5fbf7a; }
+   A screen's style may set --element-font for the text inside it, --element-label-font for its labels and section
+   headings, --element-label-scale to size those up or down, and --element-radius for the corners of its sections and cells, as a house style does. */
 .custom-eye-sw,
 .custom-eye-sw-group,
 .custom-eye-sw-rows,
 .custom-eye-sw-heading,
 .custom-eye-sw-note { display: block; }
-.custom-eye-sw-group + .custom-eye-sw-group,
+.custom-eye-sw { font-family: var(--element-font, "Segoe UI", Roboto, "Helvetica Neue", sans-serif); font-size: 1.08em; }
 .custom-eye-sw-rows > * + .custom-eye-sw-group,
+.custom-eye-sw-group + :is(.custom-eye-sw-row, .custom-eye-sw-bar),
 .custom-eye-sw-rows + .custom-eye-sw-note,
 .custom-eye-sw-note + .custom-eye-sw-rows { margin-top: 0.65em; }
+.custom-eye-sw-note { opacity: 0.85; white-space: pre-wrap; }
+/* A section that opens another stands off its heading as from a section before it. */
+.custom-eye-sw-heading + .custom-eye-sw-rows > .custom-eye-sw-group:first-child { margin-top: 0.55em; }
+
+/* A section is a card. */
+/* Sections and cells are glass: a thin layer of the text colour with a white shine from above, so whatever
+   is behind the screen shows through. */
+.custom-eye-sw-group,
+.custom-eye-sw-cell {
+    background: linear-gradient(#ffffff1a, #ffffff00 70%), var(--element-layer);
+    border: 1px solid var(--element-line);
+    box-shadow: inset 0 1px #ffffff2e;
+}
+.custom-eye-sw-group {
+    padding: 0.55em 0.7em 0.65em;
+    border-radius: var(--element-radius, 7px);
+}
+/* A section's heading is larger than the values in it, so it reads as the name of what is under it, not as one more
+   label. Its lozenges stay the size of a value's. */
 .custom-eye-sw-heading {
-    font-size: 0.78em;
+    font-family: var(--element-label-font, inherit);
+    font-size: calc(1.15em * var(--element-label-scale, 1));
+    font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #8fd3f7;
+    color: var(--element-accent);
     margin-bottom: 0.3em;
 }
 /* A section inside a section is headed by its own words, such as a quest's name. */
 .custom-eye-sw-group .custom-eye-sw-group > .custom-eye-sw-heading {
-    font-size: 1em;
-    font-weight: 600;
+    font-size: calc(1.1em * var(--element-label-scale, 1));
     letter-spacing: 0;
     text-transform: none;
     color: inherit;
     margin-bottom: 0.1em;
 }
-.custom-eye-sw-group .custom-eye-sw-group > .custom-eye-sw-rows { margin-left: 0.9em; }
-.custom-eye-sw-row { display: flex; gap: 0.6em; align-items: baseline; padding: 0.12em 0; }
-.custom-eye-sw-label { color: #8fb7d6; }
-.custom-eye-sw-value { flex: 1; }
+
+/* A row: a label and its value. Labels line up in a column. */
+/* When the row is short of room, the lozenges move to a line of their own rather than squeeze the value. */
+.custom-eye-sw-row { display: flex; flex-wrap: wrap; gap: 0 0.6em; align-items: baseline; padding: 0.12em 0; }
+.custom-eye-sw-row + .custom-eye-sw-row { border-top: 1px solid var(--element-line); }
+/* A label keeps its own weight and colour, so a style on the box shows on the value. */
+/* Everything in the label font is sized by --element-label-scale, for a face that runs small or reads poorly small. */
+.custom-eye-sw-label { font-size: calc(1em * var(--element-label-scale, 1)); font-family: var(--element-label-font, inherit); color: var(--element-muted); font-weight: 400; font-style: normal; }
+.custom-eye-sw-row > .custom-eye-sw-label { flex: 0 0 8em; text-align: left; }
+.custom-eye-sw-value { flex: 1 1 6em; }
+
 .custom-eye-sw-chips { display: inline-flex; gap: 0.3em; margin-left: auto; }
 .custom-eye-sw-chip {
     font-size: 0.78em;
     padding: 0.05em 0.45em;
-    border: 1px solid #2f6f9c;
+    border: 1px solid var(--element-line);
     border-radius: 3px;
-    color: #bfe6fb;
+    color: inherit;
     letter-spacing: 0;
     text-transform: none;
     white-space: nowrap;
 }
-.custom-eye-sw-heading .custom-eye-sw-chip { margin-left: 0.6em; font-weight: 400; }
-.custom-eye-sw-cells { display: flex; flex-wrap: wrap; gap: 0.4em 0.5em; }
-.custom-eye-sw-cell {
-    display: inline-flex;
-    flex-direction: column;
-    min-width: 3.6em;
-    padding: 0.25em 0.6em;
-    color: #e2f4ff;
-    background: #12294a;
-    border-radius: 3px;
+/* A modifier of the value it is on: a tinted lozenge. */
+.custom-eye-sw-chip:is(.custom-eye-sw-badge, .custom-eye-sw-alert) {
+    --element-lozenge: var(--element-accent);
+    align-self: center;
+    font-size: 0.68em;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--element-lozenge) 70%, var(--element-ink));
+    background: color-mix(in srgb, var(--element-lozenge) 18%, transparent);
+    border-color: color-mix(in srgb, var(--element-lozenge) 45%, transparent);
 }
-.custom-eye-sw-cell .custom-eye-sw-label { font-size: 0.72em; }
-.custom-eye-sw-cell .custom-eye-sw-value { font-weight: 600; }
+.custom-eye-sw-chip.custom-eye-sw-alert { --element-lozenge: color-mix(in srgb, #bd8c00 58%, var(--element-ink)); }
+/* A heading's name stays whole, and its lozenges go to a line of their own together when it leaves them no room. */
+.custom-eye-sw-heading:has(> .custom-eye-sw-chips) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.6em; }
+.custom-eye-sw-heading > .custom-eye-sw-chips { flex-wrap: wrap; gap: 0.3em 0.45em; margin-left: 0; font-size: calc(0.8em / var(--element-label-scale, 1)); letter-spacing: 0; }
+.custom-eye-sw-heading .custom-eye-sw-chip { font-weight: 400; }
+.custom-eye-sw-heading .custom-eye-sw-chip:is(.custom-eye-sw-badge, .custom-eye-sw-alert) { font-size: 0.85em; font-weight: 700; }
+
+/* Short values, side by side, in as many even columns as fit: the renderer gives the width (--basis) from --w, a
+   box's least width, which holds the group's longest value or label (--len characters). */
+.custom-eye-sw-cells { --gap: 0.4em; --w: max(2.4em, calc(var(--len, 0) * var(--element-char, 1ch) + 1.4em)); display: flex; flex-wrap: wrap; gap: var(--gap); }
+.custom-eye-sw-cell {
+    display: block;
+    box-sizing: border-box;
+    flex: 0 0 var(--basis, 100%);
+    padding: 0.25em 0.6em;
+    font-weight: 600;
+    border-radius: var(--element-radius, 5px);
+}
+.custom-eye-sw-cells + *,
+.custom-eye-sw-rows > * + .custom-eye-sw-cells { margin-top: 0.35em; }
+/* A Font Awesome icon a model wrote, as <i class="fa-solid fa-anchor"></i> or :fa-anchor:. The extension gives each
+   its character; the solid font is tried first, and brand icons are in a font of their own. */
+.custom-eye-icon { display: inline-block; font-style: normal; line-height: 1; }
+.custom-eye-icon::before { font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands"; font-weight: 900; font-synthesis: none; }
+/* A path, as class="breadcrumb": its levels after a dimmed ›, the last, the most particular, at full strength. A
+   level breaks onto a new line whole where it can. */
+.custom-eye-sw-crumb { display: inline-block; opacity: 0.7; }
+.custom-eye-sw-crumb:last-child { opacity: 1; }
+.custom-eye-sw-sep { opacity: 0.45; }
+/* A long value written between short ones is drawn after them, across the width, so they pack together. */
+.custom-eye-sw-cells > .custom-eye-sw-row { order: 1; flex: 0 0 100%; }
+.custom-eye-sw-cells > .custom-eye-sw-row ~ .custom-eye-sw-row { margin-top: calc(-1 * var(--gap)); border-top: 1px solid var(--element-line); }
+/* A box's value is bold, so it is set a little smaller, to stay under the heading above it. */
+.custom-eye-sw-cell > .custom-eye-sw-value { font-size: 0.9em; }
+.custom-eye-sw-cell > .custom-eye-sw-label { display: block; font-size: calc(0.72em * var(--element-label-scale, 1)); text-transform: uppercase; letter-spacing: 0.05em; }
+.custom-eye-sw-cell .custom-eye-sw-chips { flex-wrap: wrap; margin-left: 0.6em; vertical-align: middle; }
+.custom-eye-sw-cell .custom-eye-sw-chip { white-space: nowrap; }
+
+/* A rule across, as <hr>, and buttons in a row, as a dialog's: one centred, several spread evenly. */
+.custom-eye-sw-rule { display: block; margin: 0.55em 0; border-top: 2px solid color-mix(in srgb, currentColor 60%, transparent); }
+.custom-eye-sw-buttons { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0.4em; padding: 0.2em 0; }
+.custom-eye-sw-rows > * + .custom-eye-sw-buttons { margin-top: 0.35em; }
+.custom-eye-sw-button {
+    padding: 0.2em 0.9em;
+    font-weight: 600;
+    border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+    border-radius: var(--element-radius, 5px);
+    background: var(--element-layer);
+}
+.custom-eye-sw-disabled { opacity: 0.45; }
+
+/* A group as one strip, as class="inline" asks: small labels before their values, dots between, wrapping as text.
+   The group is framed as a box, like the fields beside it, and headed as a section inside a section. */
+.custom-eye-sw-boxed { padding: 0.45em 0.7em 0.55em; }
+.custom-eye-sw-boxed > .custom-eye-sw-heading { font-size: calc(1em * var(--element-label-scale, 1)); letter-spacing: 0; text-transform: none; color: inherit; margin-bottom: 0.15em; }
+.custom-eye-sw-rows > * + .custom-eye-sw-boxed,
+.custom-eye-sw-boxed + * { margin-top: 0.35em; }
+.custom-eye-sw-inline { display: block; padding: 0.15em 0; line-height: 1.75; }
+/* Each field is one unit, so a line breaks only between fields; its dot ends the line before. */
+.custom-eye-sw-field { display: inline-block; max-width: 100%; font-weight: 600; }
+.custom-eye-sw-field:not(:last-child)::after { content: "·"; margin: 0 0.55em; font-weight: 400; opacity: 0.5; }
+.custom-eye-sw-field .custom-eye-sw-label { margin-right: 0.4em; font-size: calc(0.72em * var(--element-label-scale, 1)); font-weight: 400; text-transform: uppercase; letter-spacing: 0.05em; }
+.custom-eye-sw-field .custom-eye-sw-chip { margin-left: 0.4em; }
+/* class="inline stacked": each label above its value, the fields side by side, each its own width and then sharing
+   what room is left, so a line is filled. */
+.custom-eye-x-stacked > .custom-eye-sw-inline { display: flex; flex-wrap: wrap; gap: 0.3em 1.4em; line-height: 1.35; }
+.custom-eye-x-stacked > .custom-eye-sw-inline > .custom-eye-sw-field { display: flex; flex: 1 0 auto; flex-direction: column; align-items: flex-start; }
+.custom-eye-x-stacked > .custom-eye-sw-inline > .custom-eye-sw-field::after { content: none; }
+.custom-eye-x-stacked > .custom-eye-sw-inline .custom-eye-sw-label { margin-right: 0; }
+.custom-eye-x-stacked > .custom-eye-sw-inline .custom-eye-sw-value { flex: none; }
+
+/* A Markdown list in an object's text, its bullets and numbers in the object's accent. */
+.custom-eye :is(ul, ol) { margin: 0.25em 0; padding-left: 1.4em; }
+.custom-eye :is(ul, ol) :is(ul, ol) { margin: 0; }
+.custom-eye li::marker { color: var(--element-accent); }
+
 .custom-eye-sw-bar {
     display: grid;
-    grid-template-columns: 3.2em minmax(8em, 1fr) auto;
+    grid-template-columns: minmax(4em, 8em) minmax(4em, 1fr) auto;
     gap: 0.5em;
     align-items: center;
     padding: 0.15em 0;
 }
-.custom-eye-sw-track { display: block; height: 0.5em; background: #12294a; border-radius: 0.25em; overflow: hidden; }
-.custom-eye-sw-fill { display: block; height: 100%; background: var(--eye-bar, #56b9ec); }
+.custom-eye-sw-track { display: block; height: 0.5em; background: var(--element-line); border-radius: 0.25em; overflow: hidden; }
+.custom-eye-sw-fill { display: block; height: 100%; background: var(--element-bar, var(--element-accent)); }
 .custom-eye-sw-bar[data-name="hp"],
-.custom-eye-sw-bar[data-name="health"] { --eye-bar: #e0605a; }
+.custom-eye-sw-bar[data-name="health"] { --element-bar: #e0605a; }
 .custom-eye-sw-bar[data-name="mp"],
-.custom-eye-sw-bar[data-name="mana"] { --eye-bar: #6a8ff0; }
+.custom-eye-sw-bar[data-name="mana"] { --element-bar: #6a8ff0; }
 .custom-eye-sw-bar[data-name="sp"],
-.custom-eye-sw-bar[data-name="stamina"] { --eye-bar: #5fbf7a; }
+.custom-eye-sw-bar[data-name="stamina"] { --element-bar: #5fbf7a; }
 .custom-eye-sw-bar[data-name="xp"],
-.custom-eye-sw-bar[data-name="exp"] { --eye-bar: #e0b84a; }
-.custom-eye-sw-count { font-size: 0.85em; font-variant-numeric: tabular-nums; }
-.custom-eye-sw-note { text-align: center; opacity: 0.85; }
+.custom-eye-sw-bar[data-name="exp"] { --element-bar: #e0b84a; }
+.custom-eye-sw-count { font-size: 0.85em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.custom-eye-sw-bar > .custom-eye-sw-chip { justify-self: start; }
+/* A ring: the bar drawn round. A column: the bar standing up. Rings and columns next to each other sit side by side. */
+.custom-eye-sw-ring,
+.custom-eye-sw-column {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3em;
+    margin: 0.2em 0.4em 0.2em 0;
+    vertical-align: top;
+}
+/* Each the same width, so a row of them is evenly spaced whatever their labels say. A label of several words
+   wraps between them; one long word spills evenly past both sides. */
+.custom-eye-sw-ring { width: 4.8em; }
+.custom-eye-sw-column { width: 4.6em; }
+:is(.custom-eye-sw-ring, .custom-eye-sw-column) > .custom-eye-sw-label { font-size: calc(0.85em * var(--element-label-scale, 1)); line-height: 1.2; text-align: center; overflow-wrap: normal; }
+/* Several side by side: one row, shared evenly, when there is room for --n of them at 5em each; otherwise two
+   to a row. The basis is 0 or huge either side of that width, clamped to half, so a row is never 3 + 1. */
+.custom-eye-sw-gauges { display: flex; flex-wrap: wrap; }
+.custom-eye-sw-gauges > * { flex: 1 1 clamp(0px, (var(--n) * 5em - 100%) * 999, 50%); margin: 0.2em 0; }
+.custom-eye-sw-gauges + *,
+.custom-eye-sw-rows > * + .custom-eye-sw-gauges { margin-top: 0.35em; }
+.custom-eye-sw-column > .custom-eye-sw-count { font-size: 0.78em; }
+.custom-eye-sw-dial { position: relative; display: grid; place-items: center; width: 4.2em; height: 4.2em; }
+.custom-eye-sw-dial::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(var(--element-bar, var(--element-accent)) var(--element-fill), var(--element-line) 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 0.5em), #000 calc(100% - 0.5em + 1px));
+}
+.custom-eye-sw-ring .custom-eye-sw-count { position: relative; max-width: 4.4em; font-size: 0.72em; font-weight: 600; line-height: 1.15; text-align: center; white-space: normal; }
+.custom-eye-sw-gauge {
+    display: block;
+    width: 0.9em;
+    height: 5em;
+    border-radius: 0.3em;
+    background: linear-gradient(to top, var(--element-bar, var(--element-accent)) var(--element-fill), var(--element-line) 0);
+}
+/* --element-glow: a filter for rings and columns, e.g. --element-glow:drop-shadow(0 0 4px #00e5ffaa). */
+.custom-eye-sw-dial, .custom-eye-sw-gauge { filter: var(--element-glow, none); }
+/* chart=segments: the track cut into --element-segs blocks, with gaps a quarter of a block; the fill is rounded to whole blocks. */
+.custom-eye-sw-segments .custom-eye-sw-track {
+    border-radius: 0;
+    mask: repeating-linear-gradient(90deg, #000 0 calc(75% / var(--element-segs)), transparent 0 calc(100% / var(--element-segs)));
+}
+/* Tick marks round a ring, every tenth, in --element-ticks. Off unless a style sets it, e.g.
+   section-style="--element-ticks:#7fe8ff88". */
+.custom-eye-sw-dial::after {
+    content: "";
+    position: absolute;
+    inset: -0.3em;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from -1deg, var(--element-ticks, transparent) 0 2deg, transparent 0 36deg);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 0.22em), #000 calc(100% - 0.22em + 1px));
+    pointer-events: none;
+}
+
+/* Motion for styles to use, as animation:eye-pulse 1.6s infinite. Nothing moves for a reader who has asked
+   for less motion. */
+@keyframes eye-pulse { 50% { opacity: 0.55; } }
+@keyframes eye-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes eye-flicker { 0%, 100% { opacity: 1; } 8% { opacity: 0.6; } 10% { opacity: 1; } 52% { opacity: 0.8; } 54% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .custom-eye-surface, .custom-eye-surface * { animation: none !important; }
+}
+
+/* ---- Built-in classes: class="banner pulse" on a screen, a document or a sign, or any tag in one, drawn as eye-x-name. Each takes the
+   tag's colour (--element-tint), else the accent. A theme sets the screen's own background; brackets draw on ::before
+   and scanlines on ::after, so they stack with a theme and with a style's own background. ---- */
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-banner, .custom-eye-x-glow, .custom-eye-x-brackets, .custom-eye-x-scanlines, .custom-eye-x-ticks, .custom-eye-x-runes) {
+    --element-x: var(--element-tint, var(--element-accent));
+}
+.custom-eye-surface .custom-eye-x-banner {
+    margin: 0.3em 0 0.5em;
+    padding: 0.45em 0.8em;
+    font-size: 1.3em;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--element-x);
+    text-shadow: 0 0 6px var(--element-x), 0 0 18px var(--element-x);
+    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--element-x) 18%, transparent) 0 10px, color-mix(in srgb, var(--element-x) 4%, transparent) 10px 20px);
+    border: 1px solid var(--element-x);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--element-x) 40%, transparent), inset 0 0 18px color-mix(in srgb, var(--element-x) 25%, transparent);
+}
+.custom-eye-surface .custom-eye-x-banner, .custom-eye-surface .custom-eye-x-banner * { overflow-wrap: normal; }
+.custom-eye-surface .custom-eye-x-banner > .custom-eye-sw-label { flex-basis: auto; align-self: center; font-size: calc(0.6em * var(--element-label-scale, 1)); letter-spacing: 0.15em; }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-glow { text-shadow: 0 0 6px var(--element-x); --element-glow: drop-shadow(0 0 4px var(--element-x)); }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-ticks { --element-ticks: color-mix(in srgb, var(--element-x) 55%, transparent); }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-caps { text-transform: uppercase; letter-spacing: 0.08em; --element-char: calc(1cap + 0.08em); }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-pulse { animation: eye-pulse 1.6s ease-in-out infinite; }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-blink { animation: eye-blink 1s infinite; }
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-flicker { animation: eye-flicker 3s infinite; }
+/* class="cut": two corners cut away, on the tag and on the sections inside it, deep enough to make the box a
+   rhomboid rather than a rectangle with its corners trimmed, but never more than a third of a short box. */
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-cut, .custom-eye-x-cut .custom-eye-sw-group) {
+    --cut-size: 1.6em;
+    --cut: min(var(--cut-size), 35%);
+    border-radius: 0;
+    clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+/* As specific as the rule above, so a screen's own depth wins. */
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-screen.custom-eye-x-cut { --cut-size: 36px; --cut: min(var(--cut-size), 30%); }
+.custom-eye-screen:where(.custom-eye-x-cut) {
+    background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box, linear-gradient(to top left, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
+        var(--element-ground, var(--element-layer));
+}
+/* What a cut box holds is set in by the cut's depth on all four sides, so it starts and ends at the cuts' inner
+   corners and none of it is cut off with them, in a frame as deep all round. The title's accent edge, which the cut
+   would leave as a stub, goes. */
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) { padding: var(--cut-size); }
+/* The heading's first letter is centred on the inner corner: its line is trimmed to the top of the capitals, then
+   lifted by half their height, and it hangs left by half a letter. Lozenges on a line below do not hang. */
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) > .custom-eye-sw-heading,
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) > .custom-eye-sw-heading > span:first-child { text-box: trim-start cap alphabetic; }
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) > .custom-eye-sw-heading { margin-top: -0.5cap; text-indent: -0.5ch; }
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) > .custom-eye-sw-heading > .custom-eye-sw-chips { text-indent: 0; }
+.custom-eye-screen.custom-eye-x-cut { padding-bottom: var(--cut-size); }
+.custom-eye-screen.custom-eye-x-cut > span:not(.custom-eye-title) { margin-left: var(--cut-size); margin-right: var(--cut-size); }
+.custom-eye-screen.custom-eye-x-cut > span:first-child:not(.custom-eye-title) { margin-top: var(--cut-size); }
+.custom-eye-screen.custom-eye-x-cut > .custom-eye-title { margin-bottom: var(--cut-size); padding-left: var(--cut-size); padding-right: var(--cut-size); box-shadow: none; }
+/* A line along each cut, so a section's border runs on round it. A theme draws its own. */
+.custom-eye-sw-group:where(.custom-eye-x-cut, .custom-eye-x-cut *) {
+    background: linear-gradient(to bottom right, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box, linear-gradient(to top left, transparent calc(50% - 1px), var(--element-line) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
+        linear-gradient(#ffffff1a, #ffffff00 70%), var(--element-layer);
+}
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-brackets, .custom-eye-x-scanlines, .custom-eye-x-hud, .custom-eye-x-terminal) { position: relative; }
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-brackets, .custom-eye-x-hud)::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    background:
+        conic-gradient(from 90deg at 2px 2px, transparent 90deg, var(--element-x) 0) 0 0 / 14px 14px no-repeat,
+        conic-gradient(from 180deg at calc(100% - 2px) 2px, transparent 90deg, var(--element-x) 0) 100% 0 / 14px 14px no-repeat,
+        conic-gradient(from 0deg at 2px calc(100% - 2px), transparent 90deg, var(--element-x) 0) 0 100% / 14px 14px no-repeat,
+        conic-gradient(from 270deg at calc(100% - 2px) calc(100% - 2px), transparent 90deg, var(--element-x) 0) 100% 100% / 14px 14px no-repeat;
+}
+/* With cut corners, only the two corners left standing. */
+:is(.custom-eye-surface, .custom-eye-surface *).custom-eye-x-cut:is(.custom-eye-x-brackets, .custom-eye-x-hud)::before {
+    background:
+        conic-gradient(from 180deg at calc(100% - 2px) 2px, transparent 90deg, var(--element-x) 0) 100% 0 / 18px 18px no-repeat,
+        conic-gradient(from 0deg at 2px calc(100% - 2px), transparent 90deg, var(--element-x) 0) 0 100% / 18px 18px no-repeat;
+}
+:is(.custom-eye-surface, .custom-eye-surface *):is(.custom-eye-x-scanlines, .custom-eye-x-hud, .custom-eye-x-terminal)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--element-x) 8%, transparent) 0 1px, transparent 1px 4px);
+}
+
+/* class="runes": carving under the words, a long passage of lorem ipsum spelled in Elder Futhark, enough to fill
+   a tall box without repeating. Thin and hair spaces, at random between the runes, set each line off from the
+   next by a fraction of a rune, so the carving does not fall into a grid. It is drawn
+   on the body rather than on the screen, because a theme has already taken the screen's ::before and ::after.
+   Elder Futhark is in most system fonts, so no web font is loaded for it; where it is missing the band simply
+   does not show. */
+.custom-eye-x-runes :is(.custom-eye-sw, .custom-eye-body) { position: relative; }
+.custom-eye-x-runes :is(.custom-eye-sw, .custom-eye-body)::before {
+    content: "ᛚᛟᚱᛖᛗ ᛁᛈ ᛊᚢᛗ ᛞ ᛟᛚ ᛟᚱ ᛊ ᛁᛏ ᚨᛗᛖ ᛏ  ᚲᛟ ᚾ ᛊ ᛖ ᚲᛏᛖᛏᚢᚱ ᚨᛞᛁ ᛈᛁᛊᚲᛁᚾ ᚷ  ᛖ ᛚᛁᛏ ᛊᛖᛞ ᛞ ᛟ  ᛖᛁᚢᛊᛗ ᛟᛞ ᛏ ᛖ ᛗᛈᛟᚱ  ᛁ ᚾ ᚲ ᛁᛞ ᛁᛞᚢ ᚾᛏ  ᚢᛏ  ᛚᚨ ᛒ ᛟᚱᛖ ᛖᛏ  ᛞᛟᛚᛟ ᚱᛖ  ᛗ ᚨᚷᚾ ᚨ  ᚨ ᛚᛁ ᚲᚢᚨ ᚢᛏ ᛖᚾᛁ ᛗ  ᚨᛞ ᛗ ᛁ ᚾᛁᛗ  ᚹᛖᚾᛁᚨ ᛗ  ᚲᚢ ᛁᛊ  ᚾᛟᛊ ᛏ ᚱᚢ ᛞ  ᛖᚲᛊᛖ ᚱᚲ ᛁ ᛏ ᚨᛏ ᛁ ᛟᚾ ᚢ ᛚᛚᚨᛗᚲᛟ ᛚ ᚨ ᛒ ᛟᚱᛁᛊ  ᚾᛁᛊᛁ ᚢᛏ  ᚨᛚᛁᚲᚢᛁᛈ ᛖᚲᛊ ᛖᚨ ᚲᛟᛗᛗᛟᛞᛟ ᚲ ᛟᚾᛊᛖᚲᚢᚨᛏ ᛞᚢ ᛁᛊ  ᚨᚢᛏ ᛖ ᛁᚱᚢᚱ ᛖ  ᛞᛟᛚ ᛟ ᚱ ᛁᚾ ᚱᛖᛈᚱ ᛖᚺᛖᚾᛞᛖᚱᛁ ᛏ ᛁᚾ ᚹᛟᛚ ᚢ ᛈᛏ ᚨ ᛏᛖ ᚹᛖᛚᛁᛏ ᛖ ᛊ ᛊᛖ  ᚲᛁᛚᛚᚢ ᛗ  ᛞᛟ ᛚᛟ ᚱ ᛖ  ᛖᚢ ᚠᚢᚷᛁᚨᛏ  ᚾᚢ ᛚ ᛚᚨ ᛈ ᚨ ᚱᛁᚨᛏᚢᚱ ᛖᚲᛊ ᚲᛖᛈ ᛏᛖᚢᚱ ᛊᛁᚾᛏ ᛟᚲᚲ ᚨᛖᚲᚨᛏ  ᚲᚢᛈᛁᛞᚨᛏᚨᛏ ᚾ ᛟᚾ ᛈᚱᛟ ᛁᛞ ᛖᚾ ᛏ ᛊᚢ ᚾ ᛏ ᛁᚾ ᚲᚢᛚᛈᚨ  ᚲ ᚢᛁ  ᛟᚠᚠᛁᚲᛁᚨ ᛞᛖᛊ ᛖᚱᚢᚾᛏ  ᛗᛟᛚᛚ ᛁᛏ ᚨᚾᛁᛗ ᛁᛞ  ᛖᛊᛏ ᛚᚨ ᛒᛟ ᚱᚢᛗ ᛊᛖᛞ  ᚢᛏ ᛈ ᛖᚱ ᛊ ᛈ ᛁᚲᛁᚨᛏ ᛁᛊ  ᚢᚾ ᛞ ᛖ ᛟᛗᚾᛁᛊ  ᛁ ᛊᛏᛖ ᚾᚨᛏᚢ ᛊ ᛖᚱᚱᛟᚱ ᛊ ᛁᛏ ᚹ ᛟ ᛚᚢ ᛈ ᛏᚨᛏᛖ ᛗ ᚨᚲ ᚲ ᚢᛊᚨᚾ ᛏᛁᚢᛗ ᛞ ᛟ ᛚ ᛟ ᚱᛖᛗᚲ ᚢ ᛖ  ᛚᚨᚢᛞ ᚨ ᚾᛏᛁᚢᛗ ᛏᛟᛏᚨ ᛗ ᚱᛖ ᛗ ᚨᛈᛖ ᚱ ᛁᚨ ᛗ ᛖᚨᚲᚢᛖ ᛁᛈᛊᚨ ᚲ ᚢᚨᛖ ᚨᛒ ᛁᛚᛚᛟ ᛁᚾᚹᛖ ᚾᛏᛟ ᚱᛖ ᚹᛖ ᚱᛁᛏᚨᛏᛁᛊ ᛖᛏ ᚲᚢᚨᛊ ᛁ ᚨᚱ ᚲᚺ ᛁ ᛏᛖ ᚲ ᛏᛟ ᛒᛖᚨᛏᚨᛖ ᚹ ᛁᛏᚨ ᛖ ᛞ ᛁᚲ ᛏᚨ ᛊ ᚢᚾᛏ ᛖᚲᛊ ᛈᛚᛁ ᚲᚨ ᛒ ᛟ  ᚾ ᛖ ᛗᛟ ᛖᚾᛁ ᛗ ᛁᛈ ᛊᚨᛗ ᚹᛟ ᛚᚢᛈᛏᚨᛏᛖᛗ  ᚲᚢᛁ ᚨ  ᚹᛟ ᛚᚢᛈᛏ ᚨᛊ ᛊᛁᛏ ᚨᛊᛈ ᛖ ᚱᚾᚨᛏᚢ ᚱ ᚨᚢᛏ ᛟᛞ ᛁ ᛏ ᚨᚢᛏ  ᚠ ᚢ ᚷᛁᛏ  ᛊᛖ ᛞ  ᚲᚢᛁᚨ ᚲᛟ ᚾᛊᛖᚲ ᚢ ᚢᚾᛏᚢ ᚱ ᛗ ᚨᚷᚾᛁ ᛞᛟᛚᛟᚱᛖᛊ  ᛖᛟ ᛊ  ᚲᚢᛁ ᚱ ᚨᛏ ᛁ ᛟᚾ ᛖ ᚹᛟᛚ ᚢ ᛈᛏᚨᛏ ᛖᛗ ᛊᛖᚲᚢᛁ ᚾᛖᛊᚲᛁᚢ ᚾᛏ ᚾᛖᚲᚢ ᛖ ᛈᛟᚱᚱᛟ  ᚲᚢᛁ ᛊ ᚲᚢᚨᛗ ᛖᛊᛏ  ᚲᚢᛁ  ᛞ ᛟᛚᛟ ᚱᛖ ᛗ ᛁᛈ ᛊ ᚢᛗ ᚲᚢᛁᚨ ᛞᛟᛚᛟᚱ ᛊᛁᛏ ᚨᛗᛖᛏ ᚲᛟᚾᛊᛖᚲᛏᛖᛏ ᚢᚱ ᚨᛞ ᛁ ᛈᛁ ᛊᚲ ᛁ ᚹ ᛖᛚᛁ ᛏ  ᛊᛖᛞ ᚲ ᚢ ᛁ ᚨ  ᚾ ᛟᚾ ᚾ ᚢ ᛗ ᚲ ᚢᚨᛗ ᛖᛁᚢ ᛊ ᛗᛟᛞᛁ ᛏᛖ ᛗ ᛈᛟᚱᚨ ᛁᚾ ᚲᛁᛞ ᚢ ᚾᛏ ᚢᛏ ᛚᚨ ᛒ ᛟᚱ ᛖ ᛖᛏ ᛞᛟ ᛚᛟ ᚱᛖ  ᛗᚨᚷᚾ ᚨ ᛗ ᚨ ᛚᛁᚲᚢᚨᛗ ᚲᚢᚨᛖ ᚱᚨ ᛏ ᚹᛟ ᛚᚢᛈᛏ ᚨᛏᛖᛗ ᚢᛏ  ᛖᚾᛁᛗ ᚨᛞ  ᛗᛁᚾ ᛁᛗᚨ  ᚹᛖᚾ ᛁᚨ ᛗ ᚲᚢ ᛁᛊ ᚾᛟ ᛊ ᛏᚱᚢᛗ ᛖᚲᛊᛖ ᚱ ᚲ ᛁᛏᚨ ᛏᛁᛟᚾ ᛖ ᛗ  ᚢ ᛚᛚ ᚨᛗ ᚲᛟᚱᛈᛟᚱᛁᛊ  ᛊᚢᛊᚲᛁᛈᛁ ᛏ ᛚᚨᛒ ᛟᚱᛁᛟᛊᚨ ᛗ ᚾᛁᛊᛁ ᚢ ᛏ ᚨᛚᛁᚲᚢ ᛁᛞ ᛖ ᚲ ᛊ  ᛖᚨ ᚲᛟᛗᛗᛟ ᛞᛁ  ᚲᛟᚾᛊᛖ ᚲᚢᚨᛏᚢ ᚱ ᚲ ᚢᛁ ᛊ ᚨᚢ ᛏᛖ ᛗ  ᚹ ᛖᛚ ᛖᚢᛗ ᛁᚢᚱᛖ ᚱ ᛖ ᛈᚱ ᛖᚺᛖ ᚾᛞ ᛖᚱᛁᛏ  ᚲᚢ ᛁ ᛁᚾ ᛖᚨ ᚹᛟᛚᚢᛈᛏᚨᛏᛖ ᚹᛖᛚᛁᛏ ᛖᛊᛊ ᛖ ᚲᚢᚨᛗ ᚾᛁᚺ ᛁ ᛚ ᛗᛟᛚ ᛖᛊᛏ ᛁᚨᛖ  ᚲ ᛟᚾᛊᛖᚲᚢᚨ ᛏᚢᚱ ᚹ ᛖᛚ  ᛁᛚᛚ ᚢ ᛗ  ᚲᚢ ᛁ ᛞᛟᛚᛟᚱ ᛖ ᛗ ᛖᚢᛗ ᚠᚢᚷ ᛁ ᚨᛏ ᚲ ᚢᛟ ᚹᛟ ᛚᚢᛈ ᛏᚨ ᛊ ᚾ ᚢ ᛚᛚᚨ ᛈᚨᚱ ᛁᚨᛏᚢ ᚱ  ᚨᛏ ᚹ ᛖ ᚱ ᛟ ᛖᛟᛊ ᛖᛏ ᚨ ᚲᚲᚢᛊ ᚨᛗ ᚢᛊ ᛖᛏ ᛁ ᚢᛊ ᛏ ᛟ ᛟ ᛞ ᛁᛟ  ᛞ ᛁᚷ ᚾᛁᛊ ᛊᛁᛗᛟᛊ ᛞ ᚢᚲᛁᛗᚢᛊ ᚲᚢᛁ ᛒᛚᚨ ᚾᛞ ᛁᛏ ᛁᛁᛊ ᛈᚱ ᚨᛖ ᛊᛖᚾ ᛏᛁᚢᛗ ᚹ ᛟ ᛚ ᚢᛈᛏᚨ ᛏᚢ ᛗ ᛞᛖᛚᛖ ᚾ ᛁᛏ ᛁ ᚨᛏᚲ ᚢᛖ  ᚲᛟ ᚱ ᚱ ᚢᛈᛏᛁ  ᚲᚢᛟ ᛊ ᛞ ᛟᛚᛟᚱ ᛖᛊ ᛖ ᛏ  ᚲᚢ ᚨᛊ  ᛗᛟ ᛚ ᛖᛊᛏᛁ ᚨ ᛊ ᛖ ᚲᛊᚲᛖᛈᛏᚢ ᚱᛁ ᛊ ᛁᚾᛏ ᛟᚲᚲᚨᛖᚲᚨᛏ ᛁ ᚲ ᚢᛈ ᛁ ᛞ ᛁᛏᚨᛏᛖ ᚾᛟ ᚾ ᛈ ᚱᛟᚹ ᛁ ᛞ ᛖ ᚾᛏ ᛊᛁ ᛗᛁ ᛚᛁᚲᚢᛖ ᛊ ᚢᚾᛏ  ᛁᚾ ᚲᚢᛚ ᛈᚨ  ᚲ ᚢ ᛁ ᛟ ᚠᚠᛁᚲ ᛁᚨ  ᛞᛖᛊ ᛖ ᚱ ᚢᚾᛏ ᛗᛟ ᛚ ᛚᛁ ᛏ ᛁ ᚨ ᚨᚾᛁᛗ ᛁ ᛁᛞ  ᛖᛊᛏ ᛚᚨ ᛒᛟ ᚱᚢᛗ  ᛖᛏ ᛞᛟ ᛚ ᛟᚱᚢ ᛗ ᚠ ᚢ ᚷᚨ ᛖ ᛏ ᚺᚨᚱᚢ ᛗ ᚲᚢ ᛁᛞ ᛖᛗ ᚱᛖᚱ ᚢ ᛗ ᚠᚨᚲ ᛁᛚ ᛁᛊ ᛖᛊᛏ ᛖᛏ ᛖᚲᛊᛈᛖ ᛞᛁᛏᚨ ᛞ ᛁ ᛊᛏᛁᚾᚲ ᛏ ᛁ ᛟ ᚾ ᚨ ᛗ ᛚᛁ ᛒᛖᚱᛟ ᛏᛖᛗᛈᛟᚱᛖ ᚲᚢᛗ ᛊᛟᛚ ᚢᛏᚨ ᚾᛟ ᛒᛁᛊ  ᛖ ᛊᛏ  ᛖᛚ ᛁ ᚷ ᛖ ᚾᛞ ᛁ ᛟᛈᛏ ᛁᛟ ᚲ ᚢ ᛗᚲᚢᛖ ᚾ ᛁᚺᛁᛚ ᛁᛗᛈᛖᛞᛁᛏ ᚲᚢ ᛟ ᛗᛁ ᚾ ᚢ ᛊ ᛁᛞ ᚲ ᚢᛟᛞ ᛗᚨᚲᛊ ᛁᛗ ᛖ  ᛈ ᛚᚨᚲ ᛖᚨ ᛏ ᚠᚨᚲᛖᚱᛖ  ᛈᛟᛊᛊᛁᛗᚢᛊ ᛟ ᛗ ᚾ ᛁᛊ  ᚹᛟ ᛚᚢ ᛈᛏ ᚨᛊ  ᚨ ᛊᛊᚢ ᛗ ᛖ ᚾᛞᚨ  ᛖ ᛊᛏ ᛟ ᛗᚾᛁᛊ ᛞᛟ ᛚᛟᚱ ᚱ ᛖᛈᛖᛚᛚᛖᚾ ᛞ ᚢ ᛊ  ᛏ ᛖᛗᛈᛟᚱ ᛁ ᛒᚢ ᛊ ᚨᚢᛏᛖᛗ ᚲᚢᛁᛒ ᚢᛊᛞᚨ ᛗ ᛖ ᛏ ᚨ ᚢᛏ ᛟᚠᚠᛁᚲᛁ ᛁᛊ ᛞ ᛖᛒᛁ ᛏᛁᛊ ᚨ ᚢ ᛏ  ᚱᛖᚱ ᚢᛗ ᚾᛖᚲᛖ ᛊᛊᛁᛏ ᚨᛏᛁᛒ ᚢᛊ ᛊ ᚨ ᛖᛈᛖ ᛖ ᚹᛖᚾ ᛁᛖᛏ ᚢ ᛏ ᛖᛏ ᚹᛟᛚᚢ ᛈᛏᚨᛏᛖᛊ ᚱ ᛖᛈᚢᛞ ᛁᚨᚾᛞᚨᛖ  ᛊᛁᚾᛏ ᛖᛏ ᛗᛟᛚ ᛖᛊᛏ ᛁᚨᛖ ᚾᛟᚾ ᚱᛖ ᚲᚢᛊ ᚨᚾᛞᚨᛖ  ᛁ ᛏᚨ ᚲᚢᛖ ᛖ ᚨᚱᚢᛗ ᚱᛖᚱ ᚢᛗ  ᚺ ᛁᚲ ᛏᛖ ᚾ ᛖᛏᚢᚱ ᚨ  ᛊᚨ ᛈᛁᛖᚾ ᛏᛖ ᛞ ᛖᛚᛖᚲ ᛏᚢᛊ  ᚢ ᛏ ᚨᚢ ᛏ  ᚱᛖᛁᚲ ᛁᛖᚾᛞᛁᛊ ᚹ ᛟᛚᚢᛈᛏᚨᛏᛁᛒᚢ ᛊ ᛗ ᚨᛁ ᛟᚱᛖᛊ ᚨᛚᛁᚨᛊ  ᚲᛟ ᚾᛊᛖ ᚲᚢᚨ ᛏᚢ ᚱ ᚨ ᚢᛏ ᛈᛖᚱᚠᛖ ᚱᛖ ᚾᛞᛁᛊ ᛞᛟᛚᛟ ᚱᛁᛒᚢᛊ ᚨᛊᛈᛖᚱᛁᛟᚱᛖᛊ ᚱ ᛖᛈᛖᛚ ᛚᚨ ᛏ ";
+    position: absolute;
+    inset: -0.6em -0.3em;
+    overflow: hidden;
+    pointer-events: none;
+    font-size: 1.2em;
+    line-height: 1.45;
+    letter-spacing: 0.3em;
+    word-break: break-all;
+    color: var(--element-x);
+    opacity: 0.2;
+}
+
+/* ---- Themes: class="hud" and the like on a screen. A style or color on the screen still comes after. Rules for
+   the parts inside use :where, so a built-in class on a part wins over its theme.
+   Every theme is mixed from two colours of its own: --element-shell, the colour it is built from, and
+   --element-base, the ground it sits on. A screen's `color` and `bg` replace them (render.js sets
+   --element-paint and --element-ground from those), so class="terminal" color="crimson" is a crimson
+   terminal rather than a green one with crimson bars. A theme whose accent stands against its shell, as the
+   dashboard's orange does against its blue, gives a colour it is handed to both. ---- */
+.custom-eye-screen.custom-eye-x-hud {
+    --element-mix: 88%;
+    /* Its words are in capitals, wider than the 0 a ch measures, so boxes are sized by a capital and its spacing,
+       about as wide as it is tall. */
+    --element-char: calc(1cap + 0.08em);
+    --element-shell: var(--element-paint, #00e5ff);
+    --element-base: var(--element-ground, #020a0e);
+    --element-accent: var(--element-shell);
+    --element-x: var(--element-accent);
+    --element-ticks: color-mix(in srgb, var(--element-shell) 47%, transparent);
+    --element-glow: drop-shadow(0 0 4px color-mix(in srgb, var(--element-shell) 67%, transparent));
+    --element-edge: color-mix(in srgb, var(--element-shell) 40%, transparent);
+    color: color-mix(in srgb, var(--element-shell) 20%, #fff);
+    background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--element-shell) 20%, var(--element-base)), var(--element-base) 75%);
+    border: 1px solid color-mix(in srgb, var(--element-shell) 60%, transparent);
+    border-radius: 0;
+    box-shadow: inset 0 0 30px color-mix(in srgb, var(--element-shell) 19%, transparent);
+    text-shadow: 0 0 6px color-mix(in srgb, var(--element-shell) 67%, transparent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+.custom-eye-x-hud > .custom-eye-title {
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--element-shell) 25%, transparent), transparent 70%);
+    border-bottom-color: color-mix(in srgb, var(--element-shell) 53%, transparent);
+}
+.custom-eye-x-hud :where(.custom-eye-sw-group, .custom-eye-sw-cell) { border-radius: 0; }
+.custom-eye-x-hud :where(.custom-eye-sw-group) {
+    background: color-mix(in srgb, var(--element-shell) 5%, transparent);
+    border-color: var(--element-edge);
+    box-shadow: inset 0 0 12px color-mix(in srgb, var(--element-shell) 13%, transparent);
+}
+/* With class="cut", a line drawn along each cut, so the border runs on round it. */
+.custom-eye-x-hud:is(.custom-eye-x-cut, .custom-eye-x-cut *) :where(.custom-eye-sw-group),
+.custom-eye-x-hud :where(.custom-eye-x-cut .custom-eye-sw-group, .custom-eye-sw-group.custom-eye-x-cut) {
+    background:
+        linear-gradient(to bottom right, transparent calc(50% - 1px), var(--element-edge) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box,
+        linear-gradient(to top left, transparent calc(50% - 1px), var(--element-edge) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
+        color-mix(in srgb, var(--element-shell) 5%, transparent);
+}
+.custom-eye-screen.custom-eye-x-hud.custom-eye-x-cut {
+    background:
+        linear-gradient(to bottom right, transparent calc(50% - 1px), color-mix(in srgb, var(--element-shell) 60%, transparent) 0 calc(50% + 1px), transparent 0) 0 0 / var(--cut) var(--cut) no-repeat border-box,
+        linear-gradient(to top left, transparent calc(50% - 1px), color-mix(in srgb, var(--element-shell) 60%, transparent) 0 calc(50% + 1px), transparent 0) 100% 100% / var(--cut) var(--cut) no-repeat border-box,
+        radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--element-shell) 20%, var(--element-base)), var(--element-base) 75%);
+}
+
+/* A dashboard: a panel of gauges. Its accent stands against its shell, so its own two differ; a given colour
+   takes both. */
+.custom-eye-screen.custom-eye-x-dashboard {
+    --element-mix: 88%;
+    --element-shell: var(--element-paint, #4f93c8);
+    --element-base: var(--element-ground, #07111c);
+    --element-accent: var(--element-paint, #f29b4b);
+    color: color-mix(in srgb, var(--element-shell) 12%, #fff);
+    background: linear-gradient(#ffffff1c, #ffffff00 7em), linear-gradient(160deg, color-mix(in srgb, var(--element-shell) 38%, var(--element-base)), var(--element-base) 65%);
+    border-color: color-mix(in srgb, var(--element-shell) 68%, var(--element-base));
+    border-radius: 14px;
+    box-shadow: 0 14px 36px #000a, inset 0 1px #ffffff55;
+}
+
+.custom-eye-screen.custom-eye-x-terminal {
+    --element-mix: 88%;
+    --element-shell: var(--element-paint, #39ff7a);
+    --element-base: var(--element-ground, #010802);
+    --element-accent: var(--element-shell);
+    --element-x: var(--element-accent);
+    color: color-mix(in srgb, var(--element-shell) 72%, #fff);
+    background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--element-shell) 14%, var(--element-base)), var(--element-base) 85%);
+    border-color: color-mix(in srgb, var(--element-shell) 48%, var(--element-base));
+    border-radius: 4px;
+    box-shadow: inset 0 0 40px #000c;
+    text-shadow: 0 0 5px color-mix(in srgb, var(--element-shell) 53%, transparent);
+}
+.custom-eye-x-terminal .custom-eye-sw { font-family: var(--element-font, ui-monospace, "SF Mono", Menlo, Consolas, monospace); font-size: 1em; }
+.custom-eye-x-terminal > .custom-eye-title { background: color-mix(in srgb, var(--element-shell) 12%, transparent); box-shadow: none; }
+.custom-eye-x-terminal :where(.custom-eye-sw-group, .custom-eye-sw-cell) { background: none; border-style: dashed; border-radius: 0; box-shadow: none; }
+.custom-eye-x-terminal .custom-eye-sw-button { padding: 0; background: none; border: none; }
+.custom-eye-x-terminal .custom-eye-sw-button::before { content: "[ "; }
+.custom-eye-x-terminal .custom-eye-sw-button::after { content: " ]"; }
+.custom-eye-x-terminal .custom-eye-sw-rule { border-top-style: dashed; }
+.custom-eye-x-hud .custom-eye-sw-button { border-radius: 0; }
 
 /* ---- Settings panel: contact colours. Inherits the theme's own text and background. ---- */
 .eyemessage-list { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
 .eyemessage-row { display: flex; align-items: center; gap: 8px; }
 .eyemessage-row input[type="color"] { width: 2.2em; height: 1.6em; padding: 0; border: none; background: none; cursor: pointer; }
 /* SillyTavern gives .menu_button its own display, which would show a hidden Auto button. */
-.eyemessage-row [hidden] { display: none; }
+.eyemessage-settings [hidden] { display: none; }
+.eyemessage-icon { width: 2.2em; text-align: center; }
+/* Solid icons are in the first font and brand icons in the second, which has no bold. */
+.eyemessage-fa { font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands"; font-weight: 900; font-synthesis: none; }
+.eyemessage-row .eyemessage-icon-box { width: 9em; margin: 0; }
+.eyemessage-list .eyemessage-same { width: auto; margin: 0 0 4px 2.8em; }
+.eyemessage-aliases { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: -2px 0 4px 2.8em; font-size: 0.85em; opacity: 0.8; }
+.eyemessage-aliases button { margin-left: 0.2em; padding: 0 0.3em; border: none; background: none; color: inherit; opacity: 0.7; cursor: pointer; }
+.eyemessage-aliases button:hover { opacity: 1; }
 .eyemessage-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eyemessage-count { opacity: 0.6; font-size: 0.85em; }
 .eyemessage-group { margin-top: 8px; font-size: 0.85em; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.06em; }
+.eyemessage-more > summary { cursor: pointer; font-size: 0.85em; opacity: 0.7; }
 .eyemessage-taught { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 2px 0 8px 22px; }
+.eyemessage-scale { display: block; width: 6em; margin: 2px 0 8px; }
+.eyemessage-styles { display: block; width: 100%; margin: 2px 0 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; resize: vertical; }
 .eyemessage-empty { opacity: 0.7; font-style: italic; margin: 6px 0; }

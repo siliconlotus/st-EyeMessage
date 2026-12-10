@@ -1,20 +1,19 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
-import { escapeHtml, parseAttrs, inlineMarks, span } from './html.js';
-import { systemWindowBody } from './system-window.js';
+import { escapeHtml, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
+import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames } from './structure.js';
 
 /**
  * The tags, each with the form shown to the model and what it is for.
  * A new object needs a row here and a `.custom-eye-<tag>` rule in style.css; nothing else lists the tags.
  */
 const TAG_GUIDE = {
-    sms: ['<sms from="Contact name">', 'a phone text, one tag per message. `from` is the sender as the reader\'s phone names them.'],
-    dm: ['<dm app="App name" from="@handle" display_name="Display name">', 'a direct message inside an app, one tag per message. `from` is the account\'s handle. `display_name` is the name that account shows; give it on the account\'s first message in a thread.'],
-    chat: ['<chat title="Channel or stream">', 'a live text chat with many participants: a stream chat, a guild channel, a comment thread. Inside it, one line per message, written `Name: message`.'],
+    sms: ['<sms from="Contact name">', 'a phone text, one tag per message.'],
+    dm: ['<dm app="App name" from="@handle" display_name="Display name">', 'a direct message in an app, one tag per message; `display_name` on the account\'s first message in a thread.'],
+    chat: ['<chat title="Channel or stream">', 'a live chat with many people, one `Name: message` line each.'],
     email: ['<email from="Sender" subject="Subject line">', 'an email.'],
-    letter: ['<letter from="Sender">', 'anything on paper: a letter, a note, a card, a receipt.'],
-    sign: ['<sign>', 'anything posted or painted: a sign, a placard, a chalkboard.'],
-    screen: ['<screen title="What it is">', 'anything else on a display: a terminal, a feed, an app.'],
-    system_window: ['<system_window title="What it shows">', 'a window shown by a game-like System the world itself runs: a status screen, a notification, a quest, a skill gained. Write plain lines, or give it structure with nested tags of your own naming; a tag with `value` and `max` is drawn as a bar.'],
+    document: ['<document from="Sender">', 'anything on paper. Kinds: letter, note, postcard, receipt, parchment, memo. Made: printed, typed, handwritten.'],
+    sign: ['<sign>', 'anything posted, painted or carved. Kinds: chalkboard, whiteboard, gravestone, plaque.'],
+    screen: ['<screen title="What it is">', 'anything else on a display: a terminal, a feed, an app, a record, a game-like System\'s status window. A terminal or a running feed stays as plain lines.'],
 };
 
 /** Tags the model may write. */
@@ -22,63 +21,172 @@ export const TAGS = Object.keys(TAG_GUIDE);
 
 /** What each tag is called in the settings panel. */
 export const TAG_LABELS = {
-    sms: 'Texts', dm: 'App messages', chat: 'Live chats', email: 'Emails', letter: 'Letters and notes',
-    sign: 'Signs', screen: 'Screens', system_window: 'System windows',
+    sms: 'Texts', dm: 'App messages', chat: 'Live chats', email: 'Emails', document: 'Letters and documents',
+    sign: 'Signs', screen: 'Screens',
 };
 
-/** Tags the model is not told about unless they are switched on: they suit only some worlds. */
-const OFF_UNLESS_CHOSEN = new Set(['system_window']);
-/** Whether the model is told about a tag when nothing has been chosen for it. */
-export const taughtByDefault = tag => !OFF_UNLESS_CHOSEN.has(tag);
+// The examples carry most of the teaching; the prose says only what an example cannot show. Each line teaches
+// several things at once, and across them the colours are written in every notation a model may use.
+const SMS_EXAMPLE = `<thread title="Flat 4B"><sms from="Mara" time="9:41 PM">Running late. Save me the seat by the window?</sms>
+Seen 9:43 PM
+<sms from="Jun">Ten minutes, she swears.</sms></thread>`;
+const EMAIL_EXAMPLE = `<thread><email from="Dr. Imogen Hale" subject="Re: Survey dates" time="8:02 AM">We've moved to the 14th. The boat can't take us any sooner.
 
-const MESSAGES_EXAMPLE = `Example, two conversations in one turn:
-Two people answer while the kettle is still filling.
-<thread><sms from="Mara">Running late. Save me the seat by the window?</sms>
-<sms from="Mara">Ten minutes, I swear.</sms></thread>
-<thread><sms from="Tobias">Call me when you are free.</sms></thread>`;
+— Imogen
+<attachment>tide_tables_march.pdf</attachment></email></thread>`;
+const DM_EXAMPLE = `<thread app="Signal"><dm from="@tobias" display_name="Tobias">Call me when you are free.</dm></thread>`;
 
-const SYSTEM_WINDOW_EXAMPLE = `Example, a system window with structure:
-<system_window title="Status">
-<identity><name>Alice</name><class>Wanderer</class><level>4</level></identity>
-<vitals><hp value="42" max="60"/><mp value="18" max="18"/></vitals>
-<attributes><str>7</str><agi>11</agi><int>14</int></attributes>
-<skills><skill level="2">Appraisal</skill><skill level="1" new="true">Night Sight</skill></skills>
-<quest_log><quest status="active">Clear the cellar<reward>40 silver</reward></quest></quest_log>
-</system_window>`;
+const SCREEN_EXAMPLE = `Example, a screen with structure:
+<screen title="MV Corrigan · Engine Room" class="dashboard" color="#ffb000" bg="#140b02" title-style="letter-spacing:0.2em" section-style="border-radius:0">
+<styles><warn>text-shadow:0 0 6px currentColor</warn></styles>
+<heading>214°</heading><speed>11.2 kn</speed><rudder>3° port</rudder>
+<engines><port value=88 max=100 chart=ring color="red" badge="Vibration"/><starboard value=74 max=100 chart=ring color="#3fc1ff"/></engines>
+<tanks><fuel value=62 max=100 chart=column color="color-mix(in srgb, orange 70%, gold)"/><ballast value=40 max=100 chart=column color="blue"/><fresh_water value=85 max=100 chart=column color="#5fe0c0b3"/><lube_oil value=18 max=100 chart=column color="#f00" alert="Low"/></tanks>
+<log><entry time="04:10" class="warn">Bilge pump 2 cycled twice in ten minutes</entry><entry time="05:30">Chief Okafor took the watch</entry></log>
+</screen>`;
+
+const DOCUMENT_EXAMPLE = `<document title="FORM 66-B" class="typed" align="center" color="navy" bg="#e8eef5"><applicant>Nicholas Parsons</applicant><status badge="Pending">Unbound soul</status><sin_affinity value=84 max=100 chart=segments color="#d4203f"/></document>
+<letter from="Mara" color="#1d2a44">Dear Tobias,
+I have been absolutely <span color="crimson">dying</span> to hear from you.
+<signature>Mara</signature></letter>`;
+const SIGN_EXAMPLE = `<sign color="gold" bg="#3b0d0dcc" class="glow">THE GILDED STAG</sign>`;
+
+const HUD_EXAMPLE = `Example, a screen in a built-in theme, with built-in classes and one style of its own:
+<screen title="ISV KESTREL // BRIDGE" class="hud cut">
+<styles><hot>color:#ff3b3b;text-shadow:0 0 8px currentColor</hot></styles>
+<condition class="banner pulse" color="#ff3b3b" alert="Hull breach · Deck 4">Red alert</condition>
+<shields><fore value=34 max=100 chart=ring color="#ff3b3b"/><aft value=91 max=100 chart=ring/><port value=78 max=100 chart=ring/><starboard value=80 max=100 chart=ring/></shields>
+<power><engines value=6 max=10 chart=column/><weapons value=9 max=10 chart=column color="#ff3b3b"/><shields value=8 max=10 chart=column color="#5ab0ff"/><life_support value=3 max=10 chart=column color="#ffb000" alert="Rerouted"/></power>
+<hull value=62 max=100 chart=segments color="#ffb000"/>
+<breach class="breadcrumb">Deck 4 / Aft / Compartment 4Z01</breach>
+<targeting color="#ff3b3b"><contact class="hot flicker">Raider</contact><range>4.2 km</range><bearing>032°</bearing><lock value=87 max=100 chart=segments badge="Locked"/></targeting>
+<comms><msg time="T+00:14">Raider hailing on open channel</msg><msg time="T+00:31">Damage control team to deck 4</msg></comms>
+</screen>`;
 
 /**
  * The instructions injected into the system prompt, for the tags that are switched on. Each tag brings
  * its own line, and its example where it has one; the notes on threads come with texts and app messages.
  * {{user}} is filled in by SillyTavern.
- * @param {string[]} [tags] The tags to teach. Defaults to those taught unless switched off.
+ * @param {string[]} [tags] The tags to teach. Defaults to all of them.
+ * @param {{hud?: boolean, styles?: string[]}} [options] hud: also show the advanced HUD example with the screen one.
+ *   styles: the names of the styles already defined in the chat.
  * @returns {string} Empty when no tag is taught.
  */
-export function instructionFor(tags = TAGS.filter(taughtByDefault)) {
+export function instructionFor(tags = TAGS, { hud = false, styles = [] } = {}) {
+    // Names from the chat go into the system prompt, so only plain short ones, and not too many.
+    const defined = styles.filter(name => /^[a-z][\w-]{0,31}$/i.test(name)).slice(0, 20).map(name => `\`${name}\``).join(', ');
     const taught = TAGS.filter(tag => tags.includes(tag));
     if (!taught.length) return '';
     const has = tag => taught.includes(tag);
     const messages = has('sms') || has('dm');
+    // The objects built on one surface, by the names of those taught: what they hold is said once, for all.
+    const surfaces = ['screen', 'document', 'sign'].filter(has);
+    const objects = surfaces.length === 1 ? `A ${surfaces[0]} holds more than words:`
+        : `${surfaces.map((tag, i) => `${i ? (i === surfaces.length - 1 ? ' and a ' : ', a ') : 'A '}${tag}`).join('')} hold the same things:`;
+    const kinds = has('document') ? 'Kinds and makers go in `class`, as `class="letter typed"`, and a kind may be the tag itself: `<letter>`.'
+        : has('sign') && 'A kind goes in `class`, or is the tag itself: `<chalkboard>`.';
+    const threads = messages ? `Texts and app messages go in one \`<thread>\` per conversation${has('email') ? ', and so does an exchange of emails' : ''}.`
+        : has('email') && 'An exchange of emails goes in one `<thread>`.';
     return [
         `[Diegetic Artifacts: Tags]
-When someone in the scene reads or looks at a written or on-screen thing, give its words inside one of these tags, where a blockquote would otherwise go. The interface draws the object. Write no HTML, styling or markdown for it.`,
-        taught.map(tag => `- \`${TAG_GUIDE[tag][0]}\` ${TAG_GUIDE[tag][1]}`).join('\n'),
-        messages && `Texts and app messages go inside \`<thread>\`, one \`<thread>\` per conversation, with its messages in order. A different person or group is a different thread. An app thread can name its app once, as \`<thread app="App name">\`. A group conversation that has a name carries it as \`<thread title="Group name">\`. A message can optionally carry a timestamp, as \`time="9:41 PM"\`. A plain line between messages in a thread is shown as a note, such as a date or \`Seen 2:14 PM\`.`,
-        messages && `{{user}}'s own sent messages appear in the history as \`<sms to="Recipient">\` or \`<dm to="Recipient">\`, with {{user}}'s own handle as \`from\` where one is used.`,
-        `Inside the tag are only the object's own words, in its writer's voice and habits. Narration and reactions stay outside it, in plain prose. A turn in which nobody reads anything uses none of these tags.`,
-        has('sms') && MESSAGES_EXAMPLE,
-        has('system_window') && SYSTEM_WINDOW_EXAMPLE,
+When someone in the scene reads or looks at a written or on-screen thing, give its words inside one of these tags, where a blockquote would otherwise go. Inside the tag go only the object's own words, in its writer's voice; narration stays outside. A turn in which nobody reads anything uses none.`,
+        [...taught.map(tag => `- \`${TAG_GUIDE[tag][0]}\` ${TAG_GUIDE[tag][1]}`), kinds].filter(Boolean).join('\n'),
+        [threads, messages && `{{user}}'s own messages appear in the history as \`<sms to="…">\` or \`<dm to="…">\`.`].filter(Boolean).join(' '),
+        surfaces.length && `${objects} nested tags of your own naming, one fact to a tag, and \`color\`, \`bg\`, \`align\`, \`style\` and \`class\` on any tag. Charts: \`chart=ring\`, \`column\` or \`segments\`, else a bar. Looks for \`class\`: banner, glow, pulse, blink, flicker, cut, brackets, scanlines, ticks, runes, caps, inline, stacked${has('screen') ? '; on a screen, also the themes hud, dashboard and terminal' : ''}. \`<styles>\` names your own CSS for the whole chat: define each style once, and never repeat it.`,
+        surfaces.length && defined && `Styles already defined in this chat, to use with \`class\`: ${defined}.`,
+        messages && `Example, ${has('sms') && has('dm') ? 'two conversations' : 'a conversation'} in one turn:\n${has('sms') ? 'Two people answer' : 'A friend answers'} while the kettle is still filling.\n${[has('sms') && SMS_EXAMPLE, has('dm') && DM_EXAMPLE].filter(Boolean).join('\n')}`,
+        has('email') && `Example, an email:\n${EMAIL_EXAMPLE}`,
+        has('screen') && SCREEN_EXAMPLE,
+        (has('document') || has('sign')) && `Example, ${[has('document') && 'paper', has('sign') && 'a board'].filter(Boolean).join(' and ')}:\n${[has('document') && DOCUMENT_EXAMPLE, has('sign') && SIGN_EXAMPLE].filter(Boolean).join('\n')}`,
+        has('screen') && hud && HUD_EXAMPLE,
     ].filter(Boolean).join('\n\n');
 }
 
 /** Number of sender hues. style.css defines one `.custom-eye-hue-N` class per bucket. */
 export const HUES = 24;
 
-// The attribute part allows ">" inside a quoted value, e.g. subject="Q3 > Q2".
-const TAG_RE = new RegExp(`<(${[...TAGS, 'thread'].join('|')})\\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\\s\\S]*?)</\\1>`, 'gi');
+/** The words a model may use for an object without being taught them: its kinds, each a tag of its own, and a
+ *  few plain names for the object itself. The word is added to the class, so <receipt> is <document
+ *  class="receipt">, and a saved style of that name restyles every one. None is taught, so they cost nothing in
+ *  the instruction. Where a word already means something in web code, that meaning wins: a card is a panel on a
+ *  screen, not a greeting card. No word is the name of an HTML element, so markup stays markup. A former name
+ *  that older chats still hold (system_window) is among them. */
+export const KINDS = {
+    document: ['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'parchment', 'scroll', 'memo', 'report', 'contract',
+        'newspaper', 'poster', 'telegram', 'receipt', 'invoice', 'bill', 'ticket', 'doc', 'paper'],
+    sign: ['placard', 'plaque', 'billboard', 'nameplate', 'noticeboard', 'chalkboard', 'blackboard',
+        'whiteboard', 'neon', 'graffiti', 'gravestone', 'headstone', 'tombstone'],
+    screen: ['hud', 'dashboard', 'terminal', 'console', 'status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor',
+        'display', 'interface', 'log', 'notification', 'phone', 'system_window'],
+};
+const ALIAS = Object.fromEntries(Object.entries(KINDS).flatMap(([tag, words]) => words.map(word => [word, [tag, word]])));
+
+/** The names of HTML elements, which a message may hold as markup. No alias or style takes one as a tag. */
+export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article aside audio b base basefont bdi bdo big
+    blink blockquote body br button canvas caption center cite code col colgroup data datalist dd del details dfn dialog
+    dir div dl dt em embed fieldset figcaption figure font footer form frame frameset g h1 h2 h3 h4 h5 h6 head header
+    hgroup hr html i iframe img input ins kbd label legend li link main map mark marquee math menu meta meter nav nobr
+    noembed noframes noscript object ol optgroup option output p param path picture plaintext pre progress q rp rt ruby
+    s samp script search section select slot small source span strike strong style sub summary sup svg table tbody td
+    template textarea tfoot th thead time title tr track tt u ul var video wbr xmp`.split(/\s+/));
+
+/** The objects built on one surface. A document and a sign are built like a screen and take everything it
+ *  can hold; they change only its defaults, such as keeping their own colours instead of the theme's. */
+const SURFACES = new Set(['screen', 'document', 'sign']);
+
+// What set a document, and so its letterforms. A kind brings its own, and a maker named in the class
+// overrides it, the last one named if there are several. With neither, a document is printed.
+const KIND_MAKER = { letter: 'hand', note: 'hand', postcard: 'hand', diary: 'hand', journal: 'hand',
+    receipt: 'till', invoice: 'till', bill: 'till', ticket: 'till' };
+const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' };
+const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1)
+    ?? words.map(w => KIND_MAKER[w]).find(Boolean) ?? 'printed';
+// Kinds that are written on, by hand or as prose: a tag inside one is a run of the writing, not a row of a form.
+const WRITING = new Set(['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'whiteboard', 'chalkboard', 'blackboard']);
+
+// A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
+// a built-in look, a maker or an HTML element. Such a style still works as a class.
+const RESERVED = new Set([...TAGS, 'thread', 'styles', ...Object.keys(ALIAS), ...BUILT_INS, ...Object.keys(MAKER), ...HTML_ELEMENTS]);
+const styleTags = () => chatStyleNames().filter(name => /^[a-z][\w-]*$/.test(name) && !RESERVED.has(name));
+
+// The tags to find: the taught ones, their kinds, and the chat's styles. The attribute part allows ">" inside a
+// quoted value, e.g. subject="Q3 > Q2". Built again only when the chat's style names change.
+let tagRe, tagReFor;
+function tagPattern() {
+    const names = [...TAGS, 'thread', ...Object.keys(ALIAS), ...styleTags()].join('|');
+    if (names !== tagReFor) [tagRe, tagReFor] = [new RegExp(`<(${names})\\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\\s\\S]*?)</\\1>`, 'gi'), names];
+    return tagRe;
+}
 const CHAT_LINE = /^([^:\n]{1,32}?):\s+(\S.*)$/;
 
+// Code: a fenced block, or a span in backticks on one line. A tag in code is quoted, not written: "use the `<screen>` tag".
+const CODE = /(```|~~~)[\s\S]*?\1|(`+)[^`\n]+?\2(?!`)/g;
+
+/**
+ * The tags in a text, outside code, each as [whole, tag, attributes, body] with its index, as matchAll gives them.
+ * Matching runs on a copy with the "<" in code and in <styles> hidden; what is returned is the text itself. A
+ * style's definition is read, not drawn, though its name may be a tag.
+ */
+const hide = inside => inside.replace(/</g, '\u0001');
+function* tagsIn(text) {
+    const masked = (text.includes('`') || text.includes('~~~') ? text.replace(CODE, hide) : text)
+        .replace(/(<styles>)([\s\S]*?)(?=<\/styles>)/gi, (_, open, inside) => open + hide(inside));
+    for (const m of masked.matchAll(tagPattern())) {
+        const end = m.index + m[0].length;
+        const bodyStart = end - m[1].length - 3 - m[3].length;
+        const found = [text.slice(m.index, end), m[1], text.slice(m.index + 1 + m[1].length, bodyStart - 1), text.slice(bodyStart, end - m[1].length - 3)];
+        found.index = m.index;
+        yield found;
+    }
+}
+
+// The address an email sender may have after the name: "Bob <bob@example.com>".
+const ADDRESS = /(?<=\S)\s*<([^<>\s]+@[^<>\s]+)>\s*$/;
+/** A name as it reads, without that address: "Bob <bob@example.com>" is Bob. */
+const plainName = name => unescapeHtml(name).replace(ADDRESS, '');
+
 /** "Bob Smith", "bob smith " and "@Bob_Smith" are one sender. Also used as the CSS key for a name. */
-export const normaliseName = name => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+export const normaliseName = name => plainName(name).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 /** Stable hue bucket for a sender name: FNV-1a over the normalised name, modulo the bucket count. */
 export function hueOf(name) {
@@ -126,6 +234,11 @@ const threadTitle = t => t.title || t.name || t.display_name || t['display-name'
 function readMessage(rawTag, rawAttrs, thread = {}) {
     const a = parseAttrs(rawAttrs);
     let tag = rawTag.toLowerCase();
+    const [aliased, ...implied] = ALIAS[tag] ?? (styleTags().includes(tag) ? ['screen', tag] : []);
+    if (aliased) tag = aliased;
+    // On a surface, type= is read as class: it is the word some models reach for to say what a thing is.
+    const cls = [...implied, a.class, SURFACES.has(tag) && a.type].filter(Boolean).join(' ');
+    if (cls) a.class = cls;
     a.app ||= thread.app;
     if (isPhone(a.app)) {
         a.app = '';
@@ -134,8 +247,38 @@ function readMessage(rawTag, rawAttrs, thread = {}) {
     return [tag, a];
 }
 
-const bodyHtml = raw => `<span class="eye-body">${inlineMarks(raw.trim()).replace(/\r?\n/g, '<br>')}</span>`;
-const noteHtml = raw => span('eye-note', inlineMarks(raw.trim()).replace(/\r?\n/g, '<br>'));
+const bodyHtml = raw => `<span class="eye-body">${lines(inlineMarks(raw.trim()))}</span>`;
+
+// A tag in writing, with its attributes (">" allowed inside a quoted value) and what it holds.
+const RUN = /<([a-z][\w-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1>/gi;
+const COLOUR_OR_STYLE = /\s(?:style|colou?r)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+// HTML whose content is text as written, where a tag is quoted rather than meant.
+const VERBATIM = new Set(['code', 'pre', 'kbd', 'samp', 'script', 'style', 'textarea', 'xmp', 'plaintext']);
+/** Writing with tags in it: an HTML element is markup and stays inline, taking `color` as well, for a model that
+ *  writes <span color="red">. Any other tag is a run of the writing on a line of its own, never labelled, which
+ *  may take color, style, class and align. <title> is read as writing: in a message it could only be hidden. */
+function runsIn(raw) {
+    return raw.replace(RUN, (whole, name, rawAttrs, inside) => {
+        const a = parseAttrs(rawAttrs);
+        const colour = safeColour(a.color ?? a.colour ?? '');
+        const lower = name.toLowerCase();
+        if (HTML_ELEMENTS.has(lower) && lower !== 'title') {
+            if (VERBATIM.has(lower)) return whole;
+            // The style goes at the end of the tag, built apart, since a quoted value may itself hold a ">".
+            const style = colour ? withStyle('<x>', `color:${colour}`, a.style).slice(2, -1) : '';
+            return `<${name}${colour ? rawAttrs.replace(COLOUR_OR_STYLE, '') : rawAttrs}${style}>${runsIn(inside)}</${name}>`;
+        }
+        const align = safeAlign(a.align ?? a['text-align']);
+        const run = withStyle(`<span class="${['eye-run', ...builtIns(a)].join(' ')}">`, colour && `color:${colour}`, align && `text-align:${align}`, ownCss(a));
+        return `\u0002${run}${runsIn(inside.trim())}</span>\u0003`;
+    });
+}
+// A run is a line of its own, so the line break written before or after it is the run's own, not an extra one.
+// A blank line before one is kept as a gap, since a browser draws no break before a line of its own.
+const writingHtml = raw => `<span class="eye-body">${lines(inlineMarks(runsIn(raw.trim()))
+    .replace(/(?:\r?\n[ \t]*){2,}\u0002<span class="eye-run/g, '\u0002<span class="eye-run eye-gap')
+    .replace(/\r?\n[ \t]*\u0002/g, '').replace(/\u0003[ \t]*\r?\n/g, '').replace(/[\u0002\u0003]/g, ''))}</span>`;
+const noteHtml = raw => span('eye-note', lines(inlineMarks(raw.trim())));
 
 // The name an account shows beside its handle. Models write the attribute several ways.
 const displayName = a => a.display_name || a['display-name'] || a.displayname || '';
@@ -164,6 +307,7 @@ function writer(a, own, userName, names) {
         : span('eye-who', escapeHtml(base));
     return {
         outgoing,
+        display,
         who: outgoing ? 'out' : `in|${key}`,
         sender: senderMarks(outgoing ? '' : a.from || ''),
         head: span('eye-head', label + span('eye-time', escapeHtml(a.time || ''))),
@@ -187,28 +331,186 @@ function panelOpen(tag, app, to, title = '') {
     return `<div class="${classes.filter(Boolean).join(' ')}">${span('eye-thread', line)}`;
 }
 
-/** A <thread>: everything inside is one conversation, drawn on one panel. Text between messages becomes a note line. */
+/** Who an email is from and to: a badge with the sender's initial, the name, the address, the To line and the time. */
+function emailHead(a, w, userName) {
+    const raw = a.from || (w.outgoing ? userName : '');
+    const name = w.display || plainName(raw);
+    const address = unescapeHtml(raw).match(ADDRESS)?.[1] ?? (w.display ? raw : '');
+    const initial = name.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase();
+    const badge = initial ? `<span class="eye-badge" aria-hidden="true">${escapeHtml(initial)}</span>` : '';
+    // The time comes first so that it floats beside the name, and the lines under it keep the full width.
+    const names = span('eye-time', escapeHtml(a.time || '')) + span('eye-who', escapeHtml(name)) + span('eye-handle', escapeHtml(address))
+        + span('eye-to', a.to ? `To ${escapeHtml(people(a.to).map(plainName).join(', '))}` : '');
+    return span('eye-head', badge + span('eye-names', names));
+}
+
+/** A subject without the RE and FWD in front. */
+const withoutPrefixes = subject => subject.replace(/^(?:(?:re|fwd?)\s*:\s*)+/i, '');
+
+/** The subject, with a leading RE or FWD in a pill. One is taken: "FWD: Re: Lease" keeps its "Re:". */
+function emailSubject(subject) {
+    const [, prefix, rest] = subject.match(/^(re|fwd?)\s*:\s*(\S.*)$/i) ?? ['', '', subject];
+    return span('eye-re', prefix.toUpperCase()) + escapeHtml(rest);
+}
+
+// What a file is, for its icon: by its extension, or by a Font Awesome name a model gives as `icon`.
+const FILE_KIND = Object.fromEntries(Object.entries({
+    pdf: 'pdf', word: 'doc docx odt rtf pages', excel: 'xls xlsx ods numbers', csv: 'csv tsv', powerpoint: 'ppt pptx odp key',
+    image: 'png jpg jpeg gif webp svg heic bmp tif tiff', zipper: 'zip rar 7z tar gz tgz', audio: 'mp3 wav m4a ogg flac aac',
+    video: 'mp4 mov avi mkv webm', code: 'js ts py html css json xml c cpp h java rb go rs sh', lines: 'txt md log',
+}).flatMap(([kind, exts]) => exts.split(' ').map(ext => [ext, kind])));
+const ICON_KIND = new Set([...Object.values(FILE_KIND), 'file', 'paperclip']);
+const fileKind = (name, icon = '') => {
+    const named = icon.toLowerCase().match(/^fa-(?:file-)?([\w-]+)$/)?.[1];
+    return ICON_KIND.has(named) ? named : FILE_KIND[name.toLowerCase().match(/\.(\w+)$/)?.[1]] ?? '';
+};
+// A file on an email: <attachment filename="plan.pdf"/>, or the name between the tags.
+const ATTACHMENT = /<attachment\b((?:[^>"']|"[^"]*"|'[^']*')*?)\/?>(?:([^<]*)<\/attachment>)?/gi;
+
+/** An email's paragraphs, with a closing line such as "— Frank" apart from them, and its attachments: the
+ *  <attachment> tags in it, and the older `attachments` attribute, a list with commas between. */
+function emailBody(raw, attachments = '') {
+    const found = people(attachments).map(name => [name, '']);
+    raw = raw.replace(ATTACHMENT, (_, rawAttrs, inside = '') => {
+        const a = parseAttrs(rawAttrs);
+        const name = (a.filename || a.name || a.file || inside).trim();
+        if (name) found.push([name, a.icon ?? '']);
+        return '';
+    }).replace(/<\/?attachments\b[^>]*>/gi, '');
+    const text = inlineMarks(raw.trim());
+    const [, main, signoff] = text.match(/^([\s\S]*\S)\s*\n[ \t]*((?:[—–]|--).{1,60})$/) ?? ['', text, ''];
+    // SillyTavern squashes a blank line made of <br>s, so each paragraph is a block of its own.
+    const paragraphs = main.split(/\r?\n(?:[ \t]*\r?\n)+/).map(p => span('eye-par', lines(p))).join('');
+    const files = found.map(([name, icon]) => span(['eye-file', fileKind(name, icon) && `eye-file-${fileKind(name, icon)}`].filter(Boolean).join(' '), escapeHtml(name))).join('');
+    return span('eye-body', paragraphs + span('eye-par eye-signoff', signoff)) + span('eye-files', files);
+}
+
+/** The start of an object's container. A surface (a screen, a document, a sign) may paint itself with `color`
+ *  and `bg`, take built-in looks and saved styles by `class`, and override anything with `style`. */
+function boxOpen(tag, a, w, themed) {
+    const surface = SURFACES.has(tag);
+    const classes = ['eye', `eye-${tag}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
+        a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []),
+        // A kind of paper or board may bring a look of its own, such as a receipt's narrow roll or a chalkboard's frame.
+        ...classNames(a).filter(word => tag !== 'screen' && KINDS[tag]?.includes(word)).map(word => `eye-k-${word}`), tag === 'document' && `eye-${makerOf(classNames(a))}`];
+    // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
+    // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the
+    // display's ground, the paper, the board). Both paint the box itself, so they are taken as given rather
+    // than mixed towards the reader's text colour. A screen sits on the reader's theme, so its names are the
+    // tuned ones; paper and boards have colours of their own, so theirs are the names exactly as CSS has them.
+    const colour = tag === 'document' || tag === 'sign' ? exactColour : value => safeColour(value, surface);
+    const accent = themed && colour(a.color ?? a.colour);
+    const ground = surface && colour(a.bg ?? a.background);
+    return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, accent && `--element-accent:${accent}`,
+        surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
+        themed && (surface ? ownCss(a) : a.style));
+}
+
+const subjectOf = a => a.subject || a.title || '';
+/** What an email is about, without the RE and FWD in front: how a reply is told from an email on something else. */
+const topicOf = a => withoutPrefixes(subjectOf(a)).toLowerCase();
+
+/**
+ * Emails that follow each other, as one card; one alone is a card by itself. An email repeats no subject the
+ * card already shows. `group` is the title of the thread they are in.
+ * @param {{a: Record<string, string>, w: ReturnType<typeof writer>, rawBody: string}[]} emails
+ */
+function emailsHtml(emails, userName, group = '') {
+    let topic = '';
+    const boxes = emails.map(({ a, w, rawBody }, i) => {
+        const top = i || withoutPrefixes(group).toLowerCase() === topicOf(a) ? '' : span('eye-thread', span('eye-group', escapeHtml(group)));
+        const repeats = i > 0 && (!topicOf(a) || topicOf(a) === topic);
+        topic = topicOf(a) || topic;
+        const title = repeats ? '' : span('eye-title', emailSubject(subjectOf(a)));
+        return `${boxOpen('email', a, w, true)}${top}${title}${emailHead(a, w, userName)}${emailBody(rawBody, a.attachments ?? a.attachment)}</div>`;
+    }).join('');
+    return `\n\n${emails.length > 1 ? `<div class="eye-mails">${boxes}</div>` : boxes}\n\n`;
+}
+
+/** Anything else that is not a text or an app message, in a container of its own. */
+function objectHtml(tag, a, rawBody, w, own, group = '') {
+    if (tag === 'chat') {
+        // `title` is the channel's own name. `channel` only says what kind it is ("party", "whisper"),
+        // which is all a game's chat command knows; the heading is then made from that.
+        const kind = (a.channel || '').replace(/^./, c => c.toUpperCase());
+        const heading = a.title || group || [kind, a.to && `to ${people(a.to).join(', ')}`].filter(Boolean).join(' ');
+        return `\n\n<div class="eye eye-chat">${span('eye-title', escapeHtml(heading))}${chatRows(rawBody, own)}</div>\n\n`;
+    }
+    const top = span('eye-thread', span('eye-group', escapeHtml(group))
+        + span('eye-to', w.outgoing && a.to ? `To ${escapeHtml(people(a.to).join(', '))}` : ''));
+    // A surface holds nested tags as a hierarchy rather than lines, unless it is written on: a tag in a letter
+    // or on a whiteboard is a run of the writing.
+    const surface = SURFACES.has(tag);
+    const writing = surface && classNames(a).some(word => WRITING.has(word));
+    const structured = surface && !writing;
+    const align = surface && safeAlign(a.align ?? a['text-align']);
+    const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && `text-align:${align}`, surface && a['title-style']);
+    const nested = structured ? structuredBody(rawBody, { sectionStyle: a['section-style'] }) : null;
+    // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
+    const text = rawBody.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
+    return `\n\n${boxOpen(tag, a, w, surface)}${top}${w.head}${title}${nested ?? (writing ? writingHtml(text) : bodyHtml(text))}</div>\n\n`;
+}
+
+/**
+ * A <thread>: the messages inside are one conversation, drawn on one panel. Text between them becomes a note
+ * line. Emails that follow each other are one card, and any other object stands on its own; both end the panel.
+ */
 function threadPanel(rawAttrs, rawBody, own, userName, names) {
     const t = parseAttrs(rawAttrs);
+    let out = '';
     let html = '';
     let first = null;
     let prevWho = null;
     let last = 0;
-    const note = (text) => { if (text.trim()) { html += noteHtml(text); prevWho = null; } };
-    for (const m of rawBody.matchAll(TAG_RE)) {
+    let emails = [];
+    let group = threadTitle(t); // on the first object; a panel always carries it
+    const closeEmails = () => {
+        if (!emails.length) return;
+        out += emailsHtml(emails, userName, group);
+        emails = [];
+        group = '';
+    };
+    const note = (text) => { if (text.trim()) { closeEmails(); html += noteHtml(text); prevWho = null; } };
+    const closePanel = (besideObject = !!out) => {
+        if (!html) return;
+        // Plain lines between emails, with no message among them, need no panel.
+        if (!first && besideObject) {
+            out += `\n\n<div>${html}</div>\n\n`;
+            html = '';
+            return;
+        }
+        group = '';
+        const app = isPhone(t.app) ? '' : t.app || first?.a.app || '';
+        out += `\n\n${panelOpen(first?.tag ?? (app ? 'dm' : 'sms'), app, first?.outgoing ? first.a.to : '', threadTitle(t))}${html}</div>\n\n`;
+        html = '';
+        first = prevWho = null;
+    };
+    for (const m of tagsIn(rawBody)) {
         note(rawBody.slice(last, m.index));
         last = m.index + m[0].length;
-        if (!MESSAGE_TAGS.has(m[1].toLowerCase())) { note(m[3]); continue; }
-        const [tag, a] = readMessage(m[1], m[2], t);
+        // The thread's app is its messages' app.
+        const [tag, a] = readMessage(m[1], m[2], MESSAGE_TAGS.has(m[1].toLowerCase()) ? t : {});
         const w = writer(a, own, userName, names);
+        if (!MESSAGE_TAGS.has(tag)) {
+            closePanel(true);
+            if (tag === 'email') {
+                emails.push({ a, w, rawBody: m[3] });
+                continue;
+            }
+            closeEmails();
+            out += objectHtml(tag, a, m[3], w, own, group);
+            group = '';
+            continue;
+        }
+        closeEmails();
         first ??= { tag, a, outgoing: w.outgoing };
         html += bubble(tag, a, m[3], w, prevWho);
         prevWho = w.who;
     }
     note(rawBody.slice(last));
-    if (!html) return '';
-    const app = isPhone(t.app) ? '' : t.app || first?.a.app || '';
-    return `\n\n${panelOpen(first?.tag ?? (app ? 'dm' : 'sms'), app, first?.outgoing ? first.a.to : '', threadTitle(t))}${html}</div>\n\n`;
+    closePanel();
+    closeEmails();
+    return out;
 }
 
 /**
@@ -217,6 +519,7 @@ function threadPanel(rawAttrs, rawBody, own, userName, names) {
  * Texts and app messages are drawn as conversations, each on its own panel. A <thread> is one conversation.
  * Messages outside a <thread> are grouped by who is in them: one app and the people other than the user,
  * for as long as such messages follow each other. A message with different people starts a new panel.
+ * Emails outside a <thread> that follow each other on one subject share a card.
  *
  * Each container is emitted on a single line with blank lines around it, so Markdown passes it through as
  * one block. Class names carry no `custom-` prefix: SillyTavern's sanitiser adds it.
@@ -230,9 +533,15 @@ export function renderArtifacts(mes, own = new Set(), userName = '') {
     let last = 0;
     const names = new Map(); // display names given so far in this message, by handle
     let open = null; // the panel being filled with messages that stand outside a <thread>: { key, who }
-    const close = () => { if (open) { out += '</div>\n\n'; open = null; } };
+    let emails = []; // emails outside a <thread> that go on one card
+    const close = () => {
+        if (open) out += '</div>\n\n';
+        if (emails.length) out += emailsHtml(emails, userName);
+        open = null;
+        emails = [];
+    };
 
-    for (const match of mes.matchAll(TAG_RE)) {
+    for (const match of tagsIn(mes)) {
         const [whole, rawTag, rawAttrs, rawBody] = match;
         const between = mes.slice(last, match.index);
         last = match.index + whole.length;
@@ -247,24 +556,18 @@ export function renderArtifacts(mes, own = new Set(), userName = '') {
         const app = a.app || '';
         const w = writer(a, own, userName, names);
 
-        if (tag === 'chat') {
-            close();
-            // `title` is the channel's own name. `channel` only says what kind it is ("party", "whisper"),
-            // which is all a game's chat command knows; the heading is then made from that.
-            const kind = (a.channel || '').replace(/^./, c => c.toUpperCase());
-            const heading = a.title || [kind, a.to && `to ${people(a.to).join(', ')}`].filter(Boolean).join(' ');
-            out += `${between}\n\n<div class="eye eye-chat">${span('eye-title', escapeHtml(heading))}${chatRows(rawBody, own)}</div>\n\n`;
+        if (tag === 'email') {
+            const joins = emails.length && topicOf(a) && topicOf(a) === topicOf(emails[0].a) && !between.trim();
+            if (!joins) {
+                close();
+                out += between;
+            }
+            emails.push({ a, w, rawBody });
             continue;
         }
         if (!MESSAGE_TAGS.has(tag)) {
             close();
-            const classes = ['eye', `eye-${tag}`, w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls, app && `eye-app-${normaliseName(app)}`];
-            const recipient = span('eye-thread', span('eye-to', w.outgoing && a.to ? `To ${escapeHtml(people(a.to).join(', '))}` : ''));
-            const title = span('eye-title', escapeHtml(a.subject || a.title || ''));
-            // A system window may hold nested tags; it is then drawn as a hierarchy, not as lines.
-            const nested = tag === 'system_window' ? systemWindowBody(rawBody) : null;
-            const body = nested ?? bodyHtml(rawBody);
-            out += `${between}\n\n<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>${recipient}${w.head}${title}${body}</div>\n\n`;
+            out += between + objectHtml(tag, a, rawBody, w, own);
             continue;
         }
 
@@ -283,14 +586,15 @@ export function renderArtifacts(mes, own = new Set(), userName = '') {
 }
 
 /**
- * Lists who appears in a message's tags, for the colour picker.
+ * Lists who appears in a message's tags, for the colour picker. Only where a colour is drawn: on texts, app
+ * messages, emails and live chats.
  * `kind` is "sender" for a `from` on a message tag and "chat" for a name in a live chat.
  * @returns {{name: string, kind: 'sender'|'chat'}[]}
  */
 export function collectContacts(mes) {
     const found = [];
     if (!mes || !mes.includes('<')) return found;
-    for (const [, rawTag, rawAttrs, rawBody] of mes.matchAll(TAG_RE)) {
+    for (const [, rawTag, rawAttrs, rawBody] of tagsIn(mes)) {
         if (rawTag.toLowerCase() === 'thread') {
             found.push(...collectContacts(rawBody));
         } else if (rawTag.toLowerCase() === 'chat') {
@@ -298,9 +602,9 @@ export function collectContacts(mes) {
                 const m = line.trim().match(CHAT_LINE);
                 if (m) found.push({ name: m[1].trim(), kind: 'chat' });
             }
-        } else {
+        } else if (/^(?:sms|dm|email)$/i.test(rawTag)) {
             const from = parseAttrs(rawAttrs).from;
-            if (from) found.push({ name: from, kind: 'sender' });
+            if (from) found.push({ name: plainName(from), kind: 'sender' });
         }
     }
     return found;
@@ -314,7 +618,7 @@ export function collectContacts(mes) {
 const WORD = String.raw`[\p{L}\p{N}\p{Extended_Pictographic}\u200D\uFE0F_.'’-]+`;
 const RECIPIENT = String.raw`(@?${WORD}(?: (?!(?:on|via|as) )${WORD}){0,2})`;
 const APP = String.raw`(?: (?:on|via) ((?!as )${WORD}(?: (?!as )${WORD})?))?`;
-const AS = String.raw`(?: as (@?${WORD}))?`;
+const AS = String.raw`(?: (?:as|from(?= @)) (@?${WORD}))?`;
 // keyword, then everything up to the colon that ends the heading, then the message.
 // The heading may hold one clock colon ("Bob 10:29PM:").
 // With no heading at all ("email: thanks") the line answers the most recent conversation of its kind.
@@ -358,7 +662,7 @@ function buildTag(kind, { from, to, app, subject, time }, body) {
 }
 
 /** The subject of a reply to an email: the same subject under one "Re:". */
-const replySubject = prev => prev.subject ? `Re: ${prev.subject.replace(/^(?:(?:re|fwd?)\s*:\s*)+/i, '')}` : '';
+const replySubject = prev => prev.subject ? `Re: ${withoutPrefixes(prev.subject)}` : '';
 
 /**
  * Reads one typed line. Returns null when it is prose.
@@ -410,10 +714,13 @@ export function conversationsIn(mes, own = new Set()) {
         const unique = names.filter((n, i) => names.findIndex(x => normaliseName(x) === normaliseName(n)) === i);
         if (unique.length) found.push({ kind, to: unique.join(', '), app: app || '', subject: subject || '' });
     };
-    for (const [, rawTag, rawAttrs, rawBody] of mes.matchAll(TAG_RE)) {
+    for (const [, rawTag, rawAttrs, rawBody] of tagsIn(mes)) {
         if (rawTag.toLowerCase() === 'thread') {
             const t = parseAttrs(rawAttrs);
-            const inside = [...rawBody.matchAll(TAG_RE)].filter(m => MESSAGE_TAGS.has(m[1].toLowerCase())).map(m => readMessage(m[1], m[2], t));
+            const all = [...tagsIn(rawBody)].map(m => readMessage(m[1], m[2], MESSAGE_TAGS.has(m[1].toLowerCase()) ? t : {}));
+            // An email in a thread is answered to its sender, like any other.
+            for (const [tag, a] of all) if (tag === 'email') add(tag, others(a), a.app, a.subject);
+            const inside = all.filter(([tag]) => MESSAGE_TAGS.has(tag));
             if (!inside.length) continue;
             // A group that has a name is answered by that name.
             const to = threadTitle(t) ? [threadTitle(t)] : inside.flatMap(([, a]) => others(a));
@@ -429,7 +736,7 @@ export function conversationsIn(mes, own = new Set()) {
 /**
  * Turns the typed shorthand in a user message into tags.
  * The line starts with "text" (or "sms"), "dm" or "email", then the recipient, then a colon.
- * A clock time may follow the recipient. Only "dm" takes "on App" (or "via App") and "as @screenname".
+ * A clock time may follow the recipient. Only "dm" takes "on App" (or "via App") and "as @screenname" (or "from @screenname").
  *   text Bob: running late                             -> <sms to="Bob">running late</sms>
  *   text bob: running late                             -> the same, once Bob is a name in the chat's messages
  *   text Bob 10:29PM: hey                              -> <sms to="Bob" time="10:29 PM">hey</sms>
@@ -463,7 +770,7 @@ export function expandShorthand(mes, handles = {}, canon = () => null, info = {}
     // A line inside a tag that is already there belongs to that message, so only the text between tags is read.
     let out = '';
     let at = 0;
-    for (const match of mes.matchAll(TAG_RE)) {
+    for (const match of tagsIn(mes)) {
         out += expand(mes.slice(at, match.index)) + match[0];
         at = match.index + match[0].length;
     }
@@ -525,7 +832,7 @@ export const ANY_CHANNEL = '#';
 export function channelsIn(mes) {
     const found = [];
     if (!mes || !mes.includes('<')) return found;
-    for (const [, rawTag, rawAttrs] of mes.matchAll(TAG_RE)) {
+    for (const [, rawTag, rawAttrs] of tagsIn(mes)) {
         const title = rawTag.toLowerCase() === 'chat' && parseAttrs(rawAttrs).title;
         if (title) found.push(title);
     }
@@ -606,7 +913,7 @@ export function wrapThreads(text) {
         if (run?.count > 1) out = `${out.slice(0, run.start)}<thread>${out.slice(run.start)}</thread>`;
         run = null;
     };
-    for (const m of text.matchAll(TAG_RE)) {
+    for (const m of tagsIn(text)) {
         const between = text.slice(at, m.index);
         at = m.index + m[0].length;
         const a = parseAttrs(m[2]);
@@ -627,7 +934,7 @@ export function wrapThreads(text) {
 export function namesIn(mes) {
     const found = [];
     if (!mes || !mes.includes('<')) return found;
-    for (const [, rawTag, rawAttrs, rawBody] of mes.matchAll(TAG_RE)) {
+    for (const [, rawTag, rawAttrs, rawBody] of tagsIn(mes)) {
         if (rawTag.toLowerCase() === 'thread') { found.push(...namesIn(rawBody)); continue; }
         const a = parseAttrs(rawAttrs);
         found.push(...[a.from, ...people(a.to)].filter(Boolean));
@@ -770,15 +1077,68 @@ export function autoHex(name) {
 const CHAT_PANEL = [24, 24, 27];
 
 /**
- * The CSS rule for one picked colour. The pick is the bubble background; the text colour on it is
+ * The CSS rule for one picked colour, for a name's key or several. The pick is the bubble background; the text colour on it is
  * black or white, whichever reads better; the name colour for the dark live chat panel is the pick,
  * lightened if it would be too dark to read there.
  */
-export function overrideRule(key, hex) {
+export function overrideRule(keys, hex) {
     const rgb = hexToRgb(hex);
     const fg = contrast(rgb, [255, 255, 255]) >= contrast(rgb, [0, 0, 0]) ? '#ffffff' : '#000000';
     let nick = rgb;
     for (let i = 0; i < 20 && contrast(nick, CHAT_PANEL) < 4.5; i++) nick = nick.map(v => v + (255 - v) * 0.15);
-    const selector = `.mes_text [data-from="${key.replace(/["\\]/g, '\\$&')}"]`;
-    return `${selector} { --eye-bg: ${hex}; --eye-fg: ${fg}; --eye-name: ${fg}; --eye-nick: ${rgbToHex(nick)}; }`;
+    return `${fromSelector(keys)} { --element-bg: ${hex}; --element-fg: ${fg}; --element-name: ${fg}; --element-nick: ${rgbToHex(nick)}; }`;
+}
+
+const fromSelector = keys => [keys].flat().map(key => `.mes_text [data-from="${key.replace(/["\\]/g, '\\$&')}"]`).join(', ');
+
+/**
+ * The CSS rules for the picked colours, and for aliases: all of a person's names are drawn in the main
+ * name's colour, picked or automatic.
+ * @param {{colors: Record<string, string>, aliases: Record<string, string>}} store
+ * @returns {string[]}
+ */
+export function pickRules({ colors, aliases }) {
+    const people = new Map(Object.keys(colors).filter(key => !Object.hasOwn(aliases, key)).map(key => [key, []]));
+    for (const [key, main] of Object.entries(aliases)) people.set(main, [...people.get(main) ?? [], key]);
+    return [...people].map(([main, others]) => {
+        if (/^#[0-9a-f]{6}$/i.test(colors[main] ?? '')) return overrideRule([main, ...others], colors[main]);
+        return others.length ? `${fromSelector(others)} { --element-hue: ${hueOf(main) * (360 / HUES)}; }` : '';
+    }).filter(Boolean);
+}
+
+// ---- App icons ----
+
+/** The app of each conversation in a message that shows one, for the settings panel. */
+export function appsIn(mes) {
+    if (!mes?.includes('<')) return [];
+    const found = [];
+    for (const [, rawTag, rawAttrs, rawBody] of tagsIn(mes)) {
+        const tag = rawTag.toLowerCase();
+        if (tag !== 'thread' && !MESSAGE_TAGS.has(tag)) continue;
+        const app = parseAttrs(rawAttrs).app || (tag === 'thread' ? appsIn(rawBody)[0] : '');
+        if (app && !isPhone(app)) found.push(app);
+    }
+    return found;
+}
+
+/** An icon as typed: a Font Awesome name ("fa-camera", without any style class), or else its first character. */
+export function readIcon(typed = '') {
+    const fa = typed.match(/\bfa-(?!(?:solid|brands|regular)\b)[\w-]+/i);
+    if (fa) return fa[0].toLowerCase();
+    const [first] = new Intl.Segmenter().segment(typed.trim());
+    return first?.segment ?? '';
+}
+
+/**
+ * The CSS rule for one app's icon, which takes the place of the dot before the app's name.
+ * @param {string} glyph The character to draw.
+ * @param {boolean} [fa] Whether it is a Font Awesome glyph. Brand icons are in a font of their own, which has
+ *   no bold; the solid font is tried first.
+ */
+export function iconRule(key, glyph, fa = false) {
+    const app = normaliseName(key);
+    if (!app || !glyph) return '';
+    const font = fa ? ' font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands"; font-weight: 900; font-synthesis: none;' : '';
+    return `.custom-eye-app-${app} .custom-eye-app::before { content: ${JSON.stringify(glyph)}; width: auto; height: auto; border-radius: 0; `
+        + `background: none; color: var(--element-app-accent, currentColor); font-size: 1.2em; line-height: 1; letter-spacing: 0;${font} }`;
 }

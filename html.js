@@ -6,6 +6,10 @@ const ATTR_RE = /([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g;
 // An "&" that already starts a character reference is left alone: a model may write "&lt;" in an attribute.
 export const escapeHtml = s => s.replace(/&(?!(?:[a-z]+|#\d+|#x[\da-f]+);)/gi, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+const REFERENCES = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+/** Undoes the character references a model may write in an attribute. */
+export const unescapeHtml = s => s.replace(/&(lt|gt|amp|quot|apos);/gi, (_, name) => REFERENCES[name.toLowerCase()]);
+
 /** Reads the attributes of a tag into an object, keys in lowercase. */
 export function parseAttrs(text) {
     const attrs = {};
@@ -13,17 +17,162 @@ export function parseAttrs(text) {
     return attrs;
 }
 
+// The plain colour names. A mark on a background the model does not know is mixed with the object's text
+// colour, so it reads on a light or a dark theme; a colour that paints a whole display is taken as given.
+// A theme knows its own ground and turns that mix down with --element-mix.
+const COLOURS = {
+    red: '#f85149', crimson: '#d4203f', scarlet: '#ef4026', maroon: '#b4474a', rust: '#b5551d',
+    orange: '#d9701f', amber: '#cf8f00', gold: '#bd8c00', yellow: '#bd8c00', brown: '#a1702f',
+    green: '#2ea043', lime: '#5fbf24', olive: '#8a8f2a', emerald: '#13a16b',
+    teal: '#159aa5', cyan: '#159aa5', turquoise: '#12a89c', blue: '#2f81f7', navy: '#3b62c9',
+    indigo: '#6366f1', violet: '#9a6ef0', purple: '#a371f7', magenta: '#e35ac8', pink: '#e85aad',
+    gray: '#7d8590', grey: '#7d8590', silver: '#9aa3ab', black: '#4a4f55',
+};
+// A colour by its numbers, or a mix: rgb(255 0 0), hsl(200 80% 60% / 0.7), color-mix(in srgb, red 60%, gold).
+// One level of brackets inside, and only the characters a colour needs, so it can never end the CSS it is put in.
+const COLOUR_FUNCTION = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\((?:[\w\s.,%#/-]|\([\w\s.,%#/-]*\))*\)$/;
+
+/** Every colour name CSS knows. One the table above does not tune is taken as the browser draws it. */
+export const CSS_COLOURS = new Set(`aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
+    blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan
+    darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon
+    darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey
+    dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey
+    honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral
+    lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue
+    lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine
+    mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise
+    mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered
+    orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple
+    rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue
+    slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow
+    yellowgreen`.split(/\s+/));
+
+/**
+ * A colour from a color attribute, as CSS: a hex colour, a colour function, or a plain name. Otherwise ''.
+ * @param {boolean} [raw] Whether a plain name is given as it is, rather than mixed with the text colour: a
+ * screen's own `color` and `bg` paint its box, so `crimson` there is crimson and not a crimson-tinted grey.
+ */
+export function safeColour(value = '', raw = false) {
+    const text = value.trim().toLowerCase();
+    if (/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/.test(text)) return value.trim();
+    if (COLOUR_FUNCTION.test(text) && !/\b(?:url|expression|var|env|attr)\(/.test(text)) return value.trim();
+    if (text === 'white') return raw ? '#fff' : 'var(--element-ink)';
+    const colour = Object.hasOwn(COLOURS, text) ? COLOURS[text] : CSS_COLOURS.has(text) && text;
+    if (!colour) return '';
+    return raw ? colour : `color-mix(in srgb, ${colour} var(--element-mix, 58%), var(--element-ink))`;
+}
+
+/** A colour as CSS itself defines it, for an object that brings its own colours, such as paper, which no theme
+ *  shades: bg="black" is black. Anything but a name is read as safeColour reads it. */
+export function exactColour(value = '') {
+    const name = value.trim().toLowerCase();
+    // transparent, and currentColor, the colour the text already is, are colours too.
+    return CSS_COLOURS.has(name) || name === 'transparent' || name === 'currentcolor' ? name : safeColour(value, true);
+}
+
+/** Where the model asked for text to stand, as a text-align value: left, center or right. Otherwise ''. */
+export function safeAlign(value = '') {
+    const text = value.trim().toLowerCase().replace('centre', 'center');
+    return /^(?:left|center|right)$/.test(text) ? text : '';
+}
+
+// A Font Awesome icon, as a model writes one: the web's own <i class="fa-solid fa-anchor"></i>, or the shortcode
+// :fa-anchor:. The classes that size, turn or animate an icon are not its name.
+const ICON = /<i\s+class\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*?(?:\/>|>\s*<\/i>)|:(fa-[a-z0-9-]+):/gi;
+const NOT_A_NAME = /^fa-(?:solid|regular|brands|light|thin|duotone|sharp|classic|\d*x|2?xs|sm|lg|2?xl|fw|li|ul|border|inverse|spin(?:-\w+)?|pulse|beat(?:-fade)?|fade|bounce|flip(?:-\w+)?|shake|rotate-\w+|pull-\w+|stack(?:-\w+)?|width-auto)$/;
+const iconName = (classes = '', short = '') => short.toLowerCase()
+    || classes.toLowerCase().split(/\s+/).filter(name => name.startsWith('fa-') && !NOT_A_NAME.test(name)).at(-1) || '';
+/**
+ * Text with each icon in it as an empty mark, eye-icon-fa-anchor, for a rule the extension writes once it knows the
+ * icon's character. An <i> that names no icon is left as it is.
+ */
+export const icons = s => s.replace(ICON, (whole, double, single, short) => {
+    const name = iconName(double ?? single, short);
+    return name ? `<i class="eye-icon eye-icon-${name}"></i>` : whole;
+});
+/** The icons drawn in some HTML, by their Font Awesome names. */
+export const iconsDrawn = html => [...new Set([...html.matchAll(/\beye-icon-(fa-[a-z0-9-]+)/g)].map(m => m[1]))];
+
 // Markdown is not parsed inside an HTML block, so the two marks a model reaches for are converted here.
-export const inlineMarks = s => quoteSafe(s
+// An italic star opens before a word and closes after one, so "* item" is a list's bullet, not emphasis.
+export const inlineMarks = s => quoteSafe(icons(s)
     .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
-    .replace(/\*([^*\n]+)\*/g, '<i>$1</i>'));
+    .replace(/\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '<i>$1</i>'));
+
+// A Markdown list item: its indent, its bullet or number, and its text.
+const ITEM = /^([ \t]*)([-*+•]|\d{1,9}[.)])[ \t]+(.*)$/;
+/** Text in lines, as HTML: a Markdown list is a list, nested by its indent, and any other line ends in a break. */
+export function lines(text) {
+    let html = '';
+    let plain = false;
+    const open = [];
+    const closeTo = indent => { while (open.length && open.at(-1).indent > indent) html += `</li></${open.pop().tag}>`; };
+    for (const line of text.split(/\r?\n/)) {
+        const item = line.match(ITEM);
+        if (!item) {
+            closeTo(-1);
+            html += (plain ? '<br>' : '') + line;
+            plain = true;
+            continue;
+        }
+        const indent = item[1].replace(/\t/g, '    ').length;
+        const tag = /\d/.test(item[2]) ? 'ol' : 'ul';
+        closeTo(indent);
+        const top = open.at(-1);
+        const number = parseInt(item[2], 10);
+        if (top?.indent === indent && top.tag === tag) {
+            // A list whose second number is one less than its first counts down, as a ranking read from the bottom.
+            if (tag === 'ol' && top.items === 1 && number === top.number - 1) html = `${html.slice(0, top.at)} reversed${html.slice(top.at)}`;
+            Object.assign(top, { number, items: top.items + 1 });
+            html += '</li><li>';
+        } else {
+            if (top?.indent === indent) html += `</li></${open.pop().tag}>`;
+            html += `<${tag}`;
+            open.push({ tag, indent, at: html.length, number, items: 1 });
+            html += `${tag === 'ol' && number !== 1 ? ` start="${number}"` : ''}><li>`;
+        }
+        html += item[3];
+        plain = false;
+    }
+    closeTo(-1);
+    return html;
+}
 
 export const span = (cls, text) => text ? `<span class="${cls}">${text}</span>` : '';
+const unescapeCss = css => css
+    .replace(/\\([\da-f]{1,6})\s?/gi, (_, hex) => CODE(parseInt(hex, 16)))
+    .replace(/\\(.)/g, '$1');
+let outside = false;
+/** Set before each message is drawn, from SillyTavern's own rule for outside media in this chat. @param {boolean} on */
+export const allowOutsideImages = on => { outside = on; };
+/**
+ * CSS with any image from another site taken out, unless outside media is allowed: an image written into the
+ * message (data:) or a path from this site's root is kept. SillyTavern's "forbid external media" looks only at
+ * img and video tags, never at CSS, so this stands in for it. CSS escapes are decoded first, so \75rl( is seen as
+ * url(, and a url may run unclosed to the end, as CSS allows.
+ */
+const ownImages = css => outside ? css : unescapeCss(css)
+    .replace(/(?:-webkit-)?image-set\((?:[^()]|\([^()]*\))*\)?/gi, 'none')
+    .replace(/url\(\s*(['"]?)(.*?)(?:\1\s*\)|$)/gi, (whole, quote, target) =>
+        /^(?:data:|\/(?![/\\]))/i.test(target.trim()) ? whole : 'none');
+
+/** Puts CSS on the first tag of some drawn HTML. It is escaped, so CSS the model wrote cannot end the attribute, and kept on one line. */
+// The CSS is read once, as the browser would read the attribute, then every & is escaped, so what is checked is
+// what the browser sees.
+const CODE = code => code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\ufffd';
+const attributeText = s => s.replace(/&(?:(lt|gt|amp|quot|apos);|#(\d+);?|#x([\da-f]+);?)/gi,
+    (_, name, dec, hex) => name ? REFERENCES[name.toLowerCase()] : CODE(dec ? parseInt(dec, 10) : parseInt(hex, 16)));
+export function withStyle(html, ...css) {
+    const all = css.filter(Boolean).map(c => ownImages(attributeText(c).trim().replace(/\s+/g, ' '))).join(';');
+    return all ? html.replace('>', () => ` style="${escapeHtml(all.replace(/&/g, '&amp;'))}">`) : html;
+}
 
 /**
  * SillyTavern wraps each pair of quote marks on a line in <q>. A whole conversation is one line, so a
  * stray quote in one bubble would pair with one in another and wrap across both. Quote marks in the
  * text of an object are written as character references, which that step does not see. Tags are left alone.
  */
-export const quoteSafe = html => html.replace(/<[^>]*>|["\u201C\u201D\u00AB\u00BB\u300C\u300D\u300E\u300F\uFF02]/g,
+// A tag is skipped whole, a ">" inside one of its quoted values included.
+export const quoteSafe = html => html.replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>|["\u201C\u201D\u00AB\u00BB\u300C\u300D\u300E\u300F\uFF02]/g,
     m => m.length > 1 ? m : `&#${m.codePointAt(0)};`);
