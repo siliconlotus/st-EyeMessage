@@ -74,6 +74,13 @@ const naming = node => givenName(node) || idName(node) || '';
 const isBar = node => node.attrs.value !== undefined && node.attrs.max !== undefined
     && Number.isFinite(Number(node.attrs.value)) && Number(node.attrs.max) > 0;
 
+/** Lines made apart from the paper they are on, as on real paper: a letterhead is printed and a signature signed,
+ *  whatever made the rest. Each, holding only text, is a line of its own: never a labelled row or a box. */
+export const LINES = { header: 'header', letterhead: 'header', signature: 'signature' };
+const lineOf = node => !elements(node).length && LINES[node.name];
+// Tags drawn on their own, never packed into boxes beside other values.
+const SOLO = new Set(['button', 'hr', ...Object.keys(LINES)]);
+
 const css = (property, value) => value && `${property}:${value}`;
 const colourOf = ({ attrs }) => safeColour(attrs.color ?? attrs.colour);
 /** An element's align, as CSS. */
@@ -233,6 +240,7 @@ function bar(node) {
 function draw(node, listed, sectionStyle, widths) {
     if (isBar(node)) return bar(node);
     if (node.name === 'hr') return `${look('<span class="eye-sw-rule">', node, css('border-color', colourOf(node)))}</span>`;
+    if (lineOf(node)) return `${look(`<span class="eye-sw-line eye-${lineOf(node)}">`, node, alignOf(node), css('color', colourOf(node)))}${html(textOf(node))}</span>`;
     const inside = elements(node);
     const text = textOf(node);
     if (inside.length) {
@@ -292,8 +300,8 @@ function drawAll(parent, sectionStyle, widths) {
     }
     const length = node => widths?.get(node.words) ?? textOf(node).length;
     const allShort = inside.every(node => isCell(node, length(node)));
-    const isShort = node => node && node.name !== 'button' && isCell(node, length(node)) && (allShort || !repeated(node));
-    const isLong = node => node && !isShort(node) && !elements(node).length && !isBar(node) && !['button', 'hr'].includes(node.name) && !repeated(node);
+    const isShort = node => node && !SOLO.has(node.name) && isCell(node, length(node)) && (allShort || !repeated(node));
+    const isLong = node => node && !isShort(node) && !elements(node).length && !isBar(node) && !SOLO.has(node.name) && !repeated(node);
     const cell = node => look('<span class="eye-sw-cell">', node, alignOf(node)) + span('eye-sw-label', escapeHtml(label(node.words)))
         + `${coloured(node, valueOf(node))}${span('eye-sw-chips', chips(node))}</span>`;
     let out = '';
@@ -335,7 +343,7 @@ function drawAll(parent, sectionStyle, widths) {
 }
 
 /** A field that can stand in a strip: one short value, with no bar, section or lines to it. */
-const isField = node => !elements(node).length && !isBar(node) && !['button', 'hr'].includes(node.name)
+const isField = node => !elements(node).length && !isBar(node) && !SOLO.has(node.name)
     && textOf(node).length > 0 && textOf(node).length <= 60 && !textOf(node).includes('\n');
 /**
  * A group's fields as one strip, as class="inline" asks: each a small label and its value, flowing like text. The

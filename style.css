@@ -384,6 +384,18 @@
     font-size: 1.08em;
     line-height: 1.5;
 }
+/* Lines made apart from the writing, as on real paper. A letterhead is printed, in the paper's face, unless a till
+   printed all of it. A signature is signed, in a script with more flourish than any hand; a script's small letters
+   are small, so it is set larger and font-size-adjust, which would blow them up, is turned off. */
+.custom-eye-document .custom-eye-header { display: block; text-align: center; font-size: 1.12em; letter-spacing: 0.04em; margin-bottom: 0.5em; }
+.custom-eye-document:not(.custom-eye-till) .custom-eye-header { font-family: var(--eye-printed); }
+.custom-eye-document .custom-eye-signature {
+    font-family: "Snell Roundhand", "Apple Chancery", "Edwardian Script ITC", "Brush Script MT", cursive;
+    font-size: 1.5em;
+    font-size-adjust: none;
+    line-height: 1.3;
+    margin-top: 0.3em;
+}
 /* A till roll: narrow, as wide as its widest line up to a cap, with a torn foot. */
 .custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill, .custom-eye-k-ticket) {
     --eye-paper: #fbfaf6; --eye-paper-hue: 95;
@@ -517,6 +529,7 @@
 .custom-eye-sw-group,
 .custom-eye-sw-rows,
 .custom-eye-sw-heading,
+.custom-eye-sw-line,
 .custom-eye-sw-note { display: block; }
 .custom-eye-sw { font-family: var(--element-font, "Segoe UI", Roboto, "Helvetica Neue", sans-serif); font-size: 1.08em; }
 .custom-eye-sw-rows > * + .custom-eye-sw-group,

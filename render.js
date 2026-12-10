@@ -1,6 +1,6 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
 import { escapeHtml, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
-import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames } from './structure.js';
+import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames, LINES } from './structure.js';
 
 /**
  * The tags, each with the form shown to the model and what it is for.
@@ -256,20 +256,22 @@ const COLOUR_OR_STYLE = /\s(?:style|colou?r)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/g
 const VERBATIM = new Set(['code', 'pre', 'kbd', 'samp', 'script', 'style', 'textarea', 'xmp', 'plaintext']);
 /** Writing with tags in it: an HTML element is markup and stays inline, taking `color` as well, for a model that
  *  writes <span color="red">. Any other tag is a run of the writing on a line of its own, never labelled, which
- *  may take color, style, class and align. <title> is read as writing: in a message it could only be hidden. */
+ *  may take color, style, class and align. <title> is read as writing: in a message it could only be hidden, and
+ *  <header> as a letterhead, as <signature> is a signature: lines made apart from the writing. */
 function runsIn(raw) {
     return raw.replace(RUN, (whole, name, rawAttrs, inside) => {
         const a = parseAttrs(rawAttrs);
         const colour = safeColour(a.color ?? a.colour ?? '');
         const lower = name.toLowerCase();
-        if (HTML_ELEMENTS.has(lower) && lower !== 'title') {
+        const line = LINES[lower];
+        if (HTML_ELEMENTS.has(lower) && lower !== 'title' && !line) {
             if (VERBATIM.has(lower)) return whole;
             // The style goes at the end of the tag, built apart, since a quoted value may itself hold a ">".
             const style = colour ? withStyle('<x>', `color:${colour}`, a.style).slice(2, -1) : '';
             return `<${name}${colour ? rawAttrs.replace(COLOUR_OR_STYLE, '') : rawAttrs}${style}>${runsIn(inside)}</${name}>`;
         }
         const align = safeAlign(a.align ?? a['text-align']);
-        const run = withStyle(`<span class="${['eye-run', ...builtIns(a)].join(' ')}">`, colour && `color:${colour}`, align && `text-align:${align}`, ownCss(a));
+        const run = withStyle(`<span class="${['eye-run', line && `eye-${line}`, ...builtIns(a)].filter(Boolean).join(' ')}">`, colour && `color:${colour}`, align && `text-align:${align}`, ownCss(a));
         return `\u0002${run}${runsIn(inside.trim())}</span>\u0003`;
     });
 }
