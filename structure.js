@@ -251,6 +251,7 @@ function drawAll(parent, sectionStyle, widths) {
     const length = node => widths?.get(node.words) ?? textOf(node).length;
     const allShort = inside.every(node => isCell(node, length(node)));
     const isShort = node => node && node.name !== 'button' && isCell(node, length(node)) && (allShort || !repeated(node));
+    const isLong = node => node && !isShort(node) && !elements(node).length && !isBar(node) && !['button', 'hr'].includes(node.name) && !repeated(node);
     const cell = node => look('<span class="eye-sw-cell">', node, alignOf(node)) + span('eye-sw-label', escapeHtml(label(node.words)))
         + `${coloured(node, html(textOf(node)))}${span('eye-sw-chips', chips(node))}</span>`;
     let out = '';
@@ -272,12 +273,16 @@ function drawAll(parent, sectionStyle, widths) {
             i = end;
             continue;
         }
+        // A long value between short ones is drawn after them, so the short ones pack into boxes together. The
+        // markup keeps the written order, and the items of a list are never moved.
         end = i;
-        while (isShort(inside[end])) end++;
-        if (end - i > 1) {
+        for (let j = i; isShort(inside[j]) || isLong(inside[j]); j++) if (isShort(inside[j])) end = j + 1;
+        const shorts = inside.slice(i, end).filter(isShort);
+        if (isShort(inside[i]) && shorts.length > 1) {
             // The group knows its longest value or label, which sets the least width of each of its boxes.
-            const longest = Math.max(...inside.slice(i, end).flatMap(node => [length(node), label(node.words).length]));
-            out += `<span class="eye-sw-cells" style="--len:${longest};--basis:${boxBasis(end - i)}">${inside.slice(i, end).map(cell).join('')}</span>`;
+            const longest = Math.max(...shorts.flatMap(node => [length(node), label(node.words).length]));
+            out += `<span class="eye-sw-cells" style="--len:${longest};--basis:${boxBasis(shorts.length)}">`
+                + `${inside.slice(i, end).map(node => isShort(node) ? cell(node) : draw(node)).join('')}</span>`;
             i = end;
         } else {
             out += draw(inside[i], repeated(inside[i]), sectionStyle, shared.get(inside[i].words));

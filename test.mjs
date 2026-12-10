@@ -427,8 +427,16 @@ assert.ok(renderArtifacts('<screen title="Card"><email>bob@example.com</email><s
 // ---- nested tags: short values among long ones, names with spaces, a quote left open ----
 const cellsIn = html => [...html.matchAll(/eye-sw-cells" style="--len:\d+;--basis:[^"]*">(.*?)<\/span><\/span><\/span>/g)].map(m => m[1].match(/eye-sw-cell"/g)?.length);
 const lotBody = structuredBody('<lot><name>Bob</name><volume>3 L</volume><grade>A long value that is no cell, being far too long for two lines of one</grade><solo>x</solo></lot>');
-assert.deepEqual(cellsIn(lotBody), [2], 'short values next to each other are cells even when a long one follows');
-assert.ok(lotBody.includes('<span class="eye-sw-label">Grade</span>') && lotBody.includes('<span class="eye-sw-row"><span class="eye-sw-label">Solo</span>'), 'a long value, and a short one on its own, are rows');
+assert.deepEqual(cellsIn(lotBody), [3], 'short values pack into boxes together past a long one between them');
+assert.ok(/Volume.*A long value.*Solo/.test(lotBody), 'the markup keeps the written order');
+{
+    const listed = structuredBody('<log><a>x</a><entry>A long entry, far too long to be drawn in a box beside the rest of them</entry><entry>Another long entry, also far too long for any box at all</entry><b>y</b></log>');
+    assert.ok(!listed.includes('eye-sw-cells'), 'the items of a list are never moved to pack boxes');
+}
+{
+    const alone = structuredBody('<lot><grade>A long value that is no cell, being far too long for two lines of one</grade><solo>x</solo></lot>');
+    assert.ok(alone.includes('<span class="eye-sw-label">Grade</span>') && alone.includes('<span class="eye-sw-row"><span class="eye-sw-label">Solo</span>') && !alone.includes('eye-sw-cells'), 'a long value, and a short one on its own, are rows');
+}
 assert.deepEqual(cellsIn(structuredBody('<a><avoid>Cold</avoid><avoid>Noise</avoid><why>A long value that is no cell, being far too long for two lines of one</why></a>')), [], 'repeated tags among others stay a list');
 const spaced = structuredBody('<lot><Donor ID>#1</Donor ID><Total Volume>7 L</Total Volume></lot>');
 assert.ok(spaced.includes('>Donor ID</span>') && spaced.includes('>Total Volume</span>'), 'a name with spaces is kept whole');

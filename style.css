@@ -603,6 +603,9 @@
 }
 .custom-eye-sw-cells + *,
 .custom-eye-sw-rows > * + .custom-eye-sw-cells { margin-top: 0.35em; }
+/* A long value written between short ones is drawn after them, across the width, so they pack together. */
+.custom-eye-sw-cells > .custom-eye-sw-row { order: 1; flex: 0 0 100%; }
+.custom-eye-sw-cells > .custom-eye-sw-row ~ .custom-eye-sw-row { margin-top: calc(-1 * var(--gap)); border-top: 1px solid var(--element-line); }
 .custom-eye-sw-cell > .custom-eye-sw-label { display: block; font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.05em; }
 .custom-eye-sw-cell .custom-eye-sw-chips { flex-wrap: wrap; margin-left: 0.6em; vertical-align: middle; }
 .custom-eye-sw-cell .custom-eye-sw-chip { white-space: nowrap; }
