@@ -74,6 +74,7 @@ Three kinds of name are kept apart:
 ```
 
 - A tag with tags inside is a section, headed by its name (`visit_log` becomes "Visit log") or by its own words.
+- Text written between the tags, or in HTML such as `<p>` or `<span>`, is a note with no label, in its place. So is a `<note>`, as in `<note class="handwritten">Ask for Garrick</note>`.
 - A tag with `value` and `max` is a bar. Add `chart=ring` (or `donut`) to draw it as a ring instead, as in `<hp value=42 max=60 chart=ring/>`, `chart=column` (or `vertical`) to stand it up, or `chart=segments` to cut it into blocks: one for each unit up to a `max` of 20, otherwise ten.
 - Short values next to each other sit side by side. A long value written between short ones is drawn after them, so they sit together; the items of a list are never moved.
 - Repeated tags are a list, and any other attribute is shown beside the item.
@@ -143,7 +144,8 @@ Some lines are made apart from the rest, as on real paper, whatever made the bod
 - `<title>`, written first and holding only text, is the title, as on a web page, unless the tag has a `title` of its own. It takes `title-style`, then its own `class`, `color` and `style`. Anywhere else `<title>` is a field like any other.
 - `<subtitle>` (or `<subheading>`, `<tagline>`) goes under the title and is aligned as it is.
 - `<signature>` is signed in a script.
-- `<footer>` is printed small at the foot of the paper, wherever it was written. A `<header>` or `<footer>` that holds other tags is a section instead.
+- `<note>` is jotted on the paper, in its place and with no label, as text between the tags is.
+- `<footer>` is printed small at the foot of the paper, wherever it was written. A `<header>`, `<footer>` or `<note>` that holds other tags is a section instead.
 
 ```
 <document title="SUCCUBI & INCUBI LOCAL 69" align="center">

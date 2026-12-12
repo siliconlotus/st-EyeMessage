@@ -103,10 +103,11 @@ const isBar = node => node.attrs.value !== undefined && node.attrs.max !== undef
     && Number.isFinite(Number(node.attrs.value)) && Number(node.attrs.max) > 0;
 
 /** Lines made apart from the paper they are on, as on real paper: a letterhead and a footer are printed and a
- *  signature signed, whatever made the rest, and a subtitle goes with the title. Each, holding only text, is a line
- *  of its own: never a labelled row or a box. */
+ *  signature signed, whatever made the rest, and a subtitle goes with the title. A note on paper is jotted on it, as
+ *  text written between its tags is, so it is drawn as that is. Each, holding only text, is a line of its own: never
+ *  a labelled row or a box. */
 export const LINES = Object.assign(Object.create(null), { header: 'header', letterhead: 'header', footer: 'footer',
-    signature: 'signature', subtitle: 'subtitle', subheading: 'subtitle', tagline: 'subtitle' });
+    signature: 'signature', subtitle: 'subtitle', subheading: 'subtitle', tagline: 'subtitle', note: 'sw-note' });
 const lineOf = node => !elements(node).length && LINES[node.name];
 const levelIn = (word = '') => Object.hasOwn(CALLOUTS, word.toLowerCase()) && CALLOUTS[word.toLowerCase()];
 /** A callout's level, or false for a tag that is not one. A class, type or level that names a level is more
