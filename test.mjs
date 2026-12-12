@@ -975,7 +975,8 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(board.includes('<span class="eye-sw-label">Overflow</span><span class="eye-sw-value">Rope</span><span class="eye-sw-chips"><span class="eye-sw-chip">Id 7</span>'), 'a name wins, and the id is shown beside it');
     assert.ok(!/Id:? (2|TUE|File|SH|P-4)/.test(board), 'an id used as the name is not shown again');
     assert.ok(structuredBody('<x><lot id="7">Rope<weight>2 kg</weight></lot></x>').includes('<span>Rope</span><span class="eye-sw-chips"><span class="eye-sw-chip">Id 7</span>'), 'an id not used as the name is still shown');
-    assert.ok(structuredBody('<x><item id="c1">Ana</item><item id="INV-809">Bo</item></x>').includes('<span class="eye-sw-value">INV-809 Bo</span>'), 'in a list, which shows no label, the id stands alone');
+    assert.ok(structuredBody('<x><item id="c1">Ana</item><item id="INV-809">Bo</item></x>').includes('<span class="eye-sw-value"><span class="eye-sw-key">INV-809</span> Bo</span>'), 'in a list, which shows no label, the id stands alone, drawn as a key');
+    assert.ok(structuredBody('<x><item name="Ana"/><item name="Bo"/></x>').includes('<span class="eye-sw-value">Bo</span>'), 'a list item with only a name is its value, not a key');
 }
 
 // ---- a document and a sign are built like a screen, and change only its defaults ----

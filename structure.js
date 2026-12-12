@@ -313,11 +313,12 @@ function draw(node, listed, sectionStyle, widths) {
             + `${withStyle(span(tagName ? 'eye-sw-heading eye-sw-tag' : 'eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', colourOf(node)))}`
             + `${(inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }
-    // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809".
+    // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809". Before a value it is a key,
+    // drawn apart from the words it leads.
     const title = listed ? givenName(node) || idName(node, true) || '' : naming(node);
     const value = text ? valueOf(node) : '';
     const shown = listed
-        ? coloured(node, title ? escapeHtml(title) + (value ? ` ${value}` : '') : value)
+        ? coloured(node, title && value ? `${span('eye-sw-key', escapeHtml(title))} ${value}` : escapeHtml(title) || value)
         : span('eye-sw-label', escapeHtml(title || label(node.words))) + coloured(node, value);
     return `${look('<span class="eye-sw-row">', node, alignOf(node))}${shown}${span('eye-sw-chips', chips(node))}</span>`;
 }

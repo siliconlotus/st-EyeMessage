@@ -736,6 +736,9 @@
 .custom-eye-sw-label { font-size: calc(1em * var(--element-label-scale, 1)); font-family: var(--element-label-font, inherit); color: var(--element-muted); font-weight: 400; font-style: normal; }
 .custom-eye-sw-row > .custom-eye-sw-label { flex: 0 0 8em; text-align: left; }
 .custom-eye-sw-value { flex: 1 1 6em; }
+/* A list item's id or name, leading its words: in the label face, and bold, so it reads as a key and not as the first word. */
+.custom-eye-sw-key { font-family: var(--element-label-font, inherit); font-weight: 700; }
+.custom-eye-screen:not(.custom-eye-x-terminal) .custom-eye-sw-key { font-family: var(--element-label-font, var(--eye-label-font, var(--eye-face-label, inherit))); }
 
 .custom-eye-sw-chips { display: inline-flex; gap: 0.3em; margin-left: auto; }
 .custom-eye-sw-chip {
