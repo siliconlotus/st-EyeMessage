@@ -1,7 +1,7 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
 import { escapeHtml, htmlColours, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
 import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead } from './structure.js';
-import { cleanName, libraryFace } from './fonts.js';
+import { cleanName, libraryFace, faceRules } from './fonts.js';
 
 /**
  * The tags, each with the form shown to the model and what it is for.
@@ -126,7 +126,7 @@ class Text {
     static written = false;
     /** Built like a screen: it holds structure, and may paint itself and take looks and styles. */
     static surface = false;
-    /** The face it is set in unless the message names a way of writing; none keeps the object's own. */
+    /** The way of writing its face is, unless the message names one: the old panel's fallback for a kind's face. */
     static maker = null;
     /** Whether it has a page number of its own. */
     static folio = false;
@@ -253,10 +253,10 @@ export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article
     s samp script search section select slot small source span strike strong style sub summary sup svg table tbody td
     template textarea tfoot th thead time title tr track tt u ul var video wbr xmp`.split(/\s+/));
 
-// What set it, and so its letterforms: the way of writing its class names, the last one if there are several,
-// else its class's own. A kind implies none.
+// What set it, and so its letterforms: the way of writing its class names, the last one if there are several.
+// With none named, its class's face is drawn, which for paper is printed. A kind implies none.
 const MAKER = Object.assign(Object.create(null), { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' });
-const makerOf = (cls, words) => words.map(w => MAKER[w]).filter(Boolean).at(-1) ?? cls.maker;
+const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1);
 
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
 // a built-in look, a maker or an HTML element. Such a style still works as a class.
@@ -559,7 +559,7 @@ function emailBody(raw, attachments = '') {
  *  and `bg`, take built-in looks and saved styles by `class`, and override anything with `style`. */
 function boxOpen(cls, a, w, themed) {
     const { surface } = cls;
-    const maker = surface && makerOf(cls, classNames(a));
+    const maker = surface && makerOf(classNames(a));
     // Every kind it names is a style on it, and so is the written look of any of them.
     const kinds = [cls, ...classNames(a).map(word => KIND[word]).filter(Boolean)];
     const written = kinds.some(kind => kind.written);
@@ -1327,26 +1327,54 @@ const LOOK_KEYS = new Set(LOOK_COLOURS.flatMap(look => look.colours.map(([key]) 
 export const KIND_ROWS = KIND_CLASSES.filter(cls => objectOf(cls) !== Screen).map(cls => ({ tag: wordOf(objectOf(cls)), key: wordOf(cls),
     label: cls.name, words: [wordOf(cls), ...ownWords(cls)], kinds: kindChain(cls), maker: cls.maker }));
 
+/** The generic family a reader's face falls back to while it loads, by object. */
+const GENERIC = { document: 'serif' };
+/** The mixins with a face of their own, and the slot whose variables a reader's face for one sets. */
+const MIXIN_FACE = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive', signature: 'signature' };
+/** A size multiplier a reader may give: a half to three times. */
+const isSize = value => Number.isFinite(Number(value)) && Number(value) >= 0.5 && Number(value) <= 3;
+
 /**
- * The reader's picks for kinds as CSS: a face replaces the kind's own way of writing, unless the message names
- * one, with the face's line spacing or the usual; colours replace the paper and ink, the kind's own included.
+ * The reader's values for each class, as CSS: the class tier. A class's rule has the same selector as its built-in
+ * values in style.css and comes after them, so it beats them, and never a deeper class's: a reader's Document paper
+ * does not repaint a receipt. A face brings its line spacing and, for a hand or a cursive, its size correction. A
+ * mixin's face is a :root variable its drawing reads before the class's.
+ * Only known classes, cleaned names, hex colours and sizes in range: nothing typed can end a rule.
+ * @param {Record<string, import('./store.js').Defaults>} defaults By class, kind or mixin word.
+ */
+export function classRules(defaults = {}) {
+    const rules = [];
+    const mixinFaces = {};
+    for (const [key, values = {}] of Object.entries(defaults)) {
+        if (Object.hasOwn(MIXIN_FACE, key)) { if (values.font) mixinFaces[MIXIN_FACE[key]] = values.font; continue; }
+        const cls = Object.hasOwn(OBJECT, key) ? OBJECT[key] : KIND[key];
+        if (!cls) continue;
+        const tag = wordOf(objectOf(cls));
+        // Each class in the chain is one more class in the selector, so a book beats a page.
+        const selector = `.custom-eye-${tag}${kindChain(cls).map(word => `.custom-eye-k-${word}`).join('')}`;
+        const face = cleanName(values.font);
+        const library = face ? libraryFace(face) : undefined;
+        const set = [
+            face && `--eye-font: "${face}", ${GENERIC[tag] ?? 'sans-serif'};`,
+            face && `--eye-leading: ${library?.leading ?? 'initial'};`,
+            face && `--eye-adjust: ${library?.families.some(family => family === 'Handwriting' || family === 'Cursive') ? 0.5 : 'initial'};`,
+            isSize(values.size) && `--eye-size: ${Number(values.size)};`,
+            isHex(values.color) && `--eye-ink: ${values.color};`,
+            isHex(values.bg) && `--eye-paper: ${values.bg};`,
+            isHex(values.accent) && `--eye-accent: ${values.accent};`,
+        ].filter(Boolean);
+        if (set.length) rules.push(`${selector} { ${set.join(' ')} }`);
+    }
+    const faces = faceRules(mixinFaces);
+    return faces ? [faces, ...rules] : rules;
+}
+
+/**
+ * The old panel's picks for kinds, as class values: a face, which paper only took, and a paper and an ink.
  * @param {Record<string, {face?: string, paper?: string, ink?: string}>} kinds By row key.
  */
-export function kindRules(kinds = {}) {
-    return KIND_ROWS.flatMap((row) => {
-        const pick = kinds[row.key];
-        if (!pick) return [];
-        const boxes = `.mes_text .custom-eye-${row.tag}.custom-eye-k-${row.key}`;
-        const rules = [];
-        const face = row.maker && cleanName(pick.face);
-        if (face) {
-            rules.push(`${boxes} { --eye-face-${row.maker}: "${face}", var(--eye-default-${row.maker}); --eye-leading-${row.maker}: ${libraryFace(face)?.leading ?? 'initial'}; }`);
-        }
-        const colours = [isHex(pick.paper) && `--eye-paper: ${pick.paper};`, isHex(pick.ink) && `--eye-ink: ${pick.ink};`].filter(Boolean);
-        if (colours.length) rules.push(`${boxes} { ${colours.join(' ')} }`);
-        return rules;
-    });
-}
+export const kindRules = (kinds = {}) => classRules(Object.fromEntries(KIND_ROWS.filter(row => kinds[row.key]).map(({ key, maker }) =>
+    [key, { font: maker ? kinds[key].face : undefined, bg: kinds[key].paper, color: kinds[key].ink }])));
 
 /** The reader's look colours as one :root rule; empty when none is picked. Only known keys and hex colours. */
 export function lookRules(picks = {}) {

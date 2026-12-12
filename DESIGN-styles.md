@@ -1,6 +1,6 @@
 # Styles as objects: design
 
-Status: settled, revision 5. Being built: steps 1–3 have landed. It replaces the Fonts and Colours folds built on `screen-styles`. Those
+Status: settled, revision 5. Being built: steps 1–5 have landed. It replaces the Fonts and Colours folds built on `screen-styles`. Those
 folds were never released, so nothing here needs a compatibility path.
 
 Revision 2 takes in:

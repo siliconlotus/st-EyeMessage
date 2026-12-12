@@ -2,7 +2,7 @@
 // as styled objects in chat. The tags themselves are listed in render.js.
 // The chat file and the prompt keep the plain tags; only the display changes. The look lives in style.css.
 import {
-    renderArtifacts, expandShorthand, typedHandles, conversationsIn, commandToTag, splitCommands, collectContacts, namesIn, channelsIn, channelKey, mergeChatBlocks, wrapThreads, ANY_CHANNEL, normaliseName, autoHex, pickRules, youRule, lookRules, LOOK_COLOURS, KIND_ROWS, kindRules, appsIn, readIcon, iconRule,
+    renderArtifacts, expandShorthand, typedHandles, conversationsIn, commandToTag, splitCommands, collectContacts, namesIn, channelsIn, channelKey, mergeChatBlocks, wrapThreads, ANY_CHANNEL, normaliseName, autoHex, pickRules, youRule, lookRules, LOOK_COLOURS, KIND_ROWS, kindRules, classRules, appsIn, readIcon, iconRule,
     instructionFor, TAGS, TAG_LABELS,
 } from './render.js';
 import { allowOutsideImages, iconsDrawn } from './html.js';
@@ -356,8 +356,9 @@ function setPick(picks, group, key, value, field) {
 }
 /** Fetches the faces drawn in the open chat. */
 const loadPickedFaces = () => {
-    const { fonts, kinds } = drawnPicks();
-    [...Object.values(fonts), ...Object.values(kinds).map(pick => pick.face)].forEach(name => loadFace(cleanName(name)));
+    const { fonts, kinds, defaults } = drawnPicks();
+    [...Object.values(fonts), ...Object.values(kinds).map(pick => pick.face), ...Object.values(defaults).map(values => values.font)]
+        .forEach(name => loadFace(cleanName(name)));
 };
 // Google's CSS for each face is kept in the settings, by name, so a reload does not ask Google again; the font
 // files it names are kept by the browser. It is asked again after a month, for any change, and a face not used
@@ -407,7 +408,8 @@ async function loadPreviews(names) {
 function applyPicks() {
     sheet('eyemessage-colours').textContent = [
         `:root { --eyemessage-scale: ${elementScale()}; }`,
-        ...(({ fonts, looks, kinds }) => [faceRules(fonts), lookRules(looks), ...kindRules(kinds)])(drawnPicks()),
+        // The old panel's kinds, then each class's values, which come later so they win for the same class.
+        ...(({ fonts, looks, kinds, defaults }) => [faceRules(fonts), lookRules(looks), ...kindRules(kinds), ...classRules(defaults)])(drawnPicks()),
         youRule(store().you),
         ...pickRules(store()),
         ...Object.entries(store().icons).map(([key, saved]) => {

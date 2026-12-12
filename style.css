@@ -44,9 +44,14 @@
     margin: 0.6em 0;
     padding: 0.6em 0.9em;
     /* Every size inside an object is relative to its root, so one multiplier here resizes the whole thing.
-       --eyemessage-scale is written by index.js from the setting; the chat's own text is left alone. */
-    font-size: calc(0.93em * var(--eyemessage-scale, 1));
-    line-height: 1.4;
+       --eyemessage-scale is written by index.js from the setting; the chat's own text is left alone. --eye-size is
+       the reader's size for the object's class.
+       A class's values are --eye-* variables: style.css sets the built-in ones on the class's own selector, and the
+       reader's are generated on the same selector (classRules), so a deeper class beats a shallower one and the
+       reader beats the built-in within a class. --eye-font, --eye-leading, --eye-adjust and --eye-size are read
+       here and on each object. */
+    font-size: calc(0.93em * var(--eyemessage-scale, 1) * var(--eye-size, 1));
+    line-height: var(--eye-leading, 1.4);
     overflow-wrap: anywhere;
 }
 
@@ -100,7 +105,8 @@
 .custom-eye-dm {
     width: fit-content;
     max-width: min(82%, var(--eyemessage-w-phone));
-    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    --eye-font: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--eye-font);
     color: var(--element-fg, #f3f5f7);
     background: var(--element-bg, hsl(var(--element-hue) 32% 24%));
     border-radius: 16px 16px 16px 4px;
@@ -173,9 +179,10 @@
 .custom-eye-chat {
     max-width: var(--eyemessage-w-panel);
     padding: 0.6em 0.8em;
-    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: calc(0.88em * var(--eyemessage-scale, 1));
-    line-height: 1.45;
+    --eye-font: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--eye-font);
+    font-size: calc(0.88em * var(--eyemessage-scale, 1) * var(--eye-size, 1));
+    line-height: var(--eye-leading, 1.45);
     /* Its own colours, as a stream's chat has them; its lines and muted text are mixed from them. */
     --eye-paper: #18181b;
     --eye-ink: #efeff1;
@@ -218,9 +225,10 @@
     max-width: var(--eyemessage-w-wide);
     padding: 0 0 1em;
     overflow: hidden;
-    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: calc(1em * var(--eyemessage-scale, 1));
-    line-height: 1.55;
+    --eye-font: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--eye-font);
+    font-size: calc(1em * var(--eyemessage-scale, 1) * var(--eye-size, 1));
+    line-height: var(--eye-leading, 1.55);
     color: var(--element-ink);
     background: var(--element-layer);
     border: 1px solid var(--element-line);
@@ -420,10 +428,12 @@
     --eye-ink: var(--eye-document-ink, #2b2118); --eye-ink-hue: 60;
     max-width: var(--eyemessage-w-paper);
     padding: 1.1em 1.4em;
+    /* Paper is printed unless it says how it was made; the face that prints a letterhead whatever made the rest. */
     --eye-printed: var(--eye-face-printed, var(--eye-default-printed));
-    font-family: var(--eye-printed);
-    font-size: calc(1em * var(--eyemessage-scale, 1));
-    line-height: var(--eye-leading-printed, 1.55);
+    --eye-font: var(--eye-printed);
+    font-family: var(--eye-font);
+    font-size: calc(1em * var(--eyemessage-scale, 1) * var(--eye-size, 1));
+    line-height: var(--eye-leading, var(--eye-leading-printed, 1.55));
     border: 1px solid var(--element-line);
     box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.3);
 }
@@ -512,7 +522,8 @@
     margin-right: auto;
     padding: 0.7em 1.4em;
     text-align: center;
-    font-family: "Gill Sans", "Trebuchet MS", sans-serif;
+    --eye-font: "Gill Sans", "Trebuchet MS", sans-serif;
+    font-family: var(--eye-font);
     font-weight: 600;
     letter-spacing: 0.06em;
     border: 2px solid currentColor;
@@ -523,7 +534,7 @@
     --eye-paper: #1f2120; --eye-paper-hue: 160;
     --eye-ink: #ecebe2;
     --eye-accent: #7b5836;
-    font-family: "Chalkboard SE", Chalkboard, "Segoe Print", casual, cursive;
+    --eye-font: "Chalkboard SE", Chalkboard, "Segoe Print", casual, cursive;
     font-weight: 400;
     letter-spacing: 0.02em;
     border: 0.45em solid var(--eye-accent);
@@ -539,7 +550,7 @@
     --eye-ink: var(--SmartThemeBodyColor);
     --eye-paper-for-ink: initial;
     --eye-accent: #a9adb3;
-    font-family: "Marker Felt", "Segoe Print", "Comic Sans MS", casual, cursive;
+    --eye-font: "Marker Felt", "Segoe Print", "Comic Sans MS", casual, cursive;
     font-weight: 400;
     letter-spacing: 0.01em;
     text-align: left;
@@ -553,7 +564,7 @@
     --eye-paper: #8e918d; --eye-paper-hue: 120;
     --eye-ink: #2e302f; --eye-ink-hue: 120;
     padding: 1.8em 2.2em 1.3em;
-    font-family: "Trajan Pro", "Cinzel", "Times New Roman", serif;
+    --eye-font: "Trajan Pro", "Cinzel", "Times New Roman", serif;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.14em;
@@ -568,7 +579,7 @@
 .custom-eye-sign.custom-eye-k-plaque {
     --eye-paper: #b38f42; --eye-paper-hue: 85;
     --eye-ink: #2c2210; --eye-ink-hue: 70;
-    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --eye-font: Georgia, "Iowan Old Style", "Times New Roman", serif;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-shadow: 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
@@ -579,6 +590,9 @@
     box-shadow: inset 0 1px 0 #fff6, 0 2px 6px #0006;
 }
 
+/* A face's size correction, which a class's face brings with it: hands and cursives are evened out. */
+.custom-eye :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) { font-size-adjust: var(--eye-adjust, none); }
+
 /* ---- Ways of writing: what made it, and so its letterforms, on paper, a sign or a screen ----
    A way of writing the message names comes after a kind's own face, so a handwritten chalkboard is in a hand.
    Printed is paper's own face. A typewriter and a till keep their spacing, so columns line up: a typewriter in
@@ -586,11 +600,14 @@
    one width. A hand is in whatever hand the reader's system has, in the paper's own ink; font-size-adjust evens
    out the sizes of the different hands. The face is the object's own, so its prose, its title and any structure in
    it all take it, a screen's structure included. */
-.custom-eye-surface.custom-eye-printed { font-family: var(--eye-face-printed, var(--eye-default-printed)); }
+/* A way of writing sets its own spacing and evening, not through the class's variables, so a face the reader gave
+   the class does not bring its own into a letter the message says was typed. */
+.custom-eye-surface.custom-eye-printed { font-family: var(--eye-face-printed, var(--eye-default-printed)); line-height: var(--eye-leading-printed, 1.55); }
 .custom-eye-surface.custom-eye-typed { font-family: var(--eye-face-typed, var(--eye-default-typed)); line-height: var(--eye-leading-typed, 1.55); }
 .custom-eye-surface.custom-eye-till { font-family: var(--eye-face-till, var(--eye-default-till)); line-height: var(--eye-leading-till, 1.55); }
 .custom-eye-surface.custom-eye-hand { font-family: var(--eye-face-hand, var(--eye-default-hand)); }
 .custom-eye-surface:is(.custom-eye-printed, .custom-eye-typed, .custom-eye-till, .custom-eye-hand) .custom-eye-sw { font-family: inherit; }
+.custom-eye-surface:is(.custom-eye-printed, .custom-eye-typed, .custom-eye-till) :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) { font-size-adjust: none; }
 /* Writing, whether a plain body or fields set as writing. */
 .custom-eye-surface:is(.custom-eye-typed, .custom-eye-till) :is(.custom-eye-body, .custom-eye-written > .custom-eye-sw) { font-size: 0.95em; white-space: pre-wrap; }
 .custom-eye-surface.custom-eye-till :is(.custom-eye-body, .custom-eye-written > .custom-eye-sw) { font-size: 0.9em; }
@@ -610,6 +627,7 @@
     line-height: var(--eye-leading-cursive, 1.5);
 }
 .custom-eye-surface.custom-eye-x-cursive :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) { line-height: var(--eye-leading-cursive, 1.5); }
+.custom-eye.custom-eye-x-cursive :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) { font-size-adjust: 0.5; }
 
 
 /* ---- Screen: terminal, feed, app, record ----
@@ -622,8 +640,10 @@
     max-width: var(--eyemessage-w-wide);
     padding: 0 0 0.8em;
     overflow: hidden;
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: calc(0.86em * var(--eyemessage-scale, 1));
+    /* Plain lines are in the system's monospace and structure in the screen's face, unless the reader gives
+       Screen a face of its own, which both then take. */
+    font-family: var(--eye-font, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+    font-size: calc(0.86em * var(--eyemessage-scale, 1) * var(--eye-size, 1));
     color: var(--eye-screen-ink, var(--SmartThemeBodyColor));
     background: var(--element-ground, var(--element-layer));
     border: 1px solid var(--element-line);
@@ -653,7 +673,7 @@
 .custom-eye-sw-heading,
 .custom-eye-sw-line,
 .custom-eye-sw-note { display: block; }
-.custom-eye-sw { font-family: var(--element-font, var(--eye-face-screen, var(--eye-default-screen))); font-size: 1.08em; }
+.custom-eye-sw { font-family: var(--element-font, var(--eye-font, var(--eye-face-screen, var(--eye-default-screen)))); font-size: 1.08em; }
 /* The reader's label face is a screen's, and not a terminal's, which keeps its monospace throughout. */
 .custom-eye-screen:not(.custom-eye-x-terminal) :is(.custom-eye-sw-heading, .custom-eye-sw-label) { font-family: var(--element-label-font, var(--eye-face-label, inherit)); }
 .custom-eye-sw-rows > * + .custom-eye-sw-group,
