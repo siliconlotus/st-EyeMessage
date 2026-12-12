@@ -1082,6 +1082,9 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(page.includes('<span class="eye-foot"><span class="eye-footnotes"><span class="eye-footnote"><sup class="eye-fn-mark">1</sup> Some say 1823.</span><span class="eye-footnote"><sup class="eye-fn-mark">2</sup> Ibid.</span><span class="eye-footnote"><sup class="eye-fn-mark">*</sup> Smudged.</span><span class="eye-footnote"><sup class="eye-fn-mark">b</sup> Unread.</span></span><span class="eye-run eye-footer">Draft</span><span class="eye-folio">47</span></span>'),
         'at the foot: the notes in order, one with its own mark as written, then the footer, then the folio');
     assert.ok(!renderArtifacts('<document number="66">Form</document>').includes('eye-folio'), 'on other paper a number is not a page number');
+    for (const attr of ['number="3"', 'num=3', 'page=3', "pg='3'"]) {
+        assert.ok(renderArtifacts(`<page ${attr}>Text</page>`).includes('<span class="eye-folio">3</span>'), `a page's number may be given as ${attr}`);
+    }
     const book = renderArtifacts('<book title="Of Chalk" class="typed"><page>One.</page>\nA thumbprint.\n<page title="Two">Two.</page><page number="9">Nine.</page><page>Ten.</page></book>');
     assert.ok(book.startsWith('\n\n<div class="eye-book"><span class="eye-book-blank"></span><div class="eye eye-document eye-surface eye-in eye-k-page eye-k-book eye-typed"><span class="eye-title">Of Chalk</span>'), 'a book of pages is one object, and page 1 opens on the right');
     assert.ok(book.includes('<span class="eye-note">A thumbprint.</span>') && book.includes('<span class="eye-title">Two</span><span class="eye-body">Two.</span><span class="eye-foot"><span class="eye-folio">2</span>'), 'text between pages is a note, and a page may have its own head');

@@ -410,8 +410,8 @@ const OWN_MARK = /^\s*(?:\*+|[†‡§¶‖#]+|\[\d+\]|\(\d+\)|\d+[.):]|[⁰¹²
 // Placeholders in the body while it is drawn: where a numbered note's mark goes, and where something was taken out.
 const MARK = n => String.fromCharCode(0xE100 + n);
 const GONE = '\uE0FF';
-/** A page number, as an attribute of a page or a book. */
-const FOLIO_KEYS = ['number', 'page', 'folio', 'page_number', 'page-number', 'pagenumber', 'n'];
+/** A page number, as an attribute of a page or a book, under the names a model may give it. */
+const FOLIO_KEYS = ['number', 'num', 'page', 'pg'];
 const folioOf = a => FOLIO_KEYS.map(key => a[key]?.trim()).find(Boolean) ?? '';
 
 /**
