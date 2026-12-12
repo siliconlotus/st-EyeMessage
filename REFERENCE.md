@@ -162,7 +162,7 @@ A footnote goes at the foot of any paper, under a short rule, above the footer.
 
 ### Pages and books
 
-A `<page>` is a page of a book. Its title is the running head, in small capitals at the top, and its `number` is the folio, centred under the foot.
+A `<page>` is a page of a book. Its title is the running head, in small capitals at the top, and its `page` (or `number`, `num`, `pg`) is the page number, centred under the foot. A book takes one too, as the page it is open at: `<book page=3>` numbers its pages from 3.
 
 A `<book>` of prose is one page. A `<book>` of `<page>`s is one object: its pages sit two to a row where there is room, as an open book shows them, and one above another where there is not. The first page is on the left, except page 1, which opens on the right, as in a book. Pages are numbered on from the first, or from 1 if it has no number, and each takes the book's title as its running head unless it has its own. Text between pages is a note.
 

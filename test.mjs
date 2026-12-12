@@ -1085,6 +1085,8 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     for (const attr of ['number="3"', 'num=3', 'page=3', "pg='3'"]) {
         assert.ok(renderArtifacts(`<page ${attr}>Text</page>`).includes('<span class="eye-folio">3</span>'), `a page's number may be given as ${attr}`);
     }
+    const opened = renderArtifacts('<book page=3><page>One.</page><page>Two.</page></book>');
+    assert.ok(opened.includes('<span class="eye-folio">3</span>') && opened.includes('<span class="eye-folio">4</span>'), 'a book opened at page 3 numbers its pages on from there');
     const book = renderArtifacts('<book title="Of Chalk" class="typed"><page>One.</page>\nA thumbprint.\n<page title="Two">Two.</page><page number="9">Nine.</page><page>Ten.</page></book>');
     assert.ok(book.startsWith('\n\n<div class="eye-book"><span class="eye-book-blank"></span><div class="eye eye-document eye-surface eye-in eye-k-page eye-k-book eye-typed"><span class="eye-title">Of Chalk</span>'), 'a book of pages is one object, and page 1 opens on the right');
     assert.ok(book.includes('<span class="eye-note">A thumbprint.</span>') && book.includes('<span class="eye-title">Two</span><span class="eye-body">Two.</span><span class="eye-foot"><span class="eye-folio">2</span>'), 'text between pages is a note, and a page may have its own head');
