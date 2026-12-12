@@ -478,7 +478,8 @@ function boxOpen(tag, a, w, themed) {
         a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []),
         // A kind of paper or board may bring a look of its own, such as a receipt's narrow roll or a chalkboard's frame.
         kindOf(tag, classNames(a)) && `eye-k-${kindOf(tag, classNames(a))}`,
-        tag === 'document' && `eye-${makerOf(classNames(a))}`,
+        // A way of writing: paper is printed unless it names one; a sign or a screen has its own face unless it does.
+        surface && (tag === 'document' || classNames(a).some(word => MAKER[word])) && `eye-${makerOf(classNames(a))}`,
     ];
     // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
     // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the

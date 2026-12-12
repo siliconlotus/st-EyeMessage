@@ -1033,6 +1033,8 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(receipt.includes('eye-k-receipt eye-printed"'), 'a receipt is a roll, printed unless the message says how');
     assert.ok(renderArtifacts('<receipt class="till">x</receipt>').includes('eye-k-receipt eye-till"'), 'as a till');
     assert.ok(renderArtifacts('<document class="till">x</document>').includes('eye-till"'), 'and till is a way of writing of its own');
+    assert.ok(renderArtifacts('<chalkboard class="handwritten">x</chalkboard>').includes('eye-k-chalkboard eye-hand"') && !renderArtifacts('<chalkboard>x</chalkboard>').includes('eye-printed'),
+        'a way of writing applies to a sign or a screen when named; otherwise it keeps its own face');
     assert.ok(renderArtifacts('<chalkboard>Soup of the day</chalkboard>').includes('eye-sign eye-surface eye-in eye-k-chalkboard'), 'a chalkboard is a sign with a look');
     const scroll = renderArtifacts('<parchment title="Decree"><bearer>Ann</bearer></parchment>');
     assert.ok(scroll.includes('eye-document') && scroll.includes('eye-k-parchment') && scroll.includes('eye-sw-row'), 'parchment is paper that holds structure');

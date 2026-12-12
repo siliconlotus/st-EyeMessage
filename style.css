@@ -176,19 +176,24 @@
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: calc(0.88em * var(--eyemessage-scale, 1));
     line-height: 1.45;
-    color: #efeff1;
-    background: #18181b;
-    border: 1px solid #2f2f35;
+    /* Its own colours, as a stream's chat has them; its lines and muted text are mixed from them. */
+    --eye-paper: #18181b;
+    --eye-ink: #efeff1;
+    --element-line: color-mix(in srgb, var(--eye-ink) 12%, var(--eye-paper));
+    --element-muted: color-mix(in srgb, var(--eye-ink) 68%, var(--eye-paper));
+    color: var(--eye-ink);
+    background: var(--eye-paper);
+    border: 1px solid var(--element-line);
     border-radius: 6px;
 }
 .custom-eye-chat .custom-eye-title {
     font-size: 0.82em;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #adadb8;
+    color: var(--element-muted);
     padding-bottom: 0.4em;
     margin-bottom: 0.4em;
-    border-bottom: 1px solid #2f2f35;
+    border-bottom: 1px solid var(--element-line);
 }
 .custom-eye-line > span { display: inline; }
 .custom-eye-nick {
@@ -198,7 +203,7 @@
 .custom-eye-nick::after { content: ":"; }
 /* A line you posted yourself. */
 .custom-eye-nick.custom-eye-own { color: #8ab4ff; }
-.custom-eye-sys { font-style: italic; color: #adadb8; }
+.custom-eye-sys { font-style: italic; color: var(--element-muted, #adadb8); }
 
 /* ---- Email ----
    Its colours come from the SillyTavern theme, like a screen's. Lines and muted text are made from the email's
@@ -434,25 +439,6 @@
     letter-spacing: 0.04em;
     color: var(--element-muted);
 }
-/* What made it, and so its letterforms. Printed is the paper's own face, above. A typewriter and a till keep
-   their spacing, so columns line up: a typewriter in its slab face, which reads more easily than Courier, and a
-   till in the system's monospace, whose letters are all one width. The face is the document's own, so its prose,
-   its title and any structure in it all take it. */
-.custom-eye-document.custom-eye-typed { font-family: var(--eye-face-typed, var(--eye-default-typed)); line-height: var(--eye-leading-typed, 1.55); }
-.custom-eye-document.custom-eye-till { font-family: var(--eye-face-till, var(--eye-default-till)); line-height: var(--eye-leading-till, 1.55); }
-.custom-eye-document:is(.custom-eye-typed, .custom-eye-till) .custom-eye-body { font-size: 0.95em; white-space: pre-wrap; }
-.custom-eye-document.custom-eye-till .custom-eye-body { font-size: 0.9em; }
-/* Written in pen, from whatever hand the reader's system has, in a blue-black ink unless it is given another.
-   font-size-adjust evens out the sizes of the different hands. */
-.custom-eye-document.custom-eye-hand {
-    --eye-ink: #22304f; --eye-ink-hue: 265;
-    font-family: var(--eye-face-hand, var(--eye-default-hand));
-}
-.custom-eye-document.custom-eye-hand :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) {
-    font-size-adjust: 0.5;
-    font-size: 1.08em;
-    line-height: var(--eye-leading-hand, 1.5);
-}
 /* Lines made apart from the writing, as on real paper. A letterhead is printed, in the paper's face, unless a till
    printed all of it. A signature is signed, in a script with more flourish than any hand; a script's small letters
    are small, so it is set larger and font-size-adjust, which would blow them up, is turned off. */
@@ -489,10 +475,12 @@
 /* Parchment and scrolls: aged and darkened towards the edges, with a centred title in small capitals. */
 .custom-eye-document:is(.custom-eye-k-parchment, .custom-eye-k-scroll) {
     --eye-paper: #f1e2bd; --eye-ink: #3a2412;
-    background: radial-gradient(ellipse at 50% 30%, var(--eye-sheet), color-mix(in srgb, #8b6b3d 30%, var(--eye-sheet)) 90%);
-    border-color: color-mix(in srgb, #8b6b3d 70%, transparent);
+    /* Its edge is its own paper, darkened, so a blue parchment darkens blue. */
+    --eye-edge: color-mix(in srgb, #000 45%, var(--eye-sheet));
+    background: radial-gradient(ellipse at 50% 30%, var(--eye-sheet), color-mix(in srgb, var(--eye-edge) 30%, var(--eye-sheet)) 90%);
+    border-color: color-mix(in srgb, var(--eye-edge) 70%, transparent);
     border-radius: 3px;
-    box-shadow: inset 0 0 28px color-mix(in srgb, #8b6b3d 40%, transparent), 0 6px 18px #0006;
+    box-shadow: inset 0 0 28px color-mix(in srgb, var(--eye-edge) 40%, transparent), 0 6px 18px #0006;
 }
 /* A page of a book: its title is the running head, small capitals at the top; its foot holds the footnotes under a
    short rule, the footer and the folio. Footnotes and a footer go at the foot of any paper, wherever written. */
@@ -540,14 +528,15 @@
     border: 2px solid currentColor;
     outline: 3px solid var(--eye-sheet);
 }
-/* A chalkboard: black slate in a wooden frame, lettered in chalk. */
+/* A chalkboard: black slate in a wooden frame, lettered in chalk. The frame is its accent. */
 .custom-eye-sign:is(.custom-eye-k-chalkboard, .custom-eye-k-blackboard) {
     --eye-paper: #1f2120; --eye-paper-hue: 160;
     --eye-ink: #ecebe2;
+    --eye-accent: #7b5836;
     font-family: "Chalkboard SE", Chalkboard, "Segoe Print", casual, cursive;
     font-weight: 400;
     letter-spacing: 0.02em;
-    border: 0.45em solid #7b5836;
+    border: 0.45em solid var(--eye-accent);
     outline: none;
     box-shadow: inset 0 0 18px #0008, 0 3px 8px #0006;
 }
@@ -559,11 +548,12 @@
     --eye-paper: color-mix(in srgb, var(--SmartThemeBodyColor) 5%, transparent);
     --eye-ink: var(--SmartThemeBodyColor);
     --eye-paper-for-ink: initial;
+    --eye-accent: #a9adb3;
     font-family: "Marker Felt", "Segoe Print", "Comic Sans MS", casual, cursive;
     font-weight: 400;
     letter-spacing: 0.01em;
     text-align: left;
-    border: 0.3em solid #a9adb3;
+    border: 0.3em solid var(--eye-accent);
     border-radius: 4px;
     outline: none;
     box-shadow: 0 2px 6px #0005;
@@ -591,13 +581,34 @@
     font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
     font-weight: 600;
     letter-spacing: 0.08em;
-    text-shadow: 0 1px 0 color-mix(in srgb, #fff3d0 45%, transparent);
+    text-shadow: 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
     background: linear-gradient(160deg, color-mix(in srgb, #fff 25%, var(--eye-sheet)), var(--eye-sheet) 50%, color-mix(in srgb, #000 22%, var(--eye-sheet)));
     border: 2px solid color-mix(in srgb, #000 30%, var(--eye-sheet));
     border-radius: 3px;
     outline: none;
     box-shadow: inset 0 1px 0 #fff6, 0 2px 6px #0006;
 }
+
+/* ---- Ways of writing: what made it, and so its letterforms, on paper, a sign or a screen ----
+   A way of writing the message names comes after a kind's own face, so a handwritten chalkboard is in a hand.
+   Printed is paper's own face. A typewriter and a till keep their spacing, so columns line up: a typewriter in
+   its slab face, which reads more easily than Courier, and a till in the system's monospace, whose letters are all
+   one width. A hand is in whatever hand the reader's system has, in the paper's own ink; font-size-adjust evens
+   out the sizes of the different hands. The face is the object's own, so its prose, its title and any structure in
+   it all take it, a screen's structure included. */
+.custom-eye-surface.custom-eye-printed { font-family: var(--eye-face-printed, var(--eye-default-printed)); }
+.custom-eye-surface.custom-eye-typed { font-family: var(--eye-face-typed, var(--eye-default-typed)); line-height: var(--eye-leading-typed, 1.55); }
+.custom-eye-surface.custom-eye-till { font-family: var(--eye-face-till, var(--eye-default-till)); line-height: var(--eye-leading-till, 1.55); }
+.custom-eye-surface.custom-eye-hand { font-family: var(--eye-face-hand, var(--eye-default-hand)); }
+.custom-eye-surface:is(.custom-eye-printed, .custom-eye-typed, .custom-eye-till, .custom-eye-hand) .custom-eye-sw { font-family: inherit; }
+.custom-eye-surface:is(.custom-eye-typed, .custom-eye-till) .custom-eye-body { font-size: 0.95em; white-space: pre-wrap; }
+.custom-eye-surface.custom-eye-till .custom-eye-body { font-size: 0.9em; }
+.custom-eye-surface.custom-eye-hand :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) {
+    font-size-adjust: 0.5;
+    font-size: 1.08em;
+    line-height: var(--eye-leading-hand, 1.5);
+}
+
 
 /* ---- Screen: terminal, feed, app, record ----
    Its colours come from the SillyTavern theme. The panels are thin layers of the text colour over the
