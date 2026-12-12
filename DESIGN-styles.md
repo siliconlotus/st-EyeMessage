@@ -1,6 +1,6 @@
 # Styles as objects: design
 
-Status: settled, revision 4. Ready to build. It replaces the Fonts and Colours folds built on `screen-styles`. Those
+Status: settled, revision 5. Being built: steps 1–3 have landed. It replaces the Fonts and Colours folds built on `screen-styles`. Those
 folds were never released, so nothing here needs a compatibility path.
 
 Revision 2 takes in:
@@ -13,6 +13,11 @@ adds size as a property.
 
 Revision 4 settles the open questions (see [Decisions](#decisions)) and takes in what landed in the checkpoint
 before it: pages, books, poems, footnotes, callouts, and the footer and subtitle lines.
+
+Revision 5, made while building, takes in:
+- the tree as JavaScript classes;
+- every kind named being a style on the object, as every class on an element is in CSS;
+- [one renderer](#written-is-a-look), with written made a look rather than a structure.
 
 ## The idea
 
@@ -38,9 +43,10 @@ only for the properties it is about:
 
 These follow the vocabulary principle: tags are the words a model reaches for, and their web meanings win.
 
-- **object**: a tag and its class. An object is drawn as one class, its tag's own kind or else the first named,
-  since a body is either prose or a form. Every kind it names is also a style on it, as every class on an element
-  is in CSS: `<letter class="parchment">` is an aged letter, and a parchment book's pages are aged.
+- **object**: a tag and its class. Every kind it names is a style on it, as every class on an element is in CSS:
+  `<letter class="parchment">` is an aged letter, and a parchment book's pages are aged. It is drawn by one class,
+  its tag's own kind or else the first named, which matters only where a class draws differently: a Book's spreads,
+  a Page's number.
 - **mixin**: a word in `class=`. An object takes any number of them.
 - **property**: a setting with the same name everywhere: `font`, `label-font`, `color`, `bg`, `accent`.
 - **attribute**: a property given on the tag, for this instance only.
@@ -73,9 +79,10 @@ Text
 ```
 
 - **The tree is JavaScript classes** in render.js: `class Book extends Page`. What a kind is comes from its class
-  and the classes above it (`written`, `surface`, `maker`, `folio`, `colour`), and how an object is drawn is its
-  class's `draw`, which Book and Chat override. A kind carries its own class and every kind above it: a book is `eye-k-page eye-k-book`,
-  so the stylesheet styles pages once and books follow.
+  and the classes above it (`surface`, `maker`, `folio`, `colour`), and how an object is drawn is its class's
+  `draw`, which Book and Chat override. A kind carries its own class and every kind above it: a book is
+  `eye-k-page eye-k-book`, so the stylesheet styles pages once and books follow. Every other kind named in `class=`
+  is carried the same way.
 - **Synonyms** such as diary and journal are one class with two names.
 - **Fields every paper may have**, drawn apart from its body: header (letterhead), subtitle, signature, footer,
   footnotes and folio. A signature is a field with a face of its own in the panel; the rest take the paper's.
@@ -83,8 +90,8 @@ Text
   line in the panel, with a colour for each level.
 - **A kind can be written as a tag or as a class on its base.** `<letter>` is `<document class="letter">`, as now.
 - **Paper, board, display and bubble** are how each object is drawn in style.css. They are not mixins.
-- **Written on** is structure. It decides whether a body is read as prose or as fields. It belongs to the class,
-  and no one sets it.
+- **Written on** is a look, not structure: see [Written is a look](#written-is-a-look). The kinds marked "written
+  on" in the tree have it by default.
 
 **Kinds imply no way of writing.** `KIND_MAKER` goes. A plain `<letter>` is drawn in the document's face, the
 printed one, until something says otherwise:
@@ -94,6 +101,47 @@ printed one, until something says otherwise:
 Receipts keep their narrow roll and torn foot, but not the till face. Because nothing is implied, the "implied way
 of writing" level and the `eye-made` marker both go. Precedence is simply class chain, then mixins, then
 attributes.
+
+## Written is a look
+
+Today a surface's body goes one of two ways, by its class's `written`:
+- **as a form** (`structuredBody`): a tag inside is a field. `<applicant>Parsons</applicant>` is a row labelled
+  Applicant, and `<hp value=4 max=8/>` is a bar;
+- **as writing** (`writingHtml` and `runsIn`): a tag inside is a line of the writing, unlabelled.
+  `<greeting>Dear Ann,</greeting>` is the line "Dear Ann,", and `<hp/>` is left as a raw tag.
+
+The split buys one thing: a letter does not print "Greeting:" in front of the parts a model wraps in tags. That is a
+matter of how fields look, so it becomes a look over one renderer.
+
+**One renderer.** Every surface's body is read as structure. Free text between tags is writing, as the form's notes
+are today. A body with no tags is still plain lines, as a terminal's is.
+
+**The written look** (`eye-written`) sets fields as writing:
+- a field's label is hidden, and its value is a line of the writing, in the object's face and leading;
+- a field with attributes keeps them: `color`, `class`, `align`, `style`;
+- a section is a paragraph break, not a ruled group;
+- what has no writing form keeps its drawing: bars, chips, callouts, tables.
+
+**Who has it.** The kinds marked "written on" in the tree have it as a class default, the way a kind has a look. The
+reader can turn it on or off for any class in its editor, so a memo can be written and a letter a form. No word
+for it is taught to the model yet; one may follow once the revision lands.
+
+**What the structured renderer takes on from the writing renderer:**
+- paragraphs, line breaks and Markdown in free text, which notes have only in part today;
+- inline HTML kept inline (`<span>`, `<em>`, `<s>`), with `color=` on it;
+- a field and text on one line, as in `<greeting>Dear Ann,</greeting> I hope you are well.`, where the text runs on
+  after the field's line;
+- the gap a blank line makes before a field;
+- the header, subtitle, signature and footer lines and callouts, which `draw()` already reads.
+
+Footnotes, the footer and the folio are taken out before either renderer, so they need nothing.
+
+**What goes:**
+- `writingHtml` and the `written` property;
+- `runsIn` for bodies. It stays for one-line writing apart from the body, such as a footnote or a footer.
+
+Then nothing depends on an object being one class except a Book's spreads and a Page's number, where the first kind
+named decides.
 
 ## Mixins
 
@@ -295,7 +343,8 @@ A SillyTavern popup for one class, mixin or theme.
   signature or a screen with no labels, the built-in sample's part is added to it, so every part is visible.
 - **Under it, only the properties the class uses:** font, size, colour, background, accent, and, where the class
   has them, the label font (screens) and the signature face (paper). A message's editor also sets its bubble's
-  shape: the corner radius and the tail. Fonts are the select2 dropdowns already built.
+  shape: the corner radius and the tail. A surface's editor has a Written switch, which shows its fields as
+  writing. Fonts are the select2 dropdowns already built.
 - **A change applies at once**, as SillyTavern's own settings do, and each set property has a reset.
 - **An unset property shows what it inherits**, as "Same as Document (Georgia)", and a set one has a reset button.
 - **The Every chat / This chat switch** is in the window's header, so it is plain which level is being edited. It
@@ -311,7 +360,7 @@ A SillyTavern popup for one class, mixin or theme.
 
 ## Storage
 
-- **Every chat:** `ext.defaults`, as `{ name: { font, labelFont, color, bg, accent, size, radius, tail } }`, keyed by class, field
+- **Every chat:** `ext.defaults`, as `{ name: { font, labelFont, color, bg, accent, size, radius, tail, written } }`, keyed by class, field
   (`signature`) or mixin.
 - **Callouts** are kept under `callout`, as `{ note, tip, important, warning, caution }` colours.
 - **This chat:** `defaults`, in the same shape, in the chat's set. It follows Share with character, and
@@ -326,6 +375,9 @@ A SillyTavern popup for one class, mixin or theme.
   - A receipt, invoice, bill or ticket keeps its roll but drops the till face.
 - **Handwriting** is no longer blue-black. It takes the paper's ink.
 - **Ways of writing** apply to signs, screens and messages, not only documents.
+- **A letter can hold structure.** A bar, a callout or a table in a letter is drawn, where today a bar is left as a
+  raw tag. A tag inside a letter takes a field's colour, class and alignment, as it does now.
+- **Written can be set** for any class in the panel: a memo written as prose, or a letter shown as a form.
 - **Messages accept `class=`**, for effects and named styles.
 - **On object boxes and runs,** `color=`, `bg=` and `font=` beat a named style's colour, background and face.
   Today the named style wins.
@@ -338,7 +390,8 @@ A SillyTavern popup for one class, mixin or theme.
   - Remove `KIND_MAKER`. `makerOf` reads only `class=`, and with no way of writing named the result is the
     class's own face.
   - Remove `eye-made`.
-  - Keep one `eye-k-` class per object.
+  - Every kind named in `class=` is an `eye-k-` class on the object, with the kinds above it.
+  - One renderer for surface bodies; the written look replaces `writingHtml`.
   - Add the `font=`, `label-font=` and `accent=` attributes, with a library face's leading and adjust.
   - Reorder `withStyle` and rewrite a named style's three properties.
   - Give bubbles and live chats the mixin classes.
@@ -352,11 +405,15 @@ A SillyTavern popup for one class, mixin or theme.
   - Give Chat its variables.
   - Widen the ways of writing beyond `.custom-eye-document`.
 - **fonts.js:** `SLOTS` shrinks to the mixins and the signature field. Library faces carry their adjust.
-- **store.js:** `layerPicks` merges `defaults` per name.
+- **store.js:** `layerPicks` merges `defaults` per name. `Defaults` gains `written`, on or off.
+- **structure.js:** the structured renderer takes on what the writing renderer did (see
+  [Written is a look](#written-is-a-look)).
 - **index.js:** `facesPanel` and `coloursPanel` become `stylesPanel`, the list, and `styleEditor`, the popup with
   its sample. `applyPicks` emits the three tiers.
 - **test.mjs**
   - A letter, a handwritten letter, and a letter with a named style resolve as the order says.
+  - Every test of a written kind passes on the one renderer: runs, gaps, colours on runs, callouts, a field and text
+    on one line. A bar in a letter is drawn.
   - Built-in Receipt paper beats a reader's Document paper.
   - `color=` beats a named style's `color`.
   - An invitation is printed.
@@ -365,7 +422,7 @@ A SillyTavern popup for one class, mixin or theme.
 
 ## Build order
 
-`node test.mjs` stays green after each step.
+`node test.mjs` stays green after each step. Steps 1–3 have landed.
 
 1. **The class tree** as JavaScript classes replacing the `KIND_MAKER` and `WRITING` lookups. Remove the implied way of
    writing and `eye-made`. Update the tests that expect them.
@@ -375,12 +432,14 @@ A SillyTavern popup for one class, mixin or theme.
    - give Chat its variables;
    - widen the ways of writing.
 3. **`defaults` storage**, with `layerPicks` merging it per name.
-4. **`classRules`**, the tiered variables, and leading and adjust taken from faces, one property at a time, font
+4. **One renderer and the written look.** The structured renderer takes on the writing renderer's cases, one test
+   at a time, then written kinds switch to it and `writingHtml` goes.
+5. **`classRules`**, the tiered variables, and leading and adjust taken from faces, one property at a time, font
    first.
-5. **`stylesPanel`**, the list, replacing the two folds, then **`styleEditor`**, the popup and its live sample.
-6. **The `font=`, `label-font=` and `accent=` attributes.**
-7. **Mixin classes on bubbles and live chats**, and the bubble's radius and tail.
-8. **The `withStyle` reorder and the named-style property rewrite.**
+6. **`stylesPanel`**, the list, replacing the two folds, then **`styleEditor`**, the popup and its live sample.
+7. **The `font=`, `label-font=` and `accent=` attributes.**
+8. **Mixin classes on bubbles and live chats**, and the bubble's radius and tail.
+9. **The `withStyle` reorder and the named-style property rewrite.**
 
 ## Decisions
 
@@ -397,3 +456,5 @@ Settled 2026-12-12.
 6. **The sample is the newest message of the class in this chat, padded** with the built-in sample's parts so every
    part the properties affect is visible; a built-in sample when the chat has none.
 7. **Callouts have one line in the panel**, with a colour for each level.
+8. **Written is a look over one renderer**, not a structure, and the reader can set it per class. Settled while
+   building, after step 3.

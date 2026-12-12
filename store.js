@@ -26,7 +26,7 @@
 //   (These three go when the Styles panel replaces the Fonts and Colours folds.)
 //   defaults: the reader's values by class, field (signature) or mixin. callout: a colour by callout level.
 // @typedef {{font?: string, labelFont?: string, color?: string, bg?: string, accent?: string, size?: number,
-//   radius?: string, tail?: boolean}} Defaults
+//   radius?: string, tail?: boolean, written?: boolean}} Defaults
 // @typedef {{accounts: string[], handles: Record<string, string>}} Persona
 //   accounts: every handle sent as. handles: the one last used on each app, by normalised app name.
 
