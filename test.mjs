@@ -548,6 +548,10 @@ assert.ok(structuredBody('<condition class="banner pulse" color="#ff0000">Red al
 assert.ok(structuredBody('<condition class="nope Banner x&quot;y">Red alert</condition>').includes('<span class="eye-sw-row eye-x-banner">'), 'only names from the list are used');
 assert.ok(structuredBody('<x class="striped">1</x><y class="hazard-stripes hazard">2</y>').match(/eye-x-hazard/g).length === 2, 'striped is hazard, named once however often it is said');
 assert.ok(INSTRUCTION.includes('banner, hazard, glow'), 'hazard is taught with the looks');
+assert.ok(structuredBody('<header class="banner" color="#ffcc00">Go</header>').includes('style="--element-tint:#ffcc00">Go<'), 'a banner\'s color is its band, its words left to read on it');
+assert.ok(structuredBody('<header class="banner" color="yellow" bg="black">Go</header>').includes('--element-band:black;color:yellow">Go<'), 'with a bg, bg is the band and color the words, as written');
+assert.ok(structuredBody('<header class="banner" color="#ffcc00" style="color:red">Go</header>').includes('--element-tint:#ffcc00;color:red">Go<'), 'its own style comes after');
+assert.ok(!structuredBody('<x>1</x><state class="banner" bg="#222">Open</state>').includes('Bg'), 'a banner\'s bg is a look, not a lozenge');
 assert.ok(structuredBody('<a1 color="#ff0000" class="p">1</a1>').includes('<span class="eye-sw-row">'), 'a colour alone adds no tint');
 assert.ok(structuredBody('<styles><banner>x:1</banner></styles><z class="banner"><v1>1</v1></z>').includes('<span class="eye-sw-group eye-x-banner" style="x:1">'), 'a style of the same name is put on top');
 assert.ok(structuredBody('<hp value=1 max=2 class="glow" color="#00ff00"/>').includes('<span class="eye-sw-bar eye-x-glow" data-name="hp" style="--element-tint:#00ff00;--element-bar:#00ff00">'), 'on bars too');

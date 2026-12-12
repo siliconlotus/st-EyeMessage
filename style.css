@@ -1011,7 +1011,8 @@
 }
 /* A banner is a strip across, as on a web page: big, bold, spaced capitals. On a screen it is lit, its words in the
    colour on a tint of it; on paper or a board it is printed, a solid band of the colour with the words cut out in
-   black or white, whichever reads on it. Stripes and glow are looks of their own: a red alert is banner hazard glow. */
+   black or white, whichever reads on it. A bg= is the band (--element-band), and then color= is the words, as in
+   CSS; its own style comes after both. Stripes and glow are looks of their own: a red alert is banner hazard glow. */
 .custom-eye-surface .custom-eye-x-banner {
     margin: 0.3em 0 0.5em;
     padding: 0.45em 0.8em;
@@ -1020,13 +1021,12 @@
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--element-x);
-    background-color: color-mix(in srgb, var(--element-x) 12%, transparent);
+    background-color: var(--element-band, color-mix(in srgb, var(--element-x) 12%, transparent));
     border: 1px solid var(--element-x);
 }
-/* The tag's color= is the band's, and is written on the tag itself, so the cut-out words must come before it. */
 :is(.custom-eye-document, .custom-eye-sign) .custom-eye-x-banner {
-    color: oklch(from var(--element-x) clamp(0.15, (0.62 - l) * 1000, 0.98) 0.02 h) !important;
-    background-color: var(--element-x);
+    color: oklch(from var(--element-band, var(--element-x)) clamp(0.15, (0.62 - l) * 1000, 0.98) 0.02 h);
+    background-color: var(--element-band, var(--element-x));
 }
 /* Hazard stripes, diagonal bands of the colour, on any tag; a striped banner on paper alternates the colour with a
    darker shade of it, as hazard tape does. */
@@ -1034,7 +1034,7 @@
     background-image: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--element-x) 18%, transparent) 0 10px, color-mix(in srgb, var(--element-x) 4%, transparent) 10px 20px);
 }
 :is(.custom-eye-document, .custom-eye-sign) .custom-eye-x-banner.custom-eye-x-hazard {
-    background-image: repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in oklab, var(--element-x), black 22%) 10px 20px);
+    background-image: repeating-linear-gradient(-45deg, transparent 0 10px, color-mix(in oklab, var(--element-band, var(--element-x)), black 22%) 10px 20px);
 }
 /* A glowing banner glows as a whole, as a lit sign or an alert on a display does. Paper does not glow. */
 .custom-eye-surface:not(.custom-eye-document) .custom-eye-x-banner.custom-eye-x-glow {
@@ -1042,6 +1042,8 @@
     box-shadow: 0 0 16px color-mix(in srgb, var(--element-x) 40%, transparent), inset 0 0 18px color-mix(in srgb, var(--element-x) 25%, transparent);
 }
 .custom-eye-surface .custom-eye-x-banner, .custom-eye-surface .custom-eye-x-banner * { overflow-wrap: normal; }
+/* A printed banner's label is cut out of the band as its words are. */
+:is(.custom-eye-document, .custom-eye-sign) .custom-eye-x-banner > .custom-eye-sw-label { color: inherit; opacity: 0.75; }
 .custom-eye-surface .custom-eye-x-banner > .custom-eye-sw-label { flex-basis: auto; align-self: center; font-size: calc(0.6em * var(--element-label-scale, 1)); letter-spacing: 0.15em; }
 :is(.custom-eye, .custom-eye *).custom-eye-x-glow { text-shadow: 0 0 6px var(--element-x); --element-glow: drop-shadow(0 0 4px var(--element-x)); }
 :is(.custom-eye, .custom-eye *).custom-eye-x-ticks { --element-ticks: color-mix(in srgb, var(--element-x) 55%, transparent); }

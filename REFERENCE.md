@@ -90,7 +90,7 @@ Three kinds of name are kept apart:
 
 `class` takes built-in looks, on a screen or any tag in it, combined as `class="banner pulse"` and each coloured by the tag's own `color`, else the accent:
 
-- `banner`: a strip across, as on a web page, in big, bold, spaced capitals. On a screen it is lit, its words in the colour on a tint of it; on paper or a board it is printed, a solid band of the colour with the words cut out in black or white.
+- `banner`: a strip across, as on a web page, in big, bold, spaced capitals. On a screen it is lit, its words in the colour on a tint of it; on paper or a board it is printed, a solid band of the colour with the words cut out in black or white. Give a `bg` as well and that is the band, with `color` the words, as in CSS; `style` comes after both, so `style="border-color:gold"` outlines it.
 - `hazard` (or `striped`): diagonal hazard stripes in the colour. A red alert is `class="banner hazard glow"`. On a `<table>`, `striped` (or `table-striped`) shades every other row instead, as in Bootstrap.
 - `glow`: glowing text, and glowing rings and columns inside. A glowing banner glows as a whole, except on paper.
 - `pulse`, `blink` and `flicker`: motion, one to a tag. The extension stops them for a reader whose system asks for less motion, unless a style forces them with `!important`.

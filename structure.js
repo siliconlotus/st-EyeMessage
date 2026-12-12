@@ -1,6 +1,6 @@
 // The inside of a <screen>. The model may nest tags of its own naming; they are drawn by their
 // shape, not by a fixed vocabulary. Pure functions, no SillyTavern imports.
-import { CALLOUTS, escapeHtml, htmlColours, icons, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
+import { CALLOUTS, escapeHtml, exactColour, htmlColours, icons, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
 
 // HTML that is text, not structure: what formats words, and blocks of text such as a paragraph, a list, a quote or a
 // table. It is kept in the text as written, so in a letter or on a screen a list is a list. HTML that holds things
@@ -128,15 +128,22 @@ const SOLO = new Set(['button', 'a', 'link', 'hr', ...HEADINGS, ...Object.keys(L
 
 const css = (property, value) => value && `${property}:${value}`;
 const colourOf = ({ attrs }) => safeColour(attrs.color ?? attrs.colour);
+const isBanner = ({ attrs }) => builtIns(attrs).includes('eye-x-banner');
+/** A banner's band, as its bg= gives it: painted, so taken as written, not tuned to the reader's theme. */
+const bandOf = node => isBanner(node) ? exactColour(node.attrs.bg ?? node.attrs.background) : '';
+/** The colour of a tag's words. On a banner color= is the band, and its words are chosen to read on it, unless bg=
+ *  gives the band: then color= is the words, as in CSS, taken as written as the band is. */
+const inkOf = node => !isBanner(node) ? colourOf(node) : bandOf(node) && exactColour(node.attrs.color ?? node.attrs.colour);
 /** An element's align, as CSS. */
 const alignOf = ({ attrs }) => css('text-align', safeAlign(attrs.align ?? attrs['text-align']));
 /** The same, for a heading, whose name and lozenges are laid out side by side. */
 const justifyOf = ({ attrs }) => css('justify-content', safeAlign(attrs.align ?? attrs['text-align']).replace('justify', ''));
-const coloured = (node, value) => withStyle(span('eye-sw-value', value), css('color', colourOf(node)));
+const coloured = (node, value) => withStyle(span('eye-sw-value', value), css('color', inkOf(node)));
 /** Attributes that are read as a look. A color or align that is only a fact about the thing (color="roan") is not one. */
 const lookKeys = ({ attrs }) => Object.keys(attrs).filter(key => key === 'style' || key === 'class'
     || (key === 'color' || key === 'colour') && safeColour(attrs[key])
-    || (key === 'align' || key === 'text-align') && safeAlign(attrs[key]));
+    || (key === 'align' || key === 'text-align') && safeAlign(attrs[key])
+    || (key === 'bg' || key === 'background') && bandOf({ attrs }));
 
 // An attribute that modifies the value it is on: grade Fraction, badge "Platinum +40%".
 const MODIFIERS = new Set(['badge', 'alert']);
@@ -268,12 +275,12 @@ function lookOver(under, open, node, ...css) {
     const way = makerOf(classNames(node.attrs));
     const classes = [...builtIns(node.attrs), ...(way ? [`eye-w-${way}`] : []), ...(node.gap ? ['eye-sw-gap'] : [])];
     const opened = classes.length ? open.replace(/class="([^"]*)"/, (_, c) => `class="${c} ${classes.join(' ')}"`) : open;
-    return withStyle(opened, under, namedCss(node.attrs), classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, ...css, node.attrs.style);
+    return withStyle(opened, under, namedCss(node.attrs), classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, bandOf(node) && `--element-band:${bandOf(node)}`, ...css, node.attrs.style);
 }
 
 /** A <title> written as the object's first part, drawn as its title: under is what the object gives its title. */
 export const titleLine = (attrs, text, under) =>
-    `${lookOver(under, '<span class="eye-title">', { attrs }, alignOf({ attrs }), css('color', colourOf({ attrs })))}${html(text)}</span>`;
+    `${lookOver(under, '<span class="eye-title">', { attrs }, alignOf({ attrs }), css('color', inkOf({ attrs })))}${html(text)}</span>`;
 
 function bar(node) {
     const value = Number(node.attrs.value);
@@ -306,8 +313,8 @@ const isRow = node => !isBar(node) && node.name !== 'hr' && !isHeading(node) && 
 function draw(node, listed, sectionStyle, widths) {
     if (isBar(node)) return bar(node);
     if (node.name === 'hr') return `${look('<span class="eye-sw-rule">', node, css('border-color', colourOf(node)))}</span>`;
-    if (isHeading(node)) return `${look('<span class="eye-sw-heading">', node, alignOf(node), css('color', colourOf(node)))}${html(textOf(node))}</span>`;
-    if (lineOf(node)) return `${look(`<span class="eye-sw-line eye-${lineOf(node)}">`, node, alignOf(node), css('color', colourOf(node)))}${html(textOf(node))}</span>`;
+    if (isHeading(node)) return `${look('<span class="eye-sw-heading">', node, alignOf(node), css('color', inkOf(node)))}${html(textOf(node))}</span>`;
+    if (lineOf(node)) return `${look(`<span class="eye-sw-line eye-${lineOf(node)}">`, node, alignOf(node), css('color', inkOf(node)))}${html(textOf(node))}</span>`;
     const inside = elements(node);
     const text = textOf(node);
     if (calloutOf(node)) return `${calloutHead(node)}${span('eye-callout-text', inside.length ? drawMixed(node.children, sectionStyle, widths) : html(text))}</span>`;
@@ -323,7 +330,7 @@ function draw(node, listed, sectionStyle, widths) {
         // An inline group reads as one field drawn compactly, so it is framed as a box, like the fields beside it.
         const inline = classNames(node.attrs).includes('inline');
         return lookOver(sectionStyle, `<span class="${inline ? 'eye-sw-cell eye-sw-boxed' : 'eye-sw-group'}">`, node, css('--element-accent', colourOf(node)))
-            + `${withStyle(span(tagName ? 'eye-sw-heading eye-sw-tag' : 'eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', colourOf(node)))}`
+            + `${withStyle(span(tagName ? 'eye-sw-heading eye-sw-tag' : 'eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', inkOf(node)))}`
             + `${(inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809". Before a value it is a key in
@@ -331,7 +338,7 @@ function draw(node, listed, sectionStyle, widths) {
     const title = listed ? givenName(node) || idName(node, true) || '' : naming(node);
     const value = text ? valueOf(node) : '';
     const shown = listed
-        ? title && value ? withStyle(span('eye-sw-key', escapeHtml(title)), css('color', colourOf(node))) + ` ${coloured(node, value)}`
+        ? title && value ? withStyle(span('eye-sw-key', escapeHtml(title)), css('color', inkOf(node))) + ` ${coloured(node, value)}`
             : coloured(node, escapeHtml(title) || value)
         : span('eye-sw-label', escapeHtml(title || label(node.words))) + coloured(node, value);
     return `${look('<span class="eye-sw-row">', node, alignOf(node))}${shown}${span('eye-sw-chips', chips(node))}</span>`;
@@ -344,7 +351,7 @@ const isChoice = node => node?.name === 'button' || ['a', 'link'].includes(node?
 const choice = node => {
     const kind = node.name === 'button' ? 'button' : 'link';
     const value = node.attrs.value?.trim() ? ` value="${escapeHtml(node.attrs.value.trim())}"` : '';
-    return `${look(`<button type="button" class="eye-sw-${kind} eye-sw-choice${off(node) ? ' eye-sw-disabled' : ''}"${value}${off(node) ? ' disabled' : ''}>`, node, css('color', colourOf(node)))}`
+    return `${look(`<button type="button" class="eye-sw-${kind} eye-sw-choice${off(node) ? ' eye-sw-disabled' : ''}"${value}${off(node) ? ' disabled' : ''}>`, node, css('color', inkOf(node)))}`
         + `${html(textOf(node)) || escapeHtml(naming(node))}</button>`;
 };
 
