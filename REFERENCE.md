@@ -335,7 +335,7 @@ A screen, a document or a sign also reads:
 - `--element-ticks`: a colour for tick marks round every ring inside, as `style="--element-ticks:#7fe8ff77"`.
 - `--element-glow`: a filter for rings and columns, as `--element-glow:drop-shadow(0 0 4px #00e5ffaa)`.
 
-Set in a named style, these make a house style for one place, as `<styles><club>--element-accent:#f2c335;--element-font:Georgia,serif;--element-radius:0;background:#080808;color:#f4f4f2</club></styles>`. The motion of the built-in looks is there to use as well: `animation:eye-pulse 1.6s infinite`, or `eye-blink`, or `eye-flicker`. These move as written whatever the reader's **Motion** is, unless it is off, which stops every animation; gentle softens only the built-in classes.
+Set in a named style, these make a house style for one place, as `<styles><club>--element-accent:#f2c335;--element-font:Georgia,serif;--element-radius:0;background:#080808;color:#f4f4f2</club></styles>`. The motion of the built-in looks is there to use as well: `animation:eye-pulse 2.4s infinite`, or `eye-blink`, or `eye-flicker`. These move as written whatever the reader's **Motion** is, unless it is off, which stops every animation; gentle softens only the built-in classes.
 
 **Display element scale** writes `--eyemessage-scale`, so custom CSS can set it per chat or per character.
 

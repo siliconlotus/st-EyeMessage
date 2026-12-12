@@ -945,7 +945,7 @@
     pointer-events: none;
 }
 
-/* Motion for styles to use, as animation:eye-pulse 1.6s infinite. Nothing moves for a reader who has asked
+/* Motion for styles to use, as animation:eye-pulse 2.4s infinite. Nothing moves for a reader who has asked
    for less motion, on their system or with the Motion setting. */
 @keyframes eye-pulse { 50% { opacity: 0.55; } }
 /* A blink dims rather than vanishes, and is lit longer than it is dimmed, with a 60ms fade at each edge, so it
@@ -1028,7 +1028,7 @@
    is about as wide as a lower-case letter is tall, so boxes are sized by a little under a capital. */
 :is(.custom-eye, .custom-eye *).custom-eye-x-caps { font-variant-caps: small-caps; letter-spacing: 0.05em; --element-char: calc(0.85cap + 0.05em); }
 :is(.custom-eye, .custom-eye *).custom-eye-x-uppercase { text-transform: uppercase; letter-spacing: 0.08em; --element-char: calc(1cap + 0.08em); }
-:is(.custom-eye, .custom-eye *).custom-eye-x-pulse { animation: eye-pulse 1.6s ease-in-out infinite; }
+:is(.custom-eye, .custom-eye *).custom-eye-x-pulse { animation: eye-pulse 2.4s ease-in-out infinite; }
 :is(.custom-eye, .custom-eye *).custom-eye-x-blink { animation: eye-blink 1.5s infinite; }
 :is(.custom-eye, .custom-eye *).custom-eye-x-flicker { animation: eye-flicker 3s infinite; }
 /* Motion set to gentle softens the built-in looks. A style that names eye-pulse itself keeps what it named. */
