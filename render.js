@@ -217,7 +217,7 @@ class Chat extends Message {
         // which is all a game's chat command knows; the heading is then made from that.
         const kind = (a.channel || '').replace(/^./, c => c.toUpperCase());
         const heading = a.title || group || [kind, a.to && `to ${people(a.to).join(', ')}`].filter(Boolean).join(' ');
-        return `\n\n<div class="eye eye-chat">${span('eye-title', escapeHtml(heading))}${chatRows(rawBody, own)}</div>\n\n`;
+        return `\n\n${messageOpen('<div class="eye eye-chat">', Chat, a)}${span('eye-title', escapeHtml(heading))}${chatRows(rawBody, own)}</div>\n\n`;
     }
 }
 
@@ -502,7 +502,7 @@ function writer(a, own, userName, names) {
 /** One text or app message as a bubble. A bubble whose writer is the same as the one before it is named once. */
 function bubble(tag, a, rawBody, w, prevWho) {
     const classes = ['eye', `eye-${tag}`, w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls, prevWho === w.who && !a.time && 'eye-same'];
-    return `<span class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>${w.head}${bodyHtml(rawBody)}</span>`;
+    return `${messageOpen(`<span class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, OBJECT[tag], a)}${w.head}${bodyHtml(rawBody)}</span>`;
 }
 
 /**
@@ -572,6 +572,30 @@ function emailBody(raw, attachments = '') {
 
 /** The start of an object's container. A surface (a screen, a document, a sign) may paint itself with `color`
  *  and `bg`, take built-in looks and saved styles by `class`, and override anything with `style`. */
+/**
+ * Its own face, label face and accent, which come before its class's and a way of writing's. A board's accent is
+ * its frame, so the accent is set as the class's variable too.
+ */
+function ownVars(cls, a) {
+    const labelFace = cleanName(a['label-font']);
+    const accent = cls.colour(a.accent);
+    return [...faceVars(a.font, wordOf(objectOf(cls)), 'element'), labelFace && `--element-label-font:"${labelFace}", sans-serif`,
+        accent && `--element-accent:${accent};--eye-accent:${accent}`];
+}
+
+/**
+ * What a bubble or a live chat takes from its tag, as an object does: its effects and a way of writing by
+ * class, its own face, label face and accent, then named styles and its own style. Accepted, not taught.
+ */
+const THEME_LOOKS = new Set(['eye-x-hud', 'eye-x-dashboard', 'eye-x-terminal']);
+function messageOpen(open, cls, a) {
+    const maker = makerOf(classNames(a));
+    // A theme is a whole screen's look, so it is drawn only on a screen.
+    const classes = [...builtIns(a).filter(name => !THEME_LOOKS.has(name)), maker && `eye-${maker}`].filter(Boolean);
+    const opened = classes.length ? open.replace(/class="([^"]*)"/, (_, names) => `class="${names} ${classes.join(' ')}"`) : open;
+    return withStyle(opened, ...ownVars(cls, a), ownCss(a));
+}
+
 function boxOpen(cls, a, w, themed) {
     const { surface } = cls;
     const maker = surface && makerOf(classNames(a));
@@ -596,15 +620,9 @@ function boxOpen(cls, a, w, themed) {
     const align = surface && safeAlign(a.align ?? a['text-align']);
     // Writing is aligned whole, as text-align aligns all an element holds; on a form, only its title is.
     const writing = written;
-    // Its own face, label face and accent come before its class's and a way of writing's. A board's accent is its
-    // frame, so the accent is set as the class's variable too.
-    const tag = wordOf(objectOf(cls));
-    const labelFace = cleanName(a['label-font']);
-    const ownAccent = colour(a.accent);
     return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, accent && `--element-accent:${accent}`,
         surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
-        ...faceVars(a.font, tag, 'element'), labelFace && `--element-label-font:"${labelFace}", sans-serif`,
-        ownAccent && `--element-accent:${ownAccent};--eye-accent:${ownAccent}`,
+        ...ownVars(cls, a),
         // A subtitle is set as the title is.
         // A title is one line, which justify would leave where it was: it keeps its own place.
         align && align !== 'justify' && `--title-align:${align}`, writing && align && `text-align:${align}`,
@@ -1335,6 +1353,8 @@ export const CALLOUTS = ['note', 'tip', 'important', 'warning', 'caution'];
 
 /** The objects whose drawing reads --eye-ink, --eye-paper and --eye-accent; screens and messages take the theme's. */
 const COLOURED = new Set(['document', 'sign', 'chat']);
+/** The objects drawn as bubbles, which have a corner radius and a tail. */
+const BUBBLES = new Set(['sms', 'dm']);
 /** Kinds whose drawing reads an accent: a board's frame. */
 const ACCENTED = new Set(['chalkboard', 'whiteboard']);
 /**
@@ -1367,6 +1387,7 @@ export const STYLE_ROWS = (() => {
             ...(ACCENTED.has(key) ? ['accent'] : []),
             ...(tag === 'screen' && key !== 'terminal' ? ['labelFont'] : []),
             ...(cls === Document ? ['signature'] : []),
+            ...(BUBBLES.has(key) ? ['radius', 'tail'] : []),
             ...(cls.surface ? ['written'] : [])];
         rows.push({ key, label: cls.name, depth, tag, words: [key, ...ownWords(cls)], kinds: kindChain(cls), uses, written: cls.written,
             parent: depth > 1 ? wordOf(parentOf(cls)) : 'text', selector: `.custom-eye-${tag}${kindChain(cls).map(word => `.custom-eye-k-${word}`).join('')}` });
@@ -1397,6 +1418,8 @@ function faceVars(name, tag, tier) {
 }
 /** The mixins with a face of their own, and the slot whose variables a reader's face for one sets. */
 const MIXIN_FACE = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive', signature: 'signature' };
+/** A bubble's corner radius a reader may give, in pixels. */
+const isRadius = value => value !== '' && value !== null && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 40;
 /** A size multiplier a reader may give: a half to three times. */
 const isSize = value => Number.isFinite(Number(value)) && Number(value) >= 0.5 && Number(value) <= 3;
 
@@ -1432,6 +1455,8 @@ export function classRules(defaults = {}) {
             ...faceVars(values.font, tag, 'eye').map(declaration => `${declaration};`),
             labelFace && `--eye-label-font: "${labelFace}", sans-serif;`,
             isSize(values.size) && `--eye-size: ${Number(values.size)};`,
+            BUBBLES.has(tag) && isRadius(values.radius) && `--eye-radius: ${Number(values.radius)}px;`,
+            BUBBLES.has(tag) && typeof values.tail === 'boolean' && `--eye-tail: ${values.tail ? '4px' : 'var(--eye-radius, 16px)'};`,
             COLOURED.has(tag) && isHex(values.color) && `--eye-ink: ${values.color};`,
             COLOURED.has(tag) && isHex(values.bg) && `--eye-paper: ${values.bg};`,
             COLOURED.has(tag) && isHex(values.accent) && `--eye-accent: ${values.accent};`,

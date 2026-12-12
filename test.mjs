@@ -182,7 +182,10 @@ assert.equal(panels(renderArtifacts('<sms from="Mara">a</sms>\n<sms from="Mara">
     assert.ok(!renderArtifacts('<email from="B">Buy:\n\n- milk</email>').includes('eye-signoff'), 'a list is not one');
     assert.ok(!renderArtifacts(`<email from="B">Hi\n\n— ${'and on '.repeat(20)}</email>`).includes('eye-signoff'), 'nor is a long line');
     assert.ok(/<div class="eye eye-email[^"]*"[^>]* style="--element-accent:color-mix\([^"]*;background:#fff">/.test(renderArtifacts('<email from="B" color="red" style="background:#fff">x</email>')), 'a color or a style on the tag overrides the theme');
-    assert.ok(!renderArtifacts('<sms from="B" style="background:#fff">x</sms>').includes('style='), 'a message still takes none');
+    assert.ok(renderArtifacts('<sms from="B" style="background:#fff">x</sms>').includes(' style="background:#fff">'), 'a bubble takes its own style, as an object does');
+    assert.ok(/<span class="eye eye-sms [^"]* eye-x-glow eye-typed"/.test(renderArtifacts('<sms from="B" class="glow typed">x</sms>')), 'and its effects and way of writing by class');
+    assert.ok(/<div class="eye eye-chat eye-x-caps" style="--element-font: &quot;Lora&quot;/.test(renderArtifacts('<chat title="#g" class="caps" font="Lora">A: hi</chat>')), 'a live chat too, with its own face');
+    assert.ok(!/eye-x-hud/.test(renderArtifacts('<sms from="B" class="nope">x</sms>')), 'a word that is no look is nothing');
     assert.ok(instructionFor(['document']).includes('typed, handwritten') && !instructionFor(['sms']).includes('typed'), 'the model is told how paper was made');
     assert.ok(instructionFor(['email']).includes('<attachment>tide_tables_march.pdf</attachment></email></thread>') && !instructionFor(['sms']).includes('<email'), 'an email example shows an attachment, only when emails are taught');
     assert.ok(renderArtifacts(instructionFor(['email']).split('Example, an email:\n')[1]).includes('<span class="eye-file eye-file-pdf">tide_tables_march.pdf</span>'), 'and draws as it teaches');
@@ -1355,7 +1358,7 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.deepEqual(STYLE_ROWS.find(row => row.key === 'book'), STYLE_ROWS.find(row => row.key === 'book') && { ...STYLE_ROWS.find(row => row.key === 'book'), depth: 3, parent: 'page', selector: '.custom-eye-document.custom-eye-k-page.custom-eye-k-book' }, 'a row sits under its class, and finds one drawn');
     const uses = key => STYLE_ROWS.find(row => row.key === key).uses;
     assert.deepEqual([uses('text'), uses('sms'), uses('screen'), uses('terminal'), uses('chalkboard'), uses('document'), uses('handwritten')],
-        [['size'], ['font', 'size'], ['font', 'size', 'color', 'accent', 'labelFont', 'written'], ['font', 'size', 'color', 'bg', 'written'],
+        [['size'], ['font', 'size', 'radius', 'tail'], ['font', 'size', 'color', 'accent', 'labelFont', 'written'], ['font', 'size', 'color', 'bg', 'written'],
             ['font', 'size', 'color', 'bg', 'accent', 'written'], ['font', 'size', 'color', 'bg', 'signature', 'written'], ['font']],
         'each row offers only what its class\'s drawing reads');
     assert.deepEqual(classRules({ letter: { font: 'Mrs Saint Delafield', bg: '#ffffff' } }),
@@ -1377,7 +1380,7 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.equal(own('<letter font=\'x"; } body { y\' accent="red; } z {">x</letter>'), '--element-font: "x body y", serif;--element-leading: initial;--element-adjust: initial',
         'a face is cleaned and a colour must be one: neither can end the style');
     const css = (await import('node:fs')).readFileSync(new URL('./style.css', import.meta.url), 'utf8');
-    for (const way of ['printed', 'typed', 'till', 'hand']) assert.ok(css.includes(`.custom-eye-surface.custom-eye-${way} { font-family: var(--element-font,`), `font= comes before ${way}`);
+    for (const way of ['printed', 'typed', 'till', 'hand']) assert.ok(css.includes(`.custom-eye.custom-eye-${way} { font-family: var(--element-font,`), `font= comes before ${way}`);
     setWritten({ letter: { written: false }, sign: { written: true }, page: { written: false } });
     const written = tag => / eye-written"/.test(renderArtifacts(tag));
     assert.deepEqual([written('<letter>x</letter>'), written('<note>x</note>'), written('<sign>x</sign>'), written('<chalkboard>x</chalkboard>'), written('<book>x</book>'), written('<memo class="letter">x</memo>')],
@@ -1389,6 +1392,9 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
             '.custom-eye-sign { --eye-accent: #123456; }'],
         'an object\'s values are on its own selector; a size out of range, a word that is no class, and colours a screen does not read are dropped');
     assert.deepEqual([classRules(null), classRules({ letter: null, sign: 'x' })], [[], []], 'a value that is no set of values is nothing');
+    assert.deepEqual(classRules({ sms: { radius: 4, tail: false }, dm: { radius: '', tail: true }, email: { radius: 4, tail: false }, chat: { radius: 99 } }),
+        ['.custom-eye-sms { --eye-radius: 4px; --eye-tail: var(--eye-radius, 16px); }', '.custom-eye-dm { --eye-tail: 4px; }'],
+        'a bubble\'s corners and tail are its class\'s; only bubbles have them, and only in range');
     assert.deepEqual(classRules({ book: { bg: '#000000' }, page: { bg: '#ffffff' } }),
         ['.custom-eye-document.custom-eye-k-page.custom-eye-k-book { --eye-paper: #000000; }', '.custom-eye-document.custom-eye-k-page { --eye-paper: #ffffff; }'],
         'a kind of a kind names its chain, so its values beat the kind above it whatever their order');

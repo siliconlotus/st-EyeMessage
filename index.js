@@ -736,7 +736,7 @@ const ROW = Object.fromEntries(STYLE_ROWS.map(row => [row.key, row]));
 const CALLOUT_ROW = { key: 'callout', label: 'Callouts', depth: 1, uses: [], selector: '.custom-eye-callout' };
 const LABEL = { hud: 'HUD', sms: 'Text message', dm: 'Direct message', chat: 'Live chat' };
 const labelOf = row => LABEL[row.key] ?? row.label;
-const PROPERTY = { font: 'Font', size: 'Size', color: 'Colour', bg: 'Background', accent: 'Accent', labelFont: 'Label font', signature: 'Signature', written: 'Written' };
+const PROPERTY = { font: 'Font', size: 'Size', color: 'Colour', bg: 'Background', accent: 'Accent', labelFont: 'Label font', signature: 'Signature', written: 'Written', radius: 'Corners', tail: 'Tail' };
 /** The families a class's font list opens on. */
 const FACE_FAMILIES = { document: ['Serif', 'Handwriting', 'Typewriter'], sign: ['Sans', 'Serif', 'Classical'], screen: ['Sans', 'Mono', 'Tech', 'Pixel'] };
 const WAY_SLOT = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive' };
@@ -858,6 +858,26 @@ function control(row, use, redraw, drawn, parent) {
             else input.value = own() ?? ''; // out of range: what was set stays
         });
         return line(input);
+    }
+    if (use === 'radius') {
+        const input = el('input', { type: 'number', className: 'text_pole', min: '0', max: '40', step: '1', value: own() ?? '',
+            placeholder: fromEvery(every(), 'Default (16 px)') });
+        input.addEventListener('change', () => {
+            const radius = Number(input.value);
+            if (!input.value) set(undefined);
+            else if (radius >= 0 && radius <= 40) set(radius);
+            else input.value = own() ?? '';
+        });
+        return line(input);
+    }
+    if (use === 'tail') {
+        const select = el('select', { className: 'text_pole' },
+            el('option', { value: '', textContent: fromEvery(every() === undefined ? undefined : every() ? 'a tail' : 'no tail', 'Default (a tail)') }),
+            el('option', { value: 'on', textContent: 'A tail: the corner by the sender is sharp' }),
+            el('option', { value: 'off', textContent: 'No tail: every corner round' }));
+        select.value = own() === undefined ? '' : own() ? 'on' : 'off';
+        select.addEventListener('change', () => set(select.value ? select.value === 'on' : undefined));
+        return line(select);
     }
     if (use === 'written') {
         const select = el('select', { className: 'text_pole' },
