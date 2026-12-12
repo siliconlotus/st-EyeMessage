@@ -75,10 +75,14 @@ Each font list shows its names in their own faces. Type to search, or type the n
 
 **Display element scale** makes everything EyeMessage draws larger or smaller, as a multiple of its usual size, without changing the chat around it: for a display where the objects come out small beside text that reads fine.
 
+## Motion
+
+A model may ask for text that blinks, pulses or flickers, as in `class="blink"`, whether or not it was told it can. **Motion** sets how much these move, in every chat: **Full**; **Gentle**, slower and shallower, so they hint rather than pull at the eye; or **Off**, so nothing moves. If your system asks for reduced motion, nothing moves whatever this says.
+
 ## Every chat or this chat
 
 Each style editor has **Every chat** and **This chat** at the top: your choices for every chat, or this chat's own, which come first in this chat.
 
 Picked colours, aliases and app icons, this chat's styles, your accounts (for each persona you play), and the choices under **Instruct the model** belong to the chat. They are saved in the chat file, so a branch inherits them and a new chat starts blank. Tick **Share with character** to keep one set for every chat with that character instead; names used in any of those chats are then remembered in all of them.
 
-Your styles for every chat, saved styles and the display scale are kept in SillyTavern's settings, for every chat.
+Your styles for every chat, saved styles, the display scale and motion are kept in SillyTavern's settings, for every chat.

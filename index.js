@@ -138,6 +138,9 @@ const savedStyles = () => scope().ext.styles ?? '';
 // for a display where they come out small beside text that reads fine.
 const SCALE = { min: 0.6, max: 2, step: 0.05, default: 1 };
 const elementScale = () => Math.min(SCALE.max, Math.max(SCALE.min, Number(scope().ext.scale) || SCALE.default));
+// How much the looks that move (blink, pulse, flicker) move: a model reaches for them unasked, so the reader says.
+const MOTIONS = { full: 'Full', gentle: 'Gentle: slower and shallower', off: 'Off: nothing moves' };
+const motion = () => Object.hasOwn(MOTIONS, scope().ext.motion) ? scope().ext.motion : 'full';
 /** The Author's Notes in effect: the chat's own and its character's. */
 function authorsNotes() {
     const ctx = SillyTavern.getContext();
@@ -405,6 +408,7 @@ async function loadPreviews(names) {
 
 /** Writes the picked colours, icons and faces as CSS. Messages already on screen pick them up without redrawing. */
 function applyPicks() {
+    document.documentElement.dataset.eyemessageMotion = motion();
     sheet('eyemessage-colours').textContent = [
         `:root { --eyemessage-scale: ${elementScale()}; }`,
         ...(({ defaults, callout }) => { setWritten(defaults); return [...classRules(defaults), ...calloutRules(callout)]; })(drawnPicks()),
@@ -1073,6 +1077,13 @@ function addPanel() {
         applyPicks();
         SillyTavern.getContext().saveSettingsDebounced();
     });
+    const motionSelect = el('select', { className: 'text_pole eyemessage-motion' },
+        ...Object.entries(MOTIONS).map(([value, textContent]) => el('option', { value, textContent })));
+    motionSelect.addEventListener('change', () => {
+        scope().ext.motion = motionSelect.value;
+        applyPicks();
+        SillyTavern.getContext().saveSettingsDebounced();
+    });
     const styles = el('textarea', { className: 'text_pole eyemessage-styles', rows: 3, spellcheck: false,
         placeholder: '<club>color:gold;background:#080808</club>' });
     styles.addEventListener('change', () => { scope().ext.styles = styles.value.trim(); SillyTavern.getContext().saveSettingsDebounced(); });
@@ -1089,6 +1100,8 @@ function addPanel() {
                 taughtList,
                 el('label', { title: 'How big the drawn elements are, as a multiple. SillyTavern\'s own font scale moves the whole chat; this moves only these.' },
                     el('span', { textContent: 'Display element scale' }), scale),
+                el('label', { title: 'How much blink, pulse and flicker move, in every chat. If your system asks for reduced motion, nothing moves either way.' },
+                    el('span', { textContent: 'Motion' }), motionSelect),
                 looks,
                 el('label', { title: 'CSS by name, used with class="name" in any chat.' },
                     el('span', { textContent: 'Saved styles' }), styles),
@@ -1113,6 +1126,7 @@ function addPanel() {
         hud.checked = store().hud;
         hud.disabled = s.kind === 'none' || !inject.checked || !(store().tags.screen ?? true);
         scale.value = String(elementScale());
+        motionSelect.value = motion();
         styles.value = savedStyles();
         share.disabled = !s.key;
         where.textContent = s.kind === 'none' ? 'Open a chat.'
