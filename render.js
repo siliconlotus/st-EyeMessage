@@ -596,8 +596,15 @@ function boxOpen(cls, a, w, themed) {
     const align = surface && safeAlign(a.align ?? a['text-align']);
     // Writing is aligned whole, as text-align aligns all an element holds; on a form, only its title is.
     const writing = written;
+    // Its own face, label face and accent come before its class's and a way of writing's. A board's accent is its
+    // frame, so the accent is set as the class's variable too.
+    const tag = wordOf(objectOf(cls));
+    const labelFace = cleanName(a['label-font']);
+    const ownAccent = colour(a.accent);
     return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, accent && `--element-accent:${accent}`,
         surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
+        ...faceVars(a.font, tag, 'element'), labelFace && `--element-label-font:"${labelFace}", sans-serif`,
+        ownAccent && `--element-accent:${ownAccent};--eye-accent:${ownAccent}`,
         // A subtitle is set as the title is.
         // A title is one line, which justify would leave where it was: it keeps its own place.
         align && align !== 'justify' && `--title-align:${align}`, writing && align && `text-align:${align}`,
@@ -1373,8 +1380,21 @@ export const STYLE_ROWS = (() => {
     return rows;
 })();
 
-/** The generic family a reader's face falls back to while it loads, by object. */
+/** The generic family a face falls back to while it loads, by object. */
 const GENERIC = { document: 'serif' };
+/**
+ * A face as variables of one tier (eye for a class, element for an instance): the face, then its line spacing
+ * and size correction from the library, or the usual where the library does not know it. A hand or a cursive
+ * is evened out; another face the library knows is not.
+ */
+function faceVars(name, tag, tier) {
+    const face = cleanName(name);
+    if (!face) return [];
+    const library = libraryFace(face);
+    const evened = library?.families.some(family => family === 'Handwriting' || family === 'Cursive');
+    return [`--${tier}-font: "${face}", ${GENERIC[tag] ?? 'sans-serif'}`, `--${tier}-leading: ${library?.leading ?? 'initial'}`,
+        `--${tier}-adjust: ${evened ? 0.5 : library ? 'none' : 'initial'}`];
+}
 /** The mixins with a face of their own, and the slot whose variables a reader's face for one sets. */
 const MIXIN_FACE = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive', signature: 'signature' };
 /** A size multiplier a reader may give: a half to three times. */
@@ -1408,12 +1428,8 @@ export function classRules(defaults = {}) {
             for (const [property, name] of Object.entries(THEME[key])) if (isHex(values[property])) themed.push(`--eye-${name}: ${values[property]};`);
         }
         const labelFace = tag === 'screen' && cleanName(values.labelFont);
-        const face = cleanName(values.font);
-        const library = face ? libraryFace(face) : undefined;
         const set = [
-            face && `--eye-font: "${face}", ${GENERIC[tag] ?? 'sans-serif'};`,
-            face && `--eye-leading: ${library?.leading ?? 'initial'};`,
-            face && `--eye-adjust: ${library?.families.some(family => family === 'Handwriting' || family === 'Cursive') ? 0.5 : 'initial'};`,
+            ...faceVars(values.font, tag, 'eye').map(declaration => `${declaration};`),
             labelFace && `--eye-label-font: "${labelFace}", sans-serif;`,
             isSize(values.size) && `--eye-size: ${Number(values.size)};`,
             COLOURED.has(tag) && isHex(values.color) && `--eye-ink: ${values.color};`,

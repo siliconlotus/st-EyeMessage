@@ -1368,6 +1368,16 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.deepEqual(classRules({ text: { size: 1.1 }, screen: { labelFont: 'Cinzel"; }' }, letter: { labelFont: 'Cinzel' } }),
         [':where(.custom-eye) { --eye-size: 1.1; }', '.custom-eye-screen { --eye-label-font: "Cinzel", sans-serif; }'],
         'Text is every object, beaten by any class; a label face is a screen\'s');
+    const own = tag => renderArtifacts(tag).match(/style="([^"]*)"/)?.[1].replace(/&quot;/g, '"') ?? '';
+    assert.equal(own('<letter font="Mrs Saint Delafield">x</letter>'), '--element-font: "Mrs Saint Delafield", serif;--element-leading: 2.1;--element-adjust: 0.5',
+        'font= is the object\'s own face, with the face\'s spacing and evening');
+    assert.equal(own('<screen font="Lora" label-font="Cinzel">x</screen>'), '--element-font: "Lora", sans-serif;--element-leading: initial;--element-adjust: initial;--element-label-font:"Cinzel", sans-serif',
+        'a face the library does not know is at the usual spacing; label-font= is its labels\' face');
+    assert.equal(own('<chalkboard accent="#ff0000">x</chalkboard>'), '--element-accent:#ff0000;--eye-accent:#ff0000', 'accent= is its accent, and a board\'s frame');
+    assert.equal(own('<letter font=\'x"; } body { y\' accent="red; } z {">x</letter>'), '--element-font: "x body y", serif;--element-leading: initial;--element-adjust: initial',
+        'a face is cleaned and a colour must be one: neither can end the style');
+    const css = (await import('node:fs')).readFileSync(new URL('./style.css', import.meta.url), 'utf8');
+    for (const way of ['printed', 'typed', 'till', 'hand']) assert.ok(css.includes(`.custom-eye-surface.custom-eye-${way} { font-family: var(--element-font,`), `font= comes before ${way}`);
     setWritten({ letter: { written: false }, sign: { written: true }, page: { written: false } });
     const written = tag => / eye-written"/.test(renderArtifacts(tag));
     assert.deepEqual([written('<letter>x</letter>'), written('<note>x</note>'), written('<sign>x</sign>'), written('<chalkboard>x</chalkboard>'), written('<book>x</book>'), written('<memo class="letter">x</memo>')],
@@ -1375,7 +1385,7 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     setWritten({});
     assert.ok(written('<letter>x</letter>'), 'and without it each class is as it was');
     assert.deepEqual(classRules({ document: { font: 'EB Garamond', size: 1.2 }, sign: { size: 9, accent: '#123456' }, screen: { bg: '#ffffff' }, constructor: { font: 'x' }, __proto__: { size: 1 } }),
-        ['.custom-eye-document { --eye-font: "EB Garamond", serif; --eye-leading: initial; --eye-adjust: initial; --eye-size: 1.2; }',
+        ['.custom-eye-document { --eye-font: "EB Garamond", serif; --eye-leading: initial; --eye-adjust: none; --eye-size: 1.2; }',
             '.custom-eye-sign { --eye-accent: #123456; }'],
         'an object\'s values are on its own selector; a size out of range, a word that is no class, and colours a screen does not read are dropped');
     assert.deepEqual([classRules(null), classRules({ letter: null, sign: 'x' })], [[], []], 'a value that is no set of values is nothing');

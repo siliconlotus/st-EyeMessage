@@ -176,6 +176,10 @@ A `<book>` of prose is one page. A `<book>` of `<page>`s is one object: its page
 ## In any object
 
 - `color` is a hex colour, with alpha if you like (`#ff000080`), a CSS colour function such as `color-mix(in srgb, red 60%, gold)` or `hsl(200 80% 60% / 0.7)`, or any of CSS's 148 colour names, such as `red` or `tan`. A name is shaded to suit the theme, except as the own `color` or `bg` of a document or a sign, which bring their own colours: there `black` is black. It colours a value, a bar, or a section's heading and lozenges; on a screen itself it is the accent.
+- On an object itself, not yet on a value inside it:
+  - `font` is its face: a face on your computer or any [Google Font](https://fonts.google.com), fetched as a style's are. It comes before the face its kind or its way of writing would have (`<letter class="typed" font="Courier Prime">`), and a face the extension knows brings its own spacing.
+  - `label-font` is the face of its labels and section headings.
+  - `accent` is its accent colour: a screen's bars and edges, a chalkboard's or whiteboard's frame.
 - `style` is inline CSS, put as it is on the element's own box: a value's cell or row, a section's card, or the whole object. An image in it, with `url()`, may be embedded (`data:`) or a path from the root of your own SillyTavern, such as an image in a character's gallery, `url(/user/images/Kestrel/bridge.png)`. An image from any other site follows SillyTavern's **Forbid external media** setting, including a character's own override: where outside media is forbidden, the extension drops it, because SillyTavern itself never looks inside CSS.
 - `title-style` is inline CSS for the title. `section-style` is inline CSS for every section inside the object, or inside the section it is on, so a look is written once: `<screen section-style="border-radius:0">`. A section's own `style` comes after it.
 - `align` is `left`, `center`, `right` or `justify`. It places a value or a section's heading; on an object itself it places the title, or all the writing on a [written kind](#written-kinds). Justified text is hyphenated.
