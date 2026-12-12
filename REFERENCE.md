@@ -102,7 +102,7 @@ The looks that work in any object, `caps`, `cursive` and the alignment classes, 
 
 ### Themes
 
-On the screen itself, `class` also takes a theme: `hud`, `dashboard` (a panel of gauges) or `terminal`, all three on dark ground. `console` draws a terminal, as it means in web code. A theme draws the screen and its sections in its own colours, so it looks the same in a light or a dark SillyTavern theme.
+On the screen itself, `class` also takes a theme: `hud`, `dashboard` (a panel of gauges) or `terminal`, all three on dark ground. `console` draws a terminal, as it means in web code. A theme draws the screen and its sections in its own colours, so it looks the same in a light or a dark SillyTavern theme. A HUD writes its readouts in capitals; prose on it, such as a note or loose text, keeps its own case.
 
 A theme is mixed from two colours the screen hands it: `color`, the colour the whole display is built from, and `bg`, the ground it sits on. `<screen class="terminal" color="crimson">` is a crimson terminal rather than a green one with crimson bars, and `<screen class="hud" color="amber" bg="#140b02">` is an amber HUD on near-black. Give a `bg` in the theme's own register: a theme's text follows the theme, not the ground. Both are taken as written, where a `color` on a tag *inside* the screen is mixed with the text colour so the mark reads on any theme. `style` on the screen still comes after both.
 
