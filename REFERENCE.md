@@ -119,7 +119,7 @@ Each kind is a tag of its own and a class word, so `<receipt>` is `<document cla
 
 ### How it was made
 
-A document's letterforms come from what made it: printed in a serif, `typed` in a typewriter face, `till` in monospace, `handwritten` in a hand. A kind implies none, so a plain `<letter>` is printed: the message says how it was made, as `<letter class="handwritten">` or `<receipt class="till">`, or the reader gives letters a face of their own in the panel. If several are named, the last wins.
+A document's letterforms come from what made it: printed in a serif, `typed` in a typewriter face, `till` in monospace, `handwritten` in a hand. A kind implies none, so a plain `<letter>` is printed: the message says how it was made, as `<letter class="handwritten">` or `<receipt class="till">`, or the reader gives letters a face of their own in the panel. If several are named, the last wins. A part can be made otherwise than its paper, as a note scrawled on a printed flyer: `<note class="handwritten">` is written in a hand. On a labelled row only what was filled in takes it; the label stays in the paper's print.
 
 `cursive` (or `script`) is joined handwriting, for a whole document or one line of it, so some characters can write in print and some in cursive: `<letter class="cursive">`, `<ps class="cursive">` in a note, or `<span class="cursive">` in any object.
 
@@ -140,6 +140,7 @@ On a written kind, `align` aligns all the writing, as `text-align` does in CSS: 
 Some lines are made apart from the rest, as on real paper, whatever made the body. Each is a line of its own, never a labelled row.
 
 - `<header>` (or `<letterhead>`) is printed, in the till's face on a till roll.
+- `<title>`, written first and holding only text, is the title, as on a web page, unless the tag has a `title` of its own. It takes `title-style`, then its own `class`, `color` and `style`. Anywhere else `<title>` is a field like any other.
 - `<subtitle>` (or `<subheading>`, `<tagline>`) goes under the title and is aligned as it is.
 - `<signature>` is signed in a script.
 - `<footer>` is printed small at the foot of the paper, wherever it was written. A `<header>` or `<footer>` that holds other tags is a section instead.

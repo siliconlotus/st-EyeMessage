@@ -1,6 +1,6 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
 import { escapeHtml, htmlColours, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
-import { structuredBody, builtIns, namedCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead } from './structure.js';
+import { structuredBody, builtIns, namedCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead, MAKER, makerOf, titleLine } from './structure.js';
 import { cleanName, libraryFace, faceRules } from './fonts.js';
 
 /**
@@ -134,6 +134,8 @@ class Text {
     static colour(value) { return safeColour(value, this.surface); }
 }
 
+// A <title> holding only text, before anything else in the object.
+const TITLE_FIRST = /^\s*<title\b((?:[^>"']|"[^"]*"|'[^']*')*)>([^<]*)<\/title>/i;
 /** A screen, a document and a sign are built alike; they change only its defaults. */
 class Surface extends Text {
     static surface = true;
@@ -142,9 +144,13 @@ class Surface extends Text {
         const top = span('eye-thread', span('eye-group', escapeHtml(group))
             + span('eye-to', w.outgoing && a.to ? `To ${escapeHtml(people(a.to).join(', '))}` : ''));
         const align = safeAlign(a.align ?? a['text-align']);
-        const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && align !== 'justify' && `text-align:${align}`, a['title-style']);
+        const placed = align && align !== 'justify' && `text-align:${align}`;
+        // A <title> written first is the object's title, as <title> is a page's in HTML, unless it has one already.
+        const given = !subjectOf(a) && TITLE_FIRST.exec(rawBody);
+        const title = given ? titleLine(parseAttrs(given[1]), given[2], [placed, a['title-style']].filter(Boolean).join(';'))
+            : withStyle(span('eye-title', escapeHtml(subjectOf(a))), placed, a['title-style']);
         // A page's number is its own attribute; on other paper a number is something else, such as a form's.
-        const { text: body, foot, marks } = takeFoot(rawBody, this.folio ? folioOf(a) : '');
+        const { text: body, foot, marks } = takeFoot(given ? rawBody.slice(given[0].length) : rawBody, this.folio ? folioOf(a) : '');
         // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
         const text = body.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
         const inside = structuredBody(body, { sectionStyle: a['section-style'] }) ?? bodyHtml(text, htmlColours);
@@ -253,9 +259,8 @@ export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article
     s samp script search section select slot small source span strike strong style sub summary sup svg table tbody td
     template textarea tfoot th thead time title tr track tt u ul var video wbr xmp`.split(/\s+/));
 
-// What set it, and so its letterforms: the way of writing its class names, the last one if there are several.
-// With none named, its class's face is drawn, which for paper is printed. A kind implies none.
-const MAKER = Object.assign(Object.create(null), { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' });
+// A way of writing its class names (MAKER) sets its letterforms. With none named, its class's face is drawn,
+// which for paper is printed. A kind implies none.
 // The reader's Written switch by class word, which comes before the class's own and is inherited as it is.
 let readerWritten = Object.create(null);
 /** Takes the reader's values by class; a class's written, if set, is what it and the classes under it are. */
@@ -271,7 +276,6 @@ const writtenOf = (cls) => {
     }
     return false;
 };
-const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1);
 
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
 // a built-in look, a maker or an HTML element. Such a style still works as a class.

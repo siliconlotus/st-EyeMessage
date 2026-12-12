@@ -175,6 +175,9 @@ const LOOK_ALIAS = { console: 'terminal', path: 'breadcrumb', trail: 'breadcrumb
     // Bootstrap's and Tailwind's names for where text stands, and the plain words.
     'text-left': 'text-start', 'text-right': 'text-end', center: 'text-center', centered: 'text-center', justify: 'text-justify', justified: 'text-justify' };
 export const builtIns = attrs => [...new Set(classNames(attrs).map(name => LOOK_ALIAS[name] ?? name).filter(name => BUILT_INS.has(name)))].map(name => `eye-x-${name}`);
+// What set it, and so its letterforms: the way of writing its class names, the last one if there are several.
+export const MAKER = Object.assign(Object.create(null), { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' });
+export const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1);
 
 /**
  * A path, as class="breadcrumb" asks: one value of levels, from the most general to the most particular. Its levels
@@ -259,10 +262,16 @@ const look = (open, node, ...css) => lookOver('', open, node, ...css);
 /** As look, over a default its parent gives, such as section-style, which comes before all of the tag's own. */
 function lookOver(under, open, node, ...css) {
     // A blank line before it in the writing.
-    const classes = [...builtIns(node.attrs), ...(node.gap ? ['eye-sw-gap'] : [])];
+    // A way of writing on a part is that part's own, as a handwritten note on a printed flyer.
+    const way = makerOf(classNames(node.attrs));
+    const classes = [...builtIns(node.attrs), ...(way ? [`eye-w-${way}`] : []), ...(node.gap ? ['eye-sw-gap'] : [])];
     const opened = classes.length ? open.replace(/class="([^"]*)"/, (_, c) => `class="${c} ${classes.join(' ')}"`) : open;
     return withStyle(opened, under, namedCss(node.attrs), classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, ...css, node.attrs.style);
 }
+
+/** A <title> written as the object's first part, drawn as its title: under is what the object gives its title. */
+export const titleLine = (attrs, text, under) =>
+    `${lookOver(under, '<span class="eye-title">', { attrs }, alignOf({ attrs }), css('color', colourOf({ attrs })))}${html(text)}</span>`;
 
 function bar(node) {
     const value = Number(node.attrs.value);

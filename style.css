@@ -622,6 +622,15 @@
     font-size: 1.08em;
     line-height: var(--element-leading, var(--eye-leading-hand, 1.5));
 }
+/* A way of writing on one part, as a handwritten note on a printed flyer, or class="handwritten" in its HTML: the
+   part is in that way's face, whatever the object's. On a row or in a box the label stays the form's print, and
+   only what was written in takes the way. A hand is evened out as a whole object in a hand is. */
+.custom-eye :is(.custom-eye-w-printed, .custom-printed) { --eye-part-face: var(--eye-face-printed, var(--eye-default-printed)); }
+.custom-eye :is(.custom-eye-w-typed, .custom-typed) { --eye-part-face: var(--eye-face-typed, var(--eye-default-typed)); }
+.custom-eye :is(.custom-eye-w-till, .custom-till) { --eye-part-face: var(--eye-face-till, var(--eye-default-till)); }
+.custom-eye :is(.custom-eye-w-hand, .custom-handwritten) { --eye-part-face: var(--eye-face-hand, var(--eye-default-hand)); font-size-adjust: 0.5; }
+.custom-eye :is(.custom-eye-w-printed, .custom-eye-w-typed, .custom-eye-w-till, .custom-eye-w-hand, .custom-printed, .custom-typed, .custom-till, .custom-handwritten):not(.custom-eye-sw-row, .custom-eye-sw-cell),
+.custom-eye :is(.custom-eye-sw-row, .custom-eye-sw-cell) > .custom-eye-sw-value { font-family: var(--eye-part-face, inherit); }
 /* Cursive comes after the ways of writing, as a look named on top of whatever made the paper. */
 /* Cursive: joined handwriting, for a note or a line in a hand other than print, on any tag. Evened out like a
    hand, so a cursive line in a printed note stands as tall as the print. The first rule is for a tag that has

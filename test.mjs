@@ -1129,7 +1129,13 @@ assert.ok(renderArtifacts('<document title="T"><fee color="red">4</fee></documen
         && greeting.includes('<span class="eye-sw-line eye-signature" style="color:color-mix(in srgb, #3b62c9 var(--element-mix, 58%), var(--element-ink))">Bo</span>'),
         'each tag is a field, which the written look sets as a line, and takes a colour');
     const board = renderArtifacts('<whiteboard><title color="red" align="center">Heist</title>\n<text>Vault at 02:10</text></whiteboard>');
-    assert.ok(board.includes('eye-written') && board.includes('style="text-align:center"><span class="eye-sw-label">Title</span><span class="eye-sw-value" style="color:') && board.includes('>Vault at 02:10</span>'), 'a whiteboard is written on, and <title> is a field there');
+    assert.ok(board.includes('eye-written') && board.includes('<span class="eye-title" style="text-align:center;color:') && board.includes('>Heist</span>') && !board.includes('>Title<') && board.includes('>Vault at 02:10</span>'), 'a whiteboard is written on, and a <title> written first is its title');
+    const flyer = renderArtifacts('<document class="printed" color="#1a0d00" bg="#cc8833">\n<title class="caps">THE COPPER MATADOR</title>\n<note class="handwritten">Ask for Garrick.</note>\n</document>');
+    assert.ok(flyer.includes('<span class="eye-title eye-x-caps">THE COPPER MATADOR</span>') && !flyer.includes('>Title<'), 'a leading <title> is the title, and takes its own looks');
+    assert.ok(flyer.includes('<span class="eye-sw-row eye-w-hand">'), 'a way of writing on one part is that part\'s own');
+    assert.ok(renderArtifacts('<document title="Form"><title>Mr</title><name>Bo</name></document>').includes('<span class="eye-sw-label">Title</span>'), 'beside a title= of its own, <title> is a field');
+    assert.ok(renderArtifacts('<document><name>Bo</name><title>Mr</title></document>').includes('<span class="eye-sw-label">Title</span>'), 'a <title> after other parts is a field');
+    assert.ok(renderArtifacts('<document align="right" title-style="font-weight:700"><title style="font-weight:400">Hi</title><a>1</a></document>').includes('<span class="eye-title" style="text-align:right;font-weight:700;font-weight:400">Hi</span>'), 'a <title> takes the object\'s title-style, then its own style');
     assert.equal(inside(renderArtifacts('<letter> Dearest Jeffrey,\n I have been absolutely <span style="color:red">dying</span> to hear from you.</letter>')),
         'Dearest Jeffrey,<br> I have been absolutely <span style="color:red">dying</span> to hear from you.', 'HTML stays inline, as written');
     assert.ok(inside(renderArtifacts('<letter>absolutely <span class="x" color="red">dying</span>.</letter>')).includes('<span class="x" style="color:color-mix(in srgb, #f85149'), 'and an HTML element takes color too, its other attributes kept');
