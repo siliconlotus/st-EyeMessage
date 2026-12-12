@@ -1292,9 +1292,9 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.deepEqual(facesIn(['Handwriting', 'Script']).filter(face => face.name === 'Mrs Saint Delafield').length, 1, 'a face in two families is suggested once');
 
     assert.equal(faceRules({ hand: 'Mrs Saint Delafield', printed: 'EB Garamond', till: '' }),
-        ':root { --eye-face-hand: "Mrs Saint Delafield", var(--eye-default-hand); --eye-leading-hand: 2.1; --eye-face-printed: "EB Garamond", var(--eye-default-printed); }',
-        'a pick goes before its default, with its own line spacing; an empty one is no pick');
-    assert.equal(faceRules({ hand: '"}; body { display: none' }), ':root { --eye-face-hand: "body display none", var(--eye-default-hand); }', 'a typed name cannot end the rule');
+        ':root { --eye-face-hand: "Mrs Saint Delafield", var(--eye-default-hand); --eye-leading-hand: 2.1; --eye-face-printed: "EB Garamond", var(--eye-default-printed); --eye-leading-printed: initial; }',
+        'a pick goes before its default, with its own line spacing or the usual, never one under it; an empty one is no pick');
+    assert.equal(faceRules({ hand: '"}; body { display: none' }), ':root { --eye-face-hand: "body display none", var(--eye-default-hand); --eye-leading-hand: initial; }', 'a typed name cannot end the rule');
     assert.equal(faceRules({}), '');
     const letter = renderArtifacts('<letter from="Anne" class="script">Yours ever</letter>');
     assert.ok(letter.includes(' eye-x-cursive ') && letter.includes(' eye-k-letter eye-written"'), 'script is cursive: a joined hand, on a letter of any making');
@@ -1360,12 +1360,13 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
         'only hex colours and a cleaned name, which cannot end the rule, for known kinds');
     assert.deepEqual(classRules({ document: { font: 'EB Garamond', size: 1.2 }, sign: { size: 9, accent: '#123456' }, screen: { color: '#ffffff' }, constructor: { font: 'x' }, __proto__: { size: 1 } }),
         ['.custom-eye-document { --eye-font: "EB Garamond", serif; --eye-leading: initial; --eye-adjust: initial; --eye-size: 1.2; }',
-            '.custom-eye-sign { --eye-accent: #123456; }', '.custom-eye-screen { --eye-ink: #ffffff; }'],
-        'an object\'s values are on its own selector; a size out of range and a word that is no class are dropped');
+            '.custom-eye-sign { --eye-accent: #123456; }'],
+        'an object\'s values are on its own selector; a size out of range, a word that is no class, and colours a screen does not read are dropped');
+    assert.deepEqual([classRules(null), classRules({ letter: null, sign: 'x' })], [[], []], 'a value that is no set of values is nothing');
     assert.deepEqual(classRules({ book: { bg: '#000000' }, page: { bg: '#ffffff' } }),
         ['.custom-eye-document.custom-eye-k-page.custom-eye-k-book { --eye-paper: #000000; }', '.custom-eye-document.custom-eye-k-page { --eye-paper: #ffffff; }'],
         'a kind of a kind names its chain, so its values beat the kind above it whatever their order');
-    assert.deepEqual(classRules({ handwritten: { font: 'Caveat' }, cursive: { font: '"; }' } }), [':root { --eye-face-hand: "Caveat", var(--eye-default-hand); }'],
+    assert.deepEqual(classRules({ handwritten: { font: 'Caveat' }, cursive: { font: '"; }' } }), [':root { --eye-face-hand: "Caveat", var(--eye-default-hand); --eye-leading-hand: initial; }'],
         'a way of writing\'s face is the :root variable its drawing reads');
 }
 

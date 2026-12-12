@@ -357,7 +357,7 @@ function setPick(picks, group, key, value, field) {
 /** Fetches the faces drawn in the open chat. */
 const loadPickedFaces = () => {
     const { fonts, kinds, defaults } = drawnPicks();
-    [...Object.values(fonts), ...Object.values(kinds).map(pick => pick.face), ...Object.values(defaults).map(values => values.font)]
+    [...Object.values(fonts), ...Object.values(kinds).map(pick => pick.face), ...Object.values(defaults ?? {}).map(values => values?.font)]
         .forEach(name => loadFace(cleanName(name)));
 };
 // Google's CSS for each face is kept in the settings, by name, so a reload does not ask Google again; the font

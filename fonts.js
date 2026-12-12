@@ -106,15 +106,15 @@ export const libraryFace = name => byName.get(String(name).trim().toLowerCase())
 /** A typed face name, as CSS can hold it: letters, digits, spaces and hyphens, nothing that could end the value. */
 export const cleanName = name => String(name ?? '').replace(/[^\p{L}\p{N} -]/gu, '').replace(/\s+/g, ' ').trim();
 
-/** The CSS a set of picks makes: each picked face before its slot's default, and its line spacing if it has one. */
+/** The CSS a set of picks makes: each picked face before its slot's default, and its line spacing, or the usual. */
 export function faceRules(picks = {}) {
     const rules = [];
     for (const { key } of SLOTS) {
         const name = cleanName(picks[key]);
         if (!name) continue;
         rules.push(`--eye-face-${key}: "${name}", var(--eye-default-${key});`);
-        const leading = libraryFace(name)?.leading;
-        if (leading) rules.push(`--eye-leading-${key}: ${leading};`);
+        // Always set, so a face without spacing of its own does not keep the spacing of one under it.
+        rules.push(`--eye-leading-${key}: ${libraryFace(name)?.leading ?? 'initial'};`);
     }
     return rules.length ? `:root { ${rules.join(' ')} }` : '';
 }

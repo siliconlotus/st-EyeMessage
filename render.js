@@ -1331,6 +1331,8 @@ export const KIND_ROWS = KIND_CLASSES.filter(cls => objectOf(cls) !== Screen).ma
 const GENERIC = { document: 'serif' };
 /** The mixins with a face of their own, and the slot whose variables a reader's face for one sets. */
 const MIXIN_FACE = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive', signature: 'signature' };
+/** The objects whose drawing reads --eye-ink, --eye-paper and --eye-accent; screens and messages take the theme's. */
+const COLOURED = new Set(['document', 'sign', 'chat']);
 /** A size multiplier a reader may give: a half to three times. */
 const isSize = value => Number.isFinite(Number(value)) && Number(value) >= 0.5 && Number(value) <= 3;
 
@@ -1345,7 +1347,8 @@ const isSize = value => Number.isFinite(Number(value)) && Number(value) >= 0.5 &
 export function classRules(defaults = {}) {
     const rules = [];
     const mixinFaces = {};
-    for (const [key, values = {}] of Object.entries(defaults)) {
+    for (const [key, values] of Object.entries(defaults ?? {})) {
+        if (!values || typeof values !== 'object') continue;
         if (Object.hasOwn(MIXIN_FACE, key)) { if (values.font) mixinFaces[MIXIN_FACE[key]] = values.font; continue; }
         const cls = Object.hasOwn(OBJECT, key) ? OBJECT[key] : KIND[key];
         if (!cls) continue;
@@ -1359,9 +1362,9 @@ export function classRules(defaults = {}) {
             face && `--eye-leading: ${library?.leading ?? 'initial'};`,
             face && `--eye-adjust: ${library?.families.some(family => family === 'Handwriting' || family === 'Cursive') ? 0.5 : 'initial'};`,
             isSize(values.size) && `--eye-size: ${Number(values.size)};`,
-            isHex(values.color) && `--eye-ink: ${values.color};`,
-            isHex(values.bg) && `--eye-paper: ${values.bg};`,
-            isHex(values.accent) && `--eye-accent: ${values.accent};`,
+            COLOURED.has(tag) && isHex(values.color) && `--eye-ink: ${values.color};`,
+            COLOURED.has(tag) && isHex(values.bg) && `--eye-paper: ${values.bg};`,
+            COLOURED.has(tag) && isHex(values.accent) && `--eye-accent: ${values.accent};`,
         ].filter(Boolean);
         if (set.length) rules.push(`${selector} { ${set.join(' ')} }`);
     }

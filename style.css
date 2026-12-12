@@ -431,9 +431,10 @@
     /* Paper is printed unless it says how it was made; the face that prints a letterhead whatever made the rest. */
     --eye-printed: var(--eye-face-printed, var(--eye-default-printed));
     --eye-font: var(--eye-printed);
+    --eye-leading: var(--eye-leading-printed, 1.55);
     font-family: var(--eye-font);
     font-size: calc(1em * var(--eyemessage-scale, 1) * var(--eye-size, 1));
-    line-height: var(--eye-leading, var(--eye-leading-printed, 1.55));
+    line-height: var(--eye-leading, 1.55);
     border: 1px solid var(--element-line);
     box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.3);
 }
@@ -534,7 +535,7 @@
     --eye-paper: #1f2120; --eye-paper-hue: 160;
     --eye-ink: #ecebe2;
     --eye-accent: #7b5836;
-    --eye-font: "Chalkboard SE", Chalkboard, "Segoe Print", casual, cursive;
+    --eye-font: "Chalkboard SE", Chalkboard, "Segoe Print", casual, cursive; --eye-leading: initial; --eye-adjust: initial;
     font-weight: 400;
     letter-spacing: 0.02em;
     border: 0.45em solid var(--eye-accent);
@@ -550,7 +551,7 @@
     --eye-ink: var(--SmartThemeBodyColor);
     --eye-paper-for-ink: initial;
     --eye-accent: #a9adb3;
-    --eye-font: "Marker Felt", "Segoe Print", "Comic Sans MS", casual, cursive;
+    --eye-font: "Marker Felt", "Segoe Print", "Comic Sans MS", casual, cursive; --eye-leading: initial; --eye-adjust: initial;
     font-weight: 400;
     letter-spacing: 0.01em;
     text-align: left;
@@ -564,7 +565,7 @@
     --eye-paper: #8e918d; --eye-paper-hue: 120;
     --eye-ink: #2e302f; --eye-ink-hue: 120;
     padding: 1.8em 2.2em 1.3em;
-    --eye-font: "Trajan Pro", "Cinzel", "Times New Roman", serif;
+    --eye-font: "Trajan Pro", "Cinzel", "Times New Roman", serif; --eye-leading: initial; --eye-adjust: initial;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.14em;
@@ -579,7 +580,7 @@
 .custom-eye-sign.custom-eye-k-plaque {
     --eye-paper: #b38f42; --eye-paper-hue: 85;
     --eye-ink: #2c2210; --eye-ink-hue: 70;
-    --eye-font: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    --eye-font: Georgia, "Iowan Old Style", "Times New Roman", serif; --eye-leading: initial; --eye-adjust: initial;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-shadow: 0 1px 0 color-mix(in srgb, #fff 40%, transparent);
@@ -602,7 +603,8 @@
    it all take it, a screen's structure included. */
 /* A way of writing sets its own spacing and evening, not through the class's variables, so a face the reader gave
    the class does not bring its own into a letter the message says was typed. */
-.custom-eye-surface.custom-eye-printed { font-family: var(--eye-face-printed, var(--eye-default-printed)); line-height: var(--eye-leading-printed, 1.55); }
+.custom-eye-surface.custom-eye-printed { font-family: var(--eye-face-printed, var(--eye-default-printed)); line-height: 1.4; }
+.custom-eye-document.custom-eye-printed { line-height: var(--eye-leading-printed, 1.55); }
 .custom-eye-surface.custom-eye-typed { font-family: var(--eye-face-typed, var(--eye-default-typed)); line-height: var(--eye-leading-typed, 1.55); }
 .custom-eye-surface.custom-eye-till { font-family: var(--eye-face-till, var(--eye-default-till)); line-height: var(--eye-leading-till, 1.55); }
 .custom-eye-surface.custom-eye-hand { font-family: var(--eye-face-hand, var(--eye-default-hand)); }
@@ -1143,7 +1145,8 @@
     box-shadow: inset 0 0 40px #000c;
     text-shadow: 0 0 5px color-mix(in srgb, var(--element-shell) 53%, transparent);
 }
-.custom-eye-x-terminal .custom-eye-sw { font-family: var(--element-font, ui-monospace, "SF Mono", Menlo, Consolas, monospace); font-size: 1em; }
+.custom-eye-screen.custom-eye-k-terminal { --eye-font: ui-monospace, "SF Mono", Menlo, Consolas, monospace; --eye-leading: initial; --eye-adjust: initial; }
+.custom-eye-x-terminal .custom-eye-sw { font-family: var(--element-font, var(--eye-font, ui-monospace, "SF Mono", Menlo, Consolas, monospace)); font-size: 1em; }
 .custom-eye-x-terminal > .custom-eye-title { background: color-mix(in srgb, var(--element-shell) 12%, transparent); box-shadow: none; }
 .custom-eye-x-terminal :where(.custom-eye-sw-group, .custom-eye-sw-cell) { background: none; border-style: dashed; border-radius: 0; box-shadow: none; }
 .custom-eye-x-terminal .custom-eye-sw-button { padding: 0; background: none; border: none; }
