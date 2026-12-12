@@ -47,7 +47,7 @@ const SCREEN_EXAMPLE = `Example, a screen with structure:
 </screen>`;
 
 const DOCUMENT_EXAMPLE = `<document title="FORM 66-B" class="typed" align="center" color="navy" bg="#e8eef5"><applicant>Nicholas Parsons</applicant><status badge="Pending">Unbound soul</status><sin_affinity value=84 max=100 chart=segments color="#d4203f"/></document>
-<letter from="Mara" color="#1d2a44">Dear Tobias,
+<letter from="Mara" class="handwritten" color="#1d2a44">Dear Tobias,
 I have been absolutely <span color="crimson">dying</span> to hear from you.
 <signature>Mara</signature></letter>`;
 const SIGN_EXAMPLE = `<sign color="gold" bg="#3b0d0dcc" class="glow">THE GILDED STAG</sign>`;
@@ -106,20 +106,45 @@ When someone in the scene reads or looks at a written or on-screen thing, give i
 /** Number of sender hues. style.css defines one `.custom-eye-hue-N` class per bucket. */
 export const HUES = 24;
 
-/** The words a model may use for an object without being taught them: its kinds, each a tag of its own, and a
- *  few plain names for the object itself. The word is added to the class, so <receipt> is <document
- *  class="receipt">, and a saved style of that name restyles every one. None is taught, so they cost nothing in
- *  the instruction. Where a word already means something in web code, that meaning wins: a card is a panel on a
- *  screen, not a greeting card. No word is the name of an HTML element, so markup stays markup. A former name
- *  that older chats still hold (system_window) is among them. */
-export const KINDS = {
-    document: ['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'parchment', 'scroll', 'memo', 'report', 'contract',
-        'newspaper', 'poster', 'telegram', 'receipt', 'invoice', 'bill', 'ticket', 'doc', 'paper', 'page', 'book', 'poem', 'verse'],
-    sign: ['placard', 'plaque', 'billboard', 'nameplate', 'noticeboard', 'chalkboard', 'blackboard',
-        'whiteboard', 'neon', 'graffiti', 'gravestone', 'headstone', 'tombstone'],
-    screen: ['hud', 'dashboard', 'terminal', 'console', 'status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor',
-        'display', 'interface', 'log', 'notification', 'phone', 'system_window'],
+/**
+ * The class tree below the objects. Each kind is a class of its object: its names, the first its own and the rest
+ * synonyms (one class under other names), whether it is written on, and the kind it is a kind of, if any. Written
+ * on is structure: a tag inside writing is a line of it, not a row of a form. A kind implies no way of writing;
+ * only the message or the reader gives one. An object's own other names (`names`) are no kind at all.
+ *
+ * These are the words a model may use for an object without being taught them: each is a tag of its own and a
+ * class word, so <receipt> is <document class="receipt">, and a saved style of that name restyles every one. None
+ * is taught, so they cost nothing in the instruction. Where a word already means something in web code, that
+ * meaning wins: a card is a panel on a screen, not a greeting card. No word is the name of an HTML element, so
+ * markup stays markup. A former name that older chats still hold (system_window) is among them.
+ */
+const WRITTEN = true;
+export const CLASS_TREE = {
+    document: {
+        names: ['doc', 'paper'],
+        kinds: [['letter', WRITTEN], ['note', WRITTEN], ['postcard', WRITTEN], ['diary journal', WRITTEN], ['invitation', WRITTEN],
+            ['page', WRITTEN], ['book', WRITTEN, 'page'], ['poem verse', WRITTEN],
+            ['memo'], ['report'], ['contract'], ['newspaper'], ['poster'], ['telegram'],
+            ['parchment scroll'], ['receipt'], ['invoice'], ['bill'], ['ticket']],
+    },
+    sign: {
+        names: [],
+        kinds: [['chalkboard blackboard', WRITTEN], ['whiteboard', WRITTEN], ['plaque'], ['gravestone headstone tombstone'],
+            ['placard'], ['billboard'], ['nameplate'], ['noticeboard'], ['neon'], ['graffiti']],
+    },
+    // A screen's kinds are its themes, which are mixins as well, and names for the screen itself.
+    screen: {
+        names: ['status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor', 'display', 'interface', 'log',
+            'notification', 'phone', 'system_window'],
+        kinds: [['hud'], ['dashboard'], ['terminal console']],
+    },
 };
+const wordsOf = ([names]) => names.split(' ');
+/** Every word for each object: its kinds' names and its own. */
+export const KINDS = Object.fromEntries(Object.entries(CLASS_TREE).map(([tag, { names, kinds }]) => [tag, [...kinds.flatMap(wordsOf), ...names]]));
+/** An object's one kind: the tag's own, else the first named, since a thing is one kind of thing. A screen's kinds
+ *  are themes, which are drawn as looks. */
+const kindOf = (tag, words) => tag !== 'screen' && words.find(word => CLASS_TREE[tag]?.kinds.some(kind => wordsOf(kind).includes(word)));
 const ALIAS = Object.fromEntries(Object.entries(KINDS).flatMap(([tag, words]) => words.map(word => [word, [tag, word]])));
 
 /** The names of HTML elements, which a message may hold as markup. No alias or style takes one as a tag. */
@@ -135,15 +160,12 @@ export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article
  *  can hold; they change only its defaults, such as keeping their own colours instead of the theme's. */
 const SURFACES = new Set(['screen', 'document', 'sign']);
 
-// What set a document, and so its letterforms. A kind brings its own, and a maker named in the class
-// overrides it, the last one named if there are several. With neither, a document is printed.
-const KIND_MAKER = { letter: 'hand', note: 'hand', postcard: 'hand', diary: 'hand', journal: 'hand',
-    receipt: 'till', invoice: 'till', bill: 'till', ticket: 'till' };
+// What set a document, and so its letterforms: the way of writing its class names, the last one if there are
+// several, else printed. A kind implies none.
 const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' };
-const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1)
-    ?? words.map(w => KIND_MAKER[w]).find(Boolean) ?? 'printed';
-// Kinds that are written on, by hand or as prose: a tag inside one is a run of the writing, not a row of a form.
-const WRITING = new Set(['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'page', 'book', 'poem', 'verse', 'whiteboard', 'chalkboard', 'blackboard']);
+const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1) ?? 'printed';
+// Kinds that are written on: a tag inside one is a run of the writing, not a row of a form.
+const WRITING = new Set(Object.values(CLASS_TREE).flatMap(({ kinds }) => kinds.filter(([, written]) => written).flatMap(wordsOf)));
 
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
 // a built-in look, a maker or an HTML element. Such a style still works as a class.
@@ -455,9 +477,9 @@ function boxOpen(tag, a, w, themed) {
     const classes = ['eye', `eye-${tag}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
         a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []),
         // A kind of paper or board may bring a look of its own, such as a receipt's narrow roll or a chalkboard's frame.
-        ...classNames(a).filter(word => tag !== 'screen' && KINDS[tag]?.includes(word)).map(word => `eye-k-${word}`), tag === 'document' && `eye-${makerOf(classNames(a))}`,
-        // A way of writing the message names is more particular than the reader's face for the kind, which then gives way.
-        tag === 'document' && classNames(a).some(word => MAKER[word]) && 'eye-made'];
+        kindOf(tag, classNames(a)) && `eye-k-${kindOf(tag, classNames(a))}`,
+        tag === 'document' && `eye-${makerOf(classNames(a))}`,
+    ];
     // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
     // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the
     // display's ground, the paper, the board). Both paint the box itself, so they are taken as given rather
@@ -1235,14 +1257,12 @@ const LOOK_KEYS = new Set(LOOK_COLOURS.flatMap(look => look.colours.map(([key]) 
 
 // ---- The reader's faces and colours for each kind of paper and board ----
 
-// Words for one thing, which share a row.
-const SAME_KIND = [['diary', 'journal'], ['parchment', 'scroll'], ['chalkboard', 'blackboard'], ['gravestone', 'headstone', 'tombstone']];
-/** A row per kind: its words, and for paper the way it is written unless the message says, whose face it replaces. */
-export const KIND_ROWS = ['document', 'sign'].flatMap(tag => KINDS[tag]
-    .filter(word => !['doc', 'paper'].includes(word) && !SAME_KIND.some(words => words.indexOf(word) > 0))
-    .map(word => ({ tag, key: word, label: word[0].toUpperCase() + word.slice(1),
-        words: SAME_KIND.find(words => words[0] === word) ?? [word],
-        maker: tag === 'document' ? KIND_MAKER[word] ?? 'printed' : null })));
+/** A row per kind of paper and board, its synonyms with it: for paper, the printed face it replaces, since a way
+ *  of writing the message names comes before the reader's face for the kind. */
+export const KIND_ROWS = ['document', 'sign'].flatMap(tag => CLASS_TREE[tag].kinds.map((kind) => {
+    const words = wordsOf(kind);
+    return { tag, key: words[0], label: words[0][0].toUpperCase() + words[0].slice(1), words, maker: tag === 'document' ? 'printed' : null };
+}));
 
 /**
  * The reader's picks for kinds as CSS: a face replaces the kind's own way of writing, unless the message names
@@ -1257,7 +1277,7 @@ export function kindRules(kinds = {}) {
         const rules = [];
         const face = row.maker && cleanName(pick.face);
         if (face) {
-            rules.push(`${boxes.map(box => `${box}:not(.custom-eye-made)`).join(', ')} { --eye-face-${row.maker}: "${face}", var(--eye-default-${row.maker}); --eye-leading-${row.maker}: ${libraryFace(face)?.leading ?? 'initial'}; }`);
+            rules.push(`${boxes.join(', ')} { --eye-face-${row.maker}: "${face}", var(--eye-default-${row.maker}); --eye-leading-${row.maker}: ${libraryFace(face)?.leading ?? 'initial'}; }`);
         }
         const colours = [isHex(pick.paper) && `--eye-paper: ${pick.paper};`, isHex(pick.ink) && `--eye-ink: ${pick.ink};`].filter(Boolean);
         if (colours.length) rules.push(`${boxes.join(', ')} { ${colours.join(' ')} }`);

@@ -113,13 +113,13 @@ Each kind is a tag of its own and a class word, so `<receipt>` is `<document cla
 
 | Object | Kinds |
 |---|---|
-| document | letter, note, postcard, diary, journal (handwritten); invitation; parchment, scroll (aged paper); receipt, invoice, bill, ticket (a narrow till roll); page, book (a page of a book); poem, verse; memo, report, contract, newspaper, poster, telegram, doc, paper |
+| document | letter, note, postcard, diary, journal, invitation; parchment, scroll (aged paper); receipt, invoice, bill, ticket (a narrow till roll); page, book (a page of a book); poem, verse; memo, report, contract, newspaper, poster, telegram, doc, paper |
 | sign | chalkboard, blackboard (black slate in a wooden frame); whiteboard (in the theme's colours, in marker); gravestone, headstone, tombstone (cut stone); plaque (brass); placard, billboard, nameplate, noticeboard, neon, graffiti |
 | screen | hud, dashboard, terminal, console (themes as well), status, stats, statblock, card, window, panel, monitor, display, interface, log, notification, phone |
 
 ### How it was made
 
-A document's letterforms come from what made it: printed in a serif, `typed` in a typewriter face, `till` in monospace, `handwritten` in a hand. A kind brings its own (a letter is handwritten, a receipt comes from a till), and a maker in the class overrides it: `<letter class="typed">`.
+A document's letterforms come from what made it: printed in a serif, `typed` in a typewriter face, `till` in monospace, `handwritten` in a hand. A kind implies none, so a plain `<letter>` is printed: the message says how it was made, as `<letter class="handwritten">` or `<receipt class="till">`, or the reader gives letters a face of their own in the panel. If several are named, the last wins.
 
 `cursive` (or `script`) is joined handwriting, for a whole document or one line of it, so some characters can write in print and some in cursive: `<letter class="cursive">`, `<ps class="cursive">` in a note, or `<span class="cursive">` in any object.
 

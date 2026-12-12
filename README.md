@@ -12,7 +12,7 @@ every message.
 - **Texts and app messages**, as bubbles on a panel, one panel to a conversation. Each sender keeps a colour of their own, a group chat carries its name, and your own messages are drawn as sent.
 - **Emails**, with the sender, the subject, attachments with an icon for their kind, and a reply chain on one card.
 - **Live chats**: a stream's chat, a guild channel, a party's whispers.
-- **Paper**: letters and notes in a hand, typed memos, receipts on a till roll, aged parchment, invitations, poems, and pages of a book with a running head, footnotes and page numbers, two pages side by side as an open book shows them. A letterhead is printed and a signature signed, whatever wrote the rest.
+- **Paper**: letters and notes, handwritten, typed or printed, memos, receipts on a till roll, aged parchment, invitations, poems, and pages of a book with a running head, footnotes and page numbers, two pages side by side as an open book shows them. A letterhead is printed and a signature signed, whatever wrote the rest.
 - **Signs**: chalkboards, whiteboards, brass plaques, gravestones, neon.
 - **Screens**: a terminal, a ship's dashboard, a game's status window or HUD, with gauges, bars and rings, alerts that pulse, and sections laid out by what they hold.
 

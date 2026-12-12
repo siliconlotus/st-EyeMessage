@@ -980,10 +980,11 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     const doc = renderArtifacts('<document from="A">x</document>');
     assert.ok(doc.includes('eye-document eye-surface') && doc.includes('eye-printed"') && !doc.includes('eye-made'), 'a document is a surface, printed unless it says otherwise');
     assert.equal(renderArtifacts('<letter from="Mara">Hi</letter>'), renderArtifacts('<document from="Mara" class="letter">Hi</document>'), '<letter> is a document of the letter kind');
-    assert.ok(renderArtifacts('<letter from="Mara">Hi</letter>').includes('eye-hand"'), 'which is written by hand');
-    assert.ok(renderArtifacts('<document from="A" class="letter typed">x</document>').includes('eye-typed eye-made"'), 'unless a maker says otherwise, and the reader\'s face for letters gives way');
-    assert.ok(renderArtifacts('<document from="A" class="handwritten">x</document>').includes('eye-hand eye-made"'), 'and a maker needs no kind');
-    assert.ok(renderArtifacts('<document from="A" class="typed handwritten">x</document>').includes('eye-hand eye-made"'), 'the last maker named wins');
+    assert.ok(renderArtifacts('<letter from="Mara">Hi</letter>').includes('eye-printed"'), 'which is printed: a kind implies no way of writing');
+    assert.ok(renderArtifacts('<invitation>x</invitation>').includes('eye-printed"'), 'nor does an invitation');
+    assert.ok(renderArtifacts('<document from="A" class="letter handwritten">x</document>').includes('eye-k-letter eye-hand"'), 'the message gives one');
+    assert.ok(renderArtifacts('<document from="A" class="typed handwritten">x</document>').includes('eye-hand"'), 'the last named wins');
+    assert.ok(renderArtifacts('<letter class="receipt">x</letter>').includes('eye-k-letter eye-printed"'), 'and a thing is one kind of thing: the tag\'s own');
     const form = renderArtifacts('<document title="Form 66-B"><applicant>Parsons</applicant><hp value="4" max="8"/></document>');
     assert.ok(form.includes('eye-sw-row') && form.includes('eye-sw-bar'), 'a document holds structure');
     const letter = renderArtifacts('<letter from="Bo"><greeting>Dear Ann,</greeting> I hope you are well.</letter>');
@@ -1004,7 +1005,7 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     same('<document type="receipt">x</document>', '<document class="receipt">x</document>', 'and type= is read as class');
     assert.ok(renderArtifacts('<memo>x</memo>').includes('eye-printed"'), 'a memo is printed');
     const postcard = renderArtifacts('<postcard from="Ann"><wish>Wish you were here</wish></postcard>');
-    assert.ok(postcard.includes('eye-hand"') && !postcard.includes('eye-sw'), 'a postcard is handwritten prose');
+    assert.ok(postcard.includes('eye-printed"') && !postcard.includes('eye-sw'), 'a postcard is prose, printed unless the message says how');
     assert.ok(renderArtifacts('<poster>WANTED</poster>').includes('eye-document eye-surface'), 'a poster is printed paper');
     assert.ok(renderArtifacts('<card title="Ann"><hp value=3 max=5/></card>').includes('eye-screen eye-surface'), 'a card is a panel on a screen, as on the web');
     assert.ok(renderArtifacts('<hud title="Ship">x</hud>').includes('eye-x-hud'), 'a theme is a tag too');
@@ -1029,9 +1030,9 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
 // ---- a kind may bring a look; paper's letterforms come from what made it ----
 {
     const receipt = renderArtifacts('<receipt from="Harbour Café">Tea  2.10</receipt>');
-    assert.ok(receipt.includes('eye-k-receipt') && receipt.includes('eye-till"'), 'a receipt is a till roll');
-    assert.ok(renderArtifacts('<receipt class="handwritten">x</receipt>').includes('eye-k-receipt eye-hand eye-made"'), 'which a maker may still write by hand');
-    assert.ok(renderArtifacts('<document class="till">x</document>').includes('eye-till eye-made"'), 'and till is a maker of its own');
+    assert.ok(receipt.includes('eye-k-receipt eye-printed"'), 'a receipt is a roll, printed unless the message says how');
+    assert.ok(renderArtifacts('<receipt class="till">x</receipt>').includes('eye-k-receipt eye-till"'), 'as a till');
+    assert.ok(renderArtifacts('<document class="till">x</document>').includes('eye-till"'), 'and till is a way of writing of its own');
     assert.ok(renderArtifacts('<chalkboard>Soup of the day</chalkboard>').includes('eye-sign eye-surface eye-in eye-k-chalkboard'), 'a chalkboard is a sign with a look');
     const scroll = renderArtifacts('<parchment title="Decree"><bearer>Ann</bearer></parchment>');
     assert.ok(scroll.includes('eye-document') && scroll.includes('eye-k-parchment') && scroll.includes('eye-sw-row'), 'parchment is paper that holds structure');
@@ -1079,7 +1080,7 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(!renderArtifacts('<document number="66">Form</document>').includes('eye-folio'), 'on other paper a number is not a page number');
     assert.ok(renderArtifacts('<memo>Text<page_number>3</page_number></memo>').includes('<span class="eye-folio">3</span>'), 'but a page number tag is, on any paper');
     const book = renderArtifacts('<book title="Of Chalk" class="typed"><page>One.</page>\nA thumbprint.\n<page title="Two">Two.</page><page number="9">Nine.</page><page>Ten.</page></book>');
-    assert.ok(book.startsWith('\n\n<div class="eye-book"><span class="eye-book-blank"></span><div class="eye eye-document eye-surface eye-in eye-k-page eye-typed eye-made"><span class="eye-title">Of Chalk</span>'), 'a book of pages is one object, and page 1 opens on the right');
+    assert.ok(book.startsWith('\n\n<div class="eye-book"><span class="eye-book-blank"></span><div class="eye eye-document eye-surface eye-in eye-k-page eye-typed"><span class="eye-title">Of Chalk</span>'), 'a book of pages is one object, and page 1 opens on the right');
     assert.ok(book.includes('<span class="eye-note">A thumbprint.</span>') && book.includes('<span class="eye-title">Two</span><span class="eye-body">Two.</span><span class="eye-foot"><span class="eye-folio">2</span>'), 'text between pages is a note, and a page may have its own head');
     assert.ok(book.includes('<span class="eye-folio">9</span>') && book.includes('<span class="eye-folio">10</span>'), 'pages are numbered on from the one before');
     assert.ok(!renderArtifacts('<book><page number="47">x</page><page>y</page></book>').includes('eye-book-blank'), 'any other first page is on the left');
@@ -1266,7 +1267,7 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.equal(faceRules({ hand: '"}; body { display: none' }), ':root { --eye-face-hand: "body display none", var(--eye-default-hand); }', 'a typed name cannot end the rule');
     assert.equal(faceRules({}), '');
     const letter = renderArtifacts('<letter from="Anne" class="script">Yours ever</letter>');
-    assert.ok(letter.includes(' eye-x-cursive ') && letter.includes(' eye-hand"'), 'script is cursive: a joined hand, on top of the letter\'s own');
+    assert.ok(letter.includes(' eye-x-cursive ') && letter.includes(' eye-printed"'), 'script is cursive: a joined hand, on a letter of any making');
     assert.ok(renderArtifacts('<note from="J">Back at six.\n<ps class="cursive">P.S. burn this</ps></note>').includes('<span class="eye-run eye-x-cursive">P.S. burn this'), 'and on one line in a note');
     assert.ok(renderArtifacts('<note from="J">Back <span class="cursive">soon</span></note>').includes('<span class="cursive">soon'), 'HTML keeps its class, which the stylesheet reads in an object');
     assert.ok(instructionFor(['document']).includes('stacked, cursive'), 'the model is told of it');
@@ -1315,12 +1316,12 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.deepEqual(KIND_ROWS.find(row => row.key === 'gravestone').words, ['gravestone', 'headstone', 'tombstone'], 'words for one thing share a row');
     assert.ok(!KIND_ROWS.some(row => ['doc', 'paper', 'journal', 'blackboard'].includes(row.key)), 'and the plain words for paper have none');
     const [face, colours] = kindRules({ letter: { face: 'Mrs Saint Delafield', paper: '#ffffff' } });
-    assert.equal(face, '.mes_text .custom-eye-document.custom-eye-k-letter:not(.custom-eye-made) { --eye-face-hand: "Mrs Saint Delafield", var(--eye-default-hand); --eye-leading-hand: 2.1; }', 'a letter\'s face replaces its hand, unless the message names a way of writing');
+    assert.equal(face, '.mes_text .custom-eye-document.custom-eye-k-letter { --eye-face-printed: "Mrs Saint Delafield", var(--eye-default-printed); --eye-leading-printed: 2.1; }', 'a letter\'s face replaces its print; a way of writing the message names reads its own face, so it still wins');
     assert.equal(colours, '.mes_text .custom-eye-document.custom-eye-k-letter { --eye-paper: #ffffff; }');
     assert.ok(kindRules({ memo: { face: 'Caveat' } })[0].includes('--eye-face-printed: "Caveat", var(--eye-default-printed); --eye-leading-printed: initial;'), 'a memo\'s replaces its print, at the usual spacing');
     assert.deepEqual(kindRules({ gravestone: { face: 'Caveat', ink: '#000000' } }), ['.mes_text .custom-eye-sign.custom-eye-k-gravestone, .mes_text .custom-eye-sign.custom-eye-k-headstone, .mes_text .custom-eye-sign.custom-eye-k-tombstone { --eye-ink: #000000; }'], 'a sign takes colours only');
     assert.deepEqual(kindRules({ letter: { paper: 'red; } body {', face: '"; } x {' }, nope: { paper: '#000000' } }),
-        ['.mes_text .custom-eye-document.custom-eye-k-letter:not(.custom-eye-made) { --eye-face-hand: "x", var(--eye-default-hand); --eye-leading-hand: initial; }'],
+        ['.mes_text .custom-eye-document.custom-eye-k-letter { --eye-face-printed: "x", var(--eye-default-printed); --eye-leading-printed: initial; }'],
         'only hex colours and a cleaned name, which cannot end the rule, for known kinds');
 }
 
