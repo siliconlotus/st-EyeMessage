@@ -1,6 +1,6 @@
 # Styles as objects: design
 
-Status: draft, revision 3. Not committed. It replaces the Fonts and Colours folds built on `screen-styles`. Those
+Status: settled, revision 4. Ready to build. It replaces the Fonts and Colours folds built on `screen-styles`. Those
 folds were never released, so nothing here needs a compatibility path.
 
 Revision 2 takes in:
@@ -10,6 +10,9 @@ Revision 2 takes in:
 
 Revision 3 replaces the panel's grid with a list of lines, each opening an editor window with a live sample, and
 adds size as a property.
+
+Revision 4 settles the open questions (see [Decisions](#decisions)) and takes in what landed in the checkpoint
+before it: pages, books, poems, footnotes, callouts, and the footer and subtitle lines.
 
 ## The idea
 
@@ -48,6 +51,8 @@ These follow the vocabulary principle: tags are the words a model reaches for, a
 Text
 ├─ Document (doc, paper)          sender line, title; tags inside are fields
 │  ├─ Letter, Note, Postcard, Diary (journal), Invitation      written on: prose, signature, sign-off
+│  ├─ Page, Poem (verse)          written on; a page has a running head and a folio
+│  │  └─ Book                     a page, or a book of pages drawn as spreads
 │  ├─ Memo, Report, Contract, Newspaper, Poster, Telegram
 │  ├─ Parchment (scroll)          aged sheet, centred small-caps title
 │  └─ Receipt, Invoice, Bill, Ticket     narrow roll, torn foot
@@ -68,6 +73,10 @@ Text
 - **The tree comes from tables that already exist:** `KINDS` (render.js:115), `WRITING` (render.js:146),
   `SURFACES` and `MESSAGE_TAGS`.
 - **Synonyms** such as diary and journal are one class with two names.
+- **Fields every paper may have**, drawn apart from its body: header (letterhead), subtitle, signature, footer,
+  footnotes and folio. A signature is a field with a face of its own in the panel; the rest take the paper's.
+- **Callouts** (notice, tip, important, warning, caution) are fields inside any object, not classes. They have one
+  line in the panel, with a colour for each level.
 - **A kind can be written as a tag or as a class on its base.** `<letter>` is `<document class="letter">`, as now.
 - **Paper, board, display and bubble** are how each object is drawn in style.css. They are not mixins.
 - **Written on** is structure. It decides whether a body is read as prose or as fields. It belongs to the class,
@@ -112,6 +121,8 @@ and neither has a live chat, so this is new.
 | background | `bg=` / `background=` | `--element-ground` | `--eye-paper` |
 | accent | `accent=` (new) | `--element-accent` | `--eye-accent` |
 | size | none yet | none | `--eye-size` |
+| bubble radius | none | none | `--eye-radius` (messages) |
+| bubble tail | none | none | `--eye-tail` (messages: on or off) |
 
 **Size** is a multiplier the reader gives a class in the panel, on top of Display element scale, which stays
 global. It is separate from a face's size correction below, which evens faces out; this one is taste.
@@ -276,14 +287,19 @@ A SillyTavern popup for one class, mixin or theme.
 - **At the top, a live sample:** the newest message of that class in this chat, or a built-in sample when there is
   none, drawn by the renderer itself. It is redrawn as each value changes. A mixin's sample is its default object
   with that mixin, such as a document with `class="handwritten"`.
+- **The sample is padded:** where the newest message lacks a part the properties affect, such as a letter with no
+  signature or a screen with no labels, the built-in sample's part is added to it, so every part is visible.
 - **Under it, only the properties the class uses:** font, size, colour, background, accent, and, where the class
-  has them, the label font (screens) and the signature face (paper). Fonts are the select2 dropdowns already built.
+  has them, the label font (screens) and the signature face (paper). A message's editor also sets its bubble's
+  shape: the corner radius and the tail. Fonts are the select2 dropdowns already built.
+- **A change applies at once**, as SillyTavern's own settings do, and each set property has a reset.
 - **An unset property shows what it inherits**, as "Same as Document (Georgia)", and a set one has a reset button.
 - **The Every chat / This chat switch** is in the window's header, so it is plain which level is being edited. It
   opens on the level last used.
 
 ### What stays where it is
 
+- **Callouts** have one line, whose editor shows all five levels, each with its colour.
 - **Contact colours, the You row and app icons** stay in the contacts list: they belong to people and apps, not
   to classes. `pickRules` and `youRule` are unchanged.
 - **Saved styles** stay as CSS, where they are now.
@@ -291,8 +307,9 @@ A SillyTavern popup for one class, mixin or theme.
 
 ## Storage
 
-- **Every chat:** `ext.defaults`, as `{ name: { font, labelFont, color, bg, accent, size } }`, keyed by class, field
+- **Every chat:** `ext.defaults`, as `{ name: { font, labelFont, color, bg, accent, size, radius, tail } }`, keyed by class, field
   (`signature`) or mixin.
+- **Callouts** are kept under `callout`, as `{ note, tip, important, warning, caution }` colours.
 - **This chat:** `defaults`, in the same shape, in the chat's set. It follows Share with character, and
   `layerPicks` merges it per name.
 - **The font CSS cache** stays as `ext.faceCss`.
@@ -358,19 +375,21 @@ A SillyTavern popup for one class, mixin or theme.
    first.
 5. **`stylesPanel`**, the list, replacing the two folds, then **`styleEditor`**, the popup and its live sample.
 6. **The `font=`, `label-font=` and `accent=` attributes.**
-7. **Mixin classes on bubbles and live chats.**
+7. **Mixin classes on bubbles and live chats**, and the bubble's radius and tail.
 8. **The `withStyle` reorder and the named-style property rewrite.**
 
-## Open questions
+## Decisions
 
-1. **A saved style named after a built-in word**, such as `letter`: it is inline, so it beats the reader's panel
-   values for Letter. Is that right, or should the panel's values win? Keeping it costs nothing.
-2. **The rewrite of a named style's `color`, `background` and `font-family`:** worth it, or accept that a named
-   style's plain properties beat attributes? Without the rewrite, the order holds only for styles written with
-   variables.
-3. **When a change applies:** at once, with a reset for each property, as SillyTavern's own settings do, or on Save,
-   with Cancel, which is safer while trying faces out? At once is the lean, since the sample is in the window.
-4. **Size:** is a per-class multiplier what was meant, or size per face?
-5. **Messages in the editor:** should a Message line also set a bubble's shape and its default colours? Without
-   that, a message's editor has only font and size.
-6. **The sample:** the newest message of the class in this chat, else a built-in one, as written above. Confirm.
+Settled 2026-12-12.
+
+1. **A saved style named after a built-in word**, such as `letter`, beats the reader's panel values for Letter. It
+   is inline, and keeping it so costs nothing.
+2. **A named style's `color`, `background` and `font-family` are rewritten** into the instance variables, so a
+   tag's own `color=`, `bg=` and `font=` beat it, as the order says, for every style.
+3. **A change in the editor applies at once**, with a reset for each property.
+4. **Size is per class**, a multiplier on top of Display element scale. A face's size correction stays separate.
+5. **A message's editor sets font, size, default colours and the bubble's shape**: its corner radius and tail.
+   Each person's own colour stays in the contacts list.
+6. **The sample is the newest message of the class in this chat, padded** with the built-in sample's parts so every
+   part the properties affect is visible; a built-in sample when the chat has none.
+7. **Callouts have one line in the panel**, with a colour for each level.
