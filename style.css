@@ -1197,7 +1197,9 @@
 .eyemessage-editor .eyemessage-pick > input.text_pole { flex: 1; margin: 2px 0; }
 
 /* ---- The Styles popup: the tree beside the editor; on a narrow screen, one over the other. ---- */
-.popup:has(.eyemessage-popup) .popup-content { display: flex; flex-direction: column; text-align: start; }
+/* The panes scroll themselves, so the popup need not clip: a font list may open past its foot. */
+.popup:has(.eyemessage-popup) :is(.popup-body, .popup-content) { overflow: visible; }
+.popup:has(.eyemessage-popup) .popup-content { display: flex; flex-direction: column; text-align: start; min-height: 0; }
 .eyemessage-popup { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .eyemessage-popup-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px solid var(--SmartThemeBorderColor, #666); }
 .eyemessage-popup-head > h3 { margin: 0; }
@@ -1211,6 +1213,7 @@
 .eyemessage-node:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor); outline-offset: -2px; }
 .eyemessage-twisty { flex: 0 0 1em; font-size: 0.7em; text-align: center; opacity: 0.7; }
 .eyemessage-folder { opacity: 0.85; }
+.eyemessage-node.eyemessage-holds { box-shadow: inset 2px 0 var(--SmartThemeQuoteColor); }
 .eyemessage-dot { margin-left: auto; font-size: 0.6em; color: var(--SmartThemeQuoteColor); }
 .eyemessage-editor { overflow-y: auto; padding: 4px 4px 8px 14px; }
 .eyemessage-editor > h3 { margin: 4px 0 0; }
@@ -1219,4 +1222,6 @@
     .eyemessage-panes { grid-template-columns: 1fr; grid-template-rows: minmax(6em, 32%) 1fr; }
     .eyemessage-tree { border-right: 0; border-bottom: 1px solid var(--SmartThemeBorderColor, #666); }
     .eyemessage-editor { padding-left: 4px; }
+    .eyemessage-editor .eyemessage-row > .menu_button[hidden] { display: none; }
+    .eyemessage-pick > .eyemessage-name { flex-basis: 5.5em; }
 }

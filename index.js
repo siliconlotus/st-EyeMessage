@@ -925,6 +925,8 @@ const FOLDERS = [
     { key: 'ways', label: 'Ways of writing', rows: STYLE_ROWS.filter(row => row.way) },
 ];
 const TREE = [ROW.text, ROW.document, ROW.sign, ROW.screen, ...FOLDERS, CALLOUT_ROW];
+/** The keys of the classes above a line, nearest first. */
+const ancestors = row => { const keys = []; for (let at = ROW[row.parent]; at; at = ROW[at.parent]) keys.push(at.key); return keys; };
 /** Which objects a line's values reach, said plainly over its editor. */
 const reach = row => row.key === 'text' ? 'The size of every object; each class may set its own on top.'
     : row.key === 'callout' ? 'The colour of each kind of callout, in any object.'
@@ -939,24 +941,27 @@ const reach = row => row.key === 'text' ? 'The size of every object; each class 
  */
 async function stylesPopup() {
     const { callGenericPopup, POPUP_TYPE } = SillyTavern.getContext();
-    // What this chat draws, each by its own class: a memo, not also paper.
-    const drawnHere = [...STYLE_ROWS, CALLOUT_ROW].filter(row => !row.way && row.key !== 'text' && inChat(row));
-    const seen = drawnHere.filter(row => !drawnHere.some(other => other.parent === row.key));
+    // What this chat draws, each object by its own class: a memo, not also paper.
+    const classes = STYLE_ROWS.filter(row => !row.way && row.key !== 'text');
+    const seen = [...new Set([...document.querySelectorAll('#chat .custom-eye')].filter(node => !node.parentElement.closest('.custom-eye'))
+        .map(node => classes.filter(row => node.matches(row.selector)).sort((a, b) => b.depth - a.depth)[0]).filter(Boolean))];
+    if (inChat(CALLOUT_ROW)) seen.push(CALLOUT_ROW);
     let chosen = seen[0] ?? ROW.document;
     const open = new Set();
     const reveal = (row) => {
-        for (let at = ROW[row.parent]; at; at = ROW[at.parent]) open.add(at.key);
+        ancestors(row).forEach(key => open.add(key));
         for (const folder of FOLDERS) if (folder.rows.includes(row)) open.add(folder.key);
     };
     reveal(chosen);
 
-    const tree = el('div', { className: 'eyemessage-tree', role: 'tree' });
+    const tree = el('div', { className: 'eyemessage-tree', role: 'tree', ariaLabel: 'Kinds of object' });
     const editor = el('div', { className: 'eyemessage-editor' });
     const head = el('div', { className: 'eyemessage-popup-head' });
     const body = el('div', { className: 'eyemessage-popup' }, head, el('div', { className: 'eyemessage-panes' }, tree, editor));
 
     const flip = (key) => { if (!open.delete(key)) open.add(key); drawTree(); };
     // A line of the tree: a class, which opens its editor, or a folder, which only folds. Below it, what it holds.
+    const holds = item => item.rows ? item.rows.includes(chosen) : chosen !== item && ancestors(chosen).includes(item.key);
     const line = (item, depth, folds = true) => {
         const folder = !!item.rows;
         const under = !folds ? [] : folder ? item.rows : item.key === 'text' || item.way ? [] : kindsOf(item);
@@ -964,26 +969,37 @@ async function stylesPopup() {
         const toggle = el('span', { className: `eyemessage-twisty${under.length ? ` fa-solid fa-chevron-${shut ? 'right' : 'down'}` : ''}` });
         if (under.length) toggle.addEventListener('click', (event) => { event.stopPropagation(); flip(item.key); });
         const set = !folder && isSet(item);
-        const node = el('div', { className: `eyemessage-node${folder ? ' eyemessage-folder' : ''}${item === chosen ? ' eyemessage-chosen' : ''}`, role: 'treeitem', tabIndex: 0,
+        const node = el('div', { className: `eyemessage-node${folder ? ' eyemessage-folder' : ''}${item === chosen ? ' eyemessage-chosen' : ''}${shut && under.length && holds(item) ? ' eyemessage-holds' : ''}`, role: 'treeitem', tabIndex: -1,
             title: set ? `${labelOf(item)}: has its own, for ${level === 'chat' ? 'this chat' : 'every chat'}` : folder ? '' : labelOf(item) },
         toggle, el('span', { textContent: folder ? item.label : labelOf(item) }), set ? el('span', { className: 'eyemessage-dot', textContent: '●' }) : '');
         if (under.length) node.setAttribute('aria-expanded', String(!shut));
-        if (item === chosen) node.setAttribute('aria-selected', 'true');
+        // The chosen line is selected in the tree proper; its copy under In this chat is a shortcut.
+        if (item === chosen && folds) node.setAttribute('aria-selected', 'true');
+        node.setAttribute('aria-level', String(depth + 1));
+        node.dataset.depth = String(depth);
         node.style.paddingLeft = `${0.3 + depth * 1.1}em`;
         const act = () => { if (folder) flip(item.key); else { chosen = item; draw(); } };
         node.addEventListener('click', act);
         node.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); act(); }
-            else if ((event.key === 'ArrowRight' && shut) || (event.key === 'ArrowLeft' && !shut)) { if (under.length) { event.preventDefault(); flip(item.key); } }
-            else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            else if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
                 event.preventDefault();
                 const nodes = [...tree.querySelectorAll('.eyemessage-node')];
-                nodes[nodes.indexOf(node) + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+                const at = nodes.indexOf(node);
+                // Right opens a line, then goes into it; left shuts it, then goes up to the line that holds it.
+                if (event.key === 'ArrowRight' && under.length && shut) return flip(item.key);
+                if (event.key === 'ArrowLeft' && under.length && !shut) return flip(item.key);
+                const to = {
+                    ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: nodes.length - 1,
+                    ArrowRight: under.length ? at + 1 : at,
+                    ArrowLeft: nodes.slice(0, at).findLastIndex(other => Number(other.dataset.depth) < depth),
+                }[event.key];
+                nodes[to]?.focus();
             }
         });
         return [node, ...(shut ? [] : under.flatMap(kind => line(kind, depth + 1)))];
     };
-    const heading = text => el('div', { className: 'eyemessage-group', textContent: text });
+    const heading = text => el('div', { className: 'eyemessage-group', role: 'presentation', textContent: text });
     const drawTree = () => {
         const top = tree.scrollTop;
         const focused = [...tree.querySelectorAll('.eyemessage-node')].indexOf(document.activeElement);
@@ -991,12 +1007,18 @@ async function stylesPopup() {
             ...(seen.length ? [heading('In this chat'), ...seen.flatMap(row => line(row, 0, false)), heading('All')] : []),
             ...TREE.flatMap(item => line(item, 0)));
         tree.scrollTop = top;
+        // One stop for Tab in the tree: the chosen line, else the one that holds it; arrows move within.
+        const nodes = [...tree.querySelectorAll('.eyemessage-node')];
+        (nodes.find(node => node.getAttribute('aria-selected')) ?? nodes.find(node => node.classList.contains('eyemessage-holds')) ?? nodes[0]).tabIndex = 0;
         // The keyboard keeps its place in the tree as it is drawn again.
         if (focused >= 0) tree.querySelectorAll('.eyemessage-node')[focused]?.focus({ preventScroll: true });
     };
     // select2 keeps state on each list it draws; let it go before the lists are drawn again, and when it closes.
     const release = () => { if (globalThis.jQuery?.fn?.select2) globalThis.jQuery(editor).find('select').filter((_, node) => globalThis.jQuery(node).data('select2')).select2('destroy'); };
     const drawEditor = () => {
+        // Where the keyboard was, counted before select2 lets go of its boxes.
+        const stops = () => [...editor.querySelectorAll('input, select, .select2-selection, .menu_button')];
+        const focused = stops().indexOf(document.activeElement);
         release();
         const drawn = probeAll([chosen]).get(chosen.key);
         editor.replaceChildren(
@@ -1004,6 +1026,8 @@ async function stylesPopup() {
             el('small', { className: 'eyemessage-note', textContent: reach(chosen) }),
             sampleNode(chosen, true),
             ...(chosen.key === 'callout' ? calloutControls(draw, drawn) : chosen.uses.map(use => control(chosen, use, draw, drawn, body))));
+        // A reset that is gone hands the keyboard to the control beside it.
+        if (focused >= 0) { const all = stops(); (all.slice(0, focused + 1).reverse().find(node => !node.hidden && node.offsetParent) ?? all[0])?.focus({ preventScroll: true }); }
     };
     const draw = () => {
         head.replaceChildren(el('h3', { textContent: 'Styles' }), levelSwitch(draw));
