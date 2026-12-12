@@ -1,5 +1,5 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
-import { escapeHtml, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
+import { escapeHtml, htmlColours, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
 import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead } from './structure.js';
 import { cleanName, libraryFace } from './fonts.js';
 
@@ -121,7 +121,8 @@ export const HUES = 24;
 class Text {
     /** Its other names. Read with ownWords: a class's names are its own, not its subclasses'. */
     static words = [];
-    /** Written on: a tag inside it is a run of the writing, not a row of a form. Structure, so no one sets it. */
+    /** Written on: it has the written look, which sets its fields as lines of the writing rather than a form's
+     *  labelled rows. A look like any other; this is only its default. */
     static written = false;
     /** Built like a screen: it holds structure, and may paint itself and take looks and styles. */
     static surface = false;
@@ -146,7 +147,7 @@ class Surface extends Text {
         const { text: body, foot, marks } = takeFoot(rawBody, this.folio ? folioOf(a) : '');
         // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
         const text = body.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
-        const inside = this.written ? writingHtml(text) : structuredBody(body, { sectionStyle: a['section-style'] }) ?? bodyHtml(text);
+        const inside = structuredBody(body, { sectionStyle: a['section-style'] }) ?? bodyHtml(htmlColours(text));
         return `\n\n${boxOpen(this, a, w, true)}${top}${w.head}${title}${marks(inside)}${foot}</div>\n\n`;
     }
 }
@@ -365,10 +366,9 @@ const bodyHtml = raw => `<span class="eye-body">${lines(inlineMarks(raw.trim()))
 
 // A tag in writing, with its attributes (">" allowed inside a quoted value) and what it holds.
 const RUN = /<([a-z][\w-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1>/gi;
-const COLOUR_OR_STYLE = /\s(?:style|colou?r)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
 // HTML whose content is text as written, where a tag is quoted rather than meant.
 const VERBATIM = new Set(['code', 'pre', 'kbd', 'samp', 'script', 'style', 'textarea', 'xmp', 'plaintext']);
-/** Writing with tags in it: an HTML element is markup and stays inline, taking `color` as well, for a model that
+/** One line of writing apart from a body, such as a footnote or a footer, with tags in it: an HTML element is markup and stays inline, taking `color` as well, for a model that
  *  writes <span color="red">. Any other tag is a run of the writing on a line of its own, never labelled, which
  *  may take color, style, class and align. <title> is read as writing: in a message it could only be hidden, and
  *  <header> and <footer> as printed lines, as <signature> is a signature: lines made apart from the writing. */
@@ -379,10 +379,7 @@ function runsIn(raw) {
         const lower = name.toLowerCase();
         const line = LINES[lower];
         if (HTML_ELEMENTS.has(lower) && lower !== 'title' && !line) {
-            if (VERBATIM.has(lower)) return whole;
-            // The style goes at the end of the tag, built apart, since a quoted value may itself hold a ">".
-            const style = colour ? withStyle('<x>', `color:${colour}`, a.style).slice(2, -1) : '';
-            return `<${name}${colour ? rawAttrs.replace(COLOUR_OR_STYLE, '') : rawAttrs}${style}>${runsIn(inside)}</${name}>`;
+            return VERBATIM.has(lower) ? whole : `${htmlColours(`<${name}${rawAttrs}>`)}${runsIn(inside)}</${name}>`;
         }
         // A callout is a box in the writing, as on paper that holds structure.
         const callout = { name: lower, words: name, attrs: a };
@@ -394,9 +391,6 @@ function runsIn(raw) {
 }
 // A run is a line of its own, so the line break written before or after it is the run's own, not an extra one.
 // A blank line before one is kept as a gap, since a browser draws no break before a line of its own.
-const writingHtml = raw => `<span class="eye-body">${lines(inlineMarks(runsIn(raw.trim()))
-    .replace(/(?:\r?\n[ \t]*){2,}\u0002<span class="eye-run/g, '\u0002<span class="eye-run eye-gap')
-    .replace(/\r?\n[ \t]*\u0002/g, '').replace(/\u0003[ \t]*\r?\n/g, '').replace(/[\u0002\u0003]/g, ''))}</span>`;
 /** A line of writing apart from the body, such as a footnote or a footer: its runs, its HTML, its marks. */
 const proseHtml = raw => lines(inlineMarks(runsIn(raw.trim()))).replace(/[\u0002\u0003]/g, '');
 
@@ -565,12 +559,15 @@ function emailBody(raw, attachments = '') {
 function boxOpen(cls, a, w, themed) {
     const { surface } = cls;
     const maker = surface && makerOf(cls, classNames(a));
+    // Every kind it names is a style on it, and so is the written look of any of them.
+    const kinds = [cls, ...classNames(a).map(word => KIND[word]).filter(Boolean)];
+    const written = kinds.some(kind => kind.written);
     const classes = ['eye', `eye-${wordOf(objectOf(cls))}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
         a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []),
         // Every kind it names, and the kinds above each, is a style, as every class on an element is in CSS: a
         // receipt's narrow roll, a parchment's age. Only what it is drawn as is one class.
-        ...new Set([cls, ...classNames(a).map(word => KIND[word]).filter(Boolean)].flatMap(kindChain).map(word => `eye-k-${word}`)),
-        maker && `eye-${maker}`,
+        ...new Set(kinds.flatMap(kindChain).map(word => `eye-k-${word}`)),
+        maker && `eye-${maker}`, written && 'eye-written',
     ];
     // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
     // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the
@@ -582,7 +579,7 @@ function boxOpen(cls, a, w, themed) {
     const ground = surface && colour(a.bg ?? a.background);
     const align = surface && safeAlign(a.align ?? a['text-align']);
     // Writing is aligned whole, as text-align aligns all an element holds; on a form, only its title is.
-    const writing = cls.written;
+    const writing = written;
     return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, accent && `--element-accent:${accent}`,
         surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
         // A subtitle is set as the title is.

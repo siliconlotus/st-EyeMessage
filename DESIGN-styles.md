@@ -137,7 +137,7 @@ for it is taught to the model yet; one may follow once the revision lands.
 Footnotes, the footer and the folio are taken out before either renderer, so they need nothing.
 
 **What goes:**
-- `writingHtml` and the `written` property;
+- `writingHtml`. The `written` property stays only as a class's default for the look;
 - `runsIn` for bodies. It stays for one-line writing apart from the body, such as a footnote or a footer.
 
 Then nothing depends on an object being one class except a Book's spreads and a Page's number, where the first kind

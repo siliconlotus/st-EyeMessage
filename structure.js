@@ -1,9 +1,15 @@
 // The inside of a <screen>. The model may nest tags of its own naming; they are drawn by their
 // shape, not by a fixed vocabulary. Pure functions, no SillyTavern imports.
-import { CALLOUTS, escapeHtml, icons, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
+import { CALLOUTS, escapeHtml, htmlColours, icons, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
 
-// Tags that format text and are not structure. They are kept in the text as they are.
-const INLINE = new Set(['b', 'i', 'em', 'strong', 'u', 's', 'code', 'small', 'sub', 'sup', 'span', 'font', 'q', 'mark']);
+// HTML that is text, not structure: what formats words, and blocks of text such as a paragraph, a list, a quote or a
+// table. It is kept in the text as written, so in a letter or on a screen a list is a list. HTML that holds things
+// (div, section, header) or names one (time, label) is structure, as a model uses it.
+const INLINE = new Set(`b i em strong u s strike del ins code kbd samp var small big sub sup span font q mark a abbr cite
+    dfn bdi bdo ruby rt rp wbr img tt p blockquote pre ul ol li dl dt dd table caption thead tbody tfoot tr th td colgroup
+    col figure figcaption`.split(/\s+/));
+// HTML whose content is text as written, where a tag is quoted rather than meant.
+const VERBATIM = new Set(['code', 'pre', 'kbd', 'samp', 'xmp', 'plaintext', 'textarea']);
 // A name ends at a space, "/" or ">", so <https://example.com> and <bob@example.com> are not tags.
 const TAG = /<(\/?)([A-Za-z][\w.-]*)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
 
@@ -27,9 +33,13 @@ export function parseTree(text) {
     const open = [root];
     const top = () => open[open.length - 1];
     let last = 0;
+    let verbatim = '';
     for (const m of text.matchAll(TAG)) {
         const [whole, closing, rawName, rawAttrs, selfClosing] = m;
         const name = rawName.toLowerCase();
+        // Inside code, a tag is text until the code closes.
+        if (verbatim) { if (closing && name === verbatim) verbatim = ''; continue; }
+        if (VERBATIM.has(name) && !closing && !selfClosing) verbatim = name;
         if (INLINE.has(name)) continue;
         const before = text.slice(last, m.index);
         if (before) top().children.push(before);
@@ -56,7 +66,7 @@ export function parseTree(text) {
 
 const elements = node => node.children.filter(c => typeof c !== 'string');
 const textOf = node => node.children.filter(c => typeof c === 'string').join('').trim();
-const html = raw => lines(inlineMarks(raw.trim()));
+const html = raw => lines(inlineMarks(htmlColours(raw.trim())));
 
 /** "quest_log" -> "Quest log", "active" -> "Active". */
 function words(name) {
@@ -225,7 +235,8 @@ export const ownCss = attrs => [...classNames(attrs).map(name => named.get(name)
 const own = node => ownCss(node.attrs);
 /** Opens a box with its built-in classes, tinted by the tag's colour for them, then the given CSS, then its own. */
 function look(open, node, ...css) {
-    const classes = builtIns(node.attrs);
+    // A blank line before it in the writing.
+    const classes = [...builtIns(node.attrs), ...(node.gap ? ['eye-sw-gap'] : [])];
     const opened = classes.length ? open.replace(/class="([^"]*)"/, (_, c) => `class="${c} ${classes.join(' ')}"`) : open;
     return withStyle(opened, classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, ...css, own(node));
 }
@@ -269,12 +280,14 @@ function draw(node, listed, sectionStyle, widths) {
         const before = node.children.slice(0, first).join('').trim();
         const titled = before.length <= 40 && !before.includes('\n') && before;
         const heading = titled ? html(before) : escapeHtml(naming(node) || label(node.words));
+        // A heading that is only the tag's name, which writing does not show.
+        const tagName = !titled && !naming(node);
         const within = [sectionStyle, node.attrs['section-style']].filter(Boolean).join(';');
         const tags = chips(node, !titled);
         // An inline group reads as one field drawn compactly, so it is framed as a box, like the fields beside it.
         const inline = classNames(node.attrs).includes('inline');
         return look(`<span class="${inline ? 'eye-sw-cell eye-sw-boxed' : 'eye-sw-group'}">`, node, css('--element-accent', colourOf(node)), sectionStyle)
-            + `${withStyle(span('eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', colourOf(node)))}`
+            + `${withStyle(span(tagName ? 'eye-sw-heading eye-sw-tag' : 'eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', colourOf(node)))}`
             + `${(inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809".
@@ -394,9 +407,12 @@ function strip(children, sectionStyle) {
 function drawMixed(children, sectionStyle, widths) {
     const parts = [];
     let run = [];
+    let gap = false;
     const flush = () => { if (run.length) { parts.push(drawAll({ name: '', attrs: {}, children: run }, sectionStyle, widths)); run = []; } };
     for (const child of withPaths(children)) {
-        if (typeof child !== 'string') { run.push(child); continue; }
+        if (typeof child !== 'string') { run.push(gap ? { ...child, gap } : child); gap = false; continue; }
+        // A blank line before a tag is kept, as a gap above it.
+        gap = /\n[ \t]*\r?\n\s*$/.test(child);
         if (!child.trim()) continue;
         flush();
         parts.push(span('eye-sw-note', html(child)));

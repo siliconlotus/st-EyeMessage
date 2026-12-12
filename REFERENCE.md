@@ -125,7 +125,7 @@ A document's letterforms come from what made it: printed in a serif, `typed` in 
 
 ### Written kinds
 
-Some kinds are written on rather than filled in: a letter, a note, a postcard, a diary, a journal, an invitation, a page, a book, a poem (or verse), a whiteboard and a chalkboard. A tag written in one is a line of the writing, not a labelled row, and may take `color`, `style`, `class` and `align`:
+Some kinds are written on rather than filled in: a letter, a note, a postcard, a diary, a journal, an invitation, a page, a book, a poem (or verse), a whiteboard and a chalkboard. A tag written in one is a line of the writing, not a labelled row, and may take `color`, `style`, `class` and `align`. What has no written form is drawn as on any paper: a bar, a callout, a table. A kind named in `class=` brings its look, so `<memo class="letter">` is a written memo:
 
 ```
 <whiteboard><title color="red">Plan</title><step>Vault at 02:10</step></whiteboard>

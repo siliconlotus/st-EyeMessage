@@ -239,3 +239,14 @@ export function withStyle(html, ...css) {
 // A tag is skipped whole, a ">" inside one of its quoted values included.
 export const quoteSafe = html => html.replace(/<(?:[^>"']|"[^"]*"|'[^']*')*>|["\u201C\u201D\u00AB\u00BB\u300C\u300D\u300E\u300F\uFF02]/g,
     m => m.length > 1 ? m : `&#${m.codePointAt(0)};`);
+
+const OPEN_TAG = /<([a-z][\w-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
+const COLOUR_OR_STYLE = /\s(?:style|colou?r)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+/** HTML with its colours drawn: a model writes <span color="red">, which HTML does not read, so the colour is put
+ *  in its style, at the end of the tag, built apart, since a quoted value may itself hold a ">". */
+export const htmlColours = raw => raw.replace(OPEN_TAG, (whole, name, rawAttrs) => {
+    const a = parseAttrs(rawAttrs);
+    const colour = safeColour(a.color ?? a.colour ?? '');
+    if (!colour) return whole;
+    return `<${name}${rawAttrs.replace(COLOUR_OR_STYLE, '')}${withStyle('<x>', `color:${colour}`, a.style).slice(2, -1)}>`;
+});

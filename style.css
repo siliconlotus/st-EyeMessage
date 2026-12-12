@@ -591,8 +591,9 @@
 .custom-eye-surface.custom-eye-till { font-family: var(--eye-face-till, var(--eye-default-till)); line-height: var(--eye-leading-till, 1.55); }
 .custom-eye-surface.custom-eye-hand { font-family: var(--eye-face-hand, var(--eye-default-hand)); }
 .custom-eye-surface:is(.custom-eye-printed, .custom-eye-typed, .custom-eye-till, .custom-eye-hand) .custom-eye-sw { font-family: inherit; }
-.custom-eye-surface:is(.custom-eye-typed, .custom-eye-till) .custom-eye-body { font-size: 0.95em; white-space: pre-wrap; }
-.custom-eye-surface.custom-eye-till .custom-eye-body { font-size: 0.9em; }
+/* Writing, whether a plain body or fields set as writing. */
+.custom-eye-surface:is(.custom-eye-typed, .custom-eye-till) :is(.custom-eye-body, .custom-eye-written > .custom-eye-sw) { font-size: 0.95em; white-space: pre-wrap; }
+.custom-eye-surface.custom-eye-till :is(.custom-eye-body, .custom-eye-written > .custom-eye-sw) { font-size: 0.9em; }
 .custom-eye-surface.custom-eye-hand :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) {
     font-size-adjust: 0.5;
     font-size: 1.08em;
@@ -892,6 +893,27 @@
 @media (prefers-reduced-motion: reduce) {
     .custom-eye-surface, .custom-eye-surface * { animation: none !important; }
 }
+
+/* ---- Written: an object's fields set as lines of its writing, as on a letter or a board ----
+   The same structure as a form, drawn as writing: each field a line of its own in the object's face, with no label,
+   no lozenges, no rule or box, and no heading that only repeats a tag's name. Text between fields is the writing
+   itself, at full strength. What has no written form keeps its drawing: bars, buttons, callouts, headings, rules.
+   A blank line before a field is kept as a gap. */
+.custom-eye-written .custom-eye-sw { font-size: 1em; }
+.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-rows, .custom-eye-sw-cells, .custom-eye-sw-group, .custom-eye-sw-row, .custom-eye-sw-cell, .custom-eye-sw-note) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+}
+.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-row, .custom-eye-sw-cell) > :is(.custom-eye-sw-label, .custom-eye-sw-chips),
+.custom-eye-written .custom-eye-sw .custom-eye-sw-tag { display: none; }
+.custom-eye-written .custom-eye-sw .custom-eye-sw-value { font-size: inherit; }
+.custom-eye-written .custom-eye-sw .custom-eye-sw-gap { margin-top: 1lh; }
 
 /* ---- Built-in classes: class="banner pulse" on a screen, a document or a sign, or any tag in one, drawn as eye-x-name. Each takes the
    tag's colour (--element-tint), else the accent. A theme sets the screen's own background; brackets draw on ::before
