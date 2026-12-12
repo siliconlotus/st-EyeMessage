@@ -417,7 +417,7 @@ assert.ok(screenGuide.includes('Example, a screen with structure') && !onlySigns
 assert.ok(screenGuide.includes('plain lines'));
 const screen = renderArtifacts(screenGuide.slice(screenGuide.indexOf('<screen title="MV Corrigan')));
 assert.equal(screen.trim().split('\n').length, 1, 'the whole screen is one line');
-assert.ok(screen.includes('<div class="eye eye-screen eye-surface eye-in eye-x-dashboard" style="--element-accent:#ffb000;--element-paint:#ffb000;--element-ground:#140b02">') && !screen.includes('eye-body'), 'a screen in a built-in theme, painted by its colour and ground');
+assert.ok(screen.includes('<div class="eye eye-screen eye-surface eye-in eye-x-dashboard eye-k-dashboard" style="--element-accent:#ffb000;--element-paint:#ffb000;--element-ground:#140b02">') && !screen.includes('eye-body'), 'a screen in a built-in theme, painted by its colour and ground');
 assert.ok(screen.replace(/;--basis:[^"]*/g, '').includes('<span class="eye-sw-cells" style="--len:7"><span class="eye-sw-cell"><span class="eye-sw-label">Heading</span>'), 'short values side by side');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-ring" data-name="port"') && screen.includes('<span class="eye-sw-chip eye-sw-badge">Vibration</span>'), 'a ring with a badge');
 assert.ok(screen.includes('<span class="eye-sw-bar eye-sw-column" data-name="lube_oil"') && screen.includes('<span class="eye-sw-chip eye-sw-alert">Low</span>'), 'a column with an alert');
@@ -546,7 +546,7 @@ assert.ok(structuredBody('<a1 color="#ff0000" class="p">1</a1>').includes('<span
 assert.ok(structuredBody('<styles><banner>x:1</banner></styles><a class="banner"><v1>1</v1></a>').includes('<span class="eye-sw-group eye-x-banner" style="x:1">'), 'a style of the same name is put on top');
 assert.ok(structuredBody('<hp value=1 max=2 class="glow" color="#00ff00"/>').includes('<span class="eye-sw-bar eye-x-glow" data-name="hp" style="--element-tint:#00ff00;--element-bar:#00ff00">'), 'on bars too');
 assert.ok(structuredBody('<a1 class="cut">1</a1><b1>2</b1>').includes('<span class="eye-sw-cell eye-x-cut">'), 'and cells');
-assert.ok(renderArtifacts('<screen title="T" class="terminal glow">$ ls</screen>').includes('<div class="eye eye-screen eye-surface eye-in eye-x-terminal eye-x-glow">'), 'a theme is a class on the screen, even of plain lines');
+assert.ok(renderArtifacts('<screen title="T" class="terminal glow">$ ls</screen>').includes('<div class="eye eye-screen eye-surface eye-in eye-x-terminal eye-x-glow eye-k-terminal">'), 'a theme is a class on the screen, even of plain lines');
 assert.ok(!renderArtifacts('<email from="a" subject="s" class="hud">x</email>').includes('eye-x-hud'), 'and only on a screen');
 
 // ---- styles defined anywhere in the chat ----
@@ -1313,15 +1313,17 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
 {
     for (const row of KIND_ROWS) for (const word of row.words) {
         const drawn = renderArtifacts(`<${row.tag} class="${word}">x</${row.tag}>`);
-        assert.ok(drawn.includes(`eye-k-${word}`) && (!row.maker || drawn.includes(`eye-${row.maker}"`)), `a ${word} is drawn as its row says`);
+        assert.ok(drawn.includes(row.kinds.map(kind => `eye-k-${kind}`).join(' ')) && (!row.maker || drawn.includes(`eye-${row.maker}"`)), `a ${word} is drawn as its row says`);
     }
+    assert.ok(renderArtifacts('<journal>x</journal>').includes('eye-k-diary eye-printed"'), 'a synonym is the one class under another name');
+    assert.ok(renderArtifacts('<book>x</book>').includes('eye-k-page eye-k-book eye-printed"'), 'a kind of a kind carries the kinds above it');
     assert.deepEqual(KIND_ROWS.find(row => row.key === 'gravestone').words, ['gravestone', 'headstone', 'tombstone'], 'words for one thing share a row');
     assert.ok(!KIND_ROWS.some(row => ['doc', 'paper', 'journal', 'blackboard'].includes(row.key)), 'and the plain words for paper have none');
     const [face, colours] = kindRules({ letter: { face: 'Mrs Saint Delafield', paper: '#ffffff' } });
     assert.equal(face, '.mes_text .custom-eye-document.custom-eye-k-letter { --eye-face-printed: "Mrs Saint Delafield", var(--eye-default-printed); --eye-leading-printed: 2.1; }', 'a letter\'s face replaces its print; a way of writing the message names reads its own face, so it still wins');
     assert.equal(colours, '.mes_text .custom-eye-document.custom-eye-k-letter { --eye-paper: #ffffff; }');
     assert.ok(kindRules({ memo: { face: 'Caveat' } })[0].includes('--eye-face-printed: "Caveat", var(--eye-default-printed); --eye-leading-printed: initial;'), 'a memo\'s replaces its print, at the usual spacing');
-    assert.deepEqual(kindRules({ gravestone: { face: 'Caveat', ink: '#000000' } }), ['.mes_text .custom-eye-sign.custom-eye-k-gravestone, .mes_text .custom-eye-sign.custom-eye-k-headstone, .mes_text .custom-eye-sign.custom-eye-k-tombstone { --eye-ink: #000000; }'], 'a sign takes colours only');
+    assert.deepEqual(kindRules({ gravestone: { face: 'Caveat', ink: '#000000' } }), ['.mes_text .custom-eye-sign.custom-eye-k-gravestone { --eye-ink: #000000; }'], 'a sign takes colours only');
     assert.deepEqual(kindRules({ letter: { paper: 'red; } body {', face: '"; } x {' }, nope: { paper: '#000000' } }),
         ['.mes_text .custom-eye-document.custom-eye-k-letter { --eye-face-printed: "x", var(--eye-default-printed); --eye-leading-printed: initial; }'],
         'only hex colours and a cleaned name, which cannot end the rule, for known kinds');

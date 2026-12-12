@@ -107,45 +107,140 @@ When someone in the scene reads or looks at a written or on-screen thing, give i
 export const HUES = 24;
 
 /**
- * The class tree below the objects. Each kind is a class of its object: its names, the first its own and the rest
- * synonyms (one class under other names), whether it is written on, and the kind it is a kind of, if any. Written
- * on is structure: a tag inside writing is a line of it, not a row of a form. A kind implies no way of writing;
- * only the message or the reader gives one. An object's own other names (`names`) are no kind at all.
+ * The class tree. Every object is a class, and every kind of object a subclass of it, so what a kind is comes from
+ * its class and the classes above it: a book is a page, which is written on, which is paper, which keeps its own
+ * colours. A class's word is its name in lowercase; `words` are its other names, one class under several.
  *
- * These are the words a model may use for an object without being taught them: each is a tag of its own and a
- * class word, so <receipt> is <document class="receipt">, and a saved style of that name restyles every one. None
- * is taught, so they cost nothing in the instruction. Where a word already means something in web code, that
- * meaning wins: a card is a panel on a screen, not a greeting card. No word is the name of an HTML element, so
- * markup stays markup. A former name that older chats still hold (system_window) is among them.
+ * Every word is a tag of its own and a class word, so <receipt> is <document class="receipt">, and a saved style
+ * of that name restyles every one. None is taught, so they cost nothing in the instruction. Where a word already
+ * means something in web code, that meaning wins: a card is a panel on a screen, not a greeting card. No word is the
+ * name of an HTML element, so markup stays markup. A former name that older chats still hold (system_window) is one.
+ *
+ * Text and Document shadow the browser's own classes of those names: this module uses neither.
  */
-const WRITTEN = true;
-export const CLASS_TREE = {
-    document: {
-        names: ['doc', 'paper'],
-        kinds: [['letter', WRITTEN], ['note', WRITTEN], ['postcard', WRITTEN], ['diary journal', WRITTEN], ['invitation', WRITTEN],
-            ['page', WRITTEN], ['book', WRITTEN, 'page'], ['poem verse', WRITTEN],
-            ['memo'], ['report'], ['contract'], ['newspaper'], ['poster'], ['telegram'],
-            ['parchment scroll'], ['receipt'], ['invoice'], ['bill'], ['ticket']],
-    },
-    sign: {
-        names: [],
-        kinds: [['chalkboard blackboard', WRITTEN], ['whiteboard', WRITTEN], ['plaque'], ['gravestone headstone tombstone'],
-            ['placard'], ['billboard'], ['nameplate'], ['noticeboard'], ['neon'], ['graffiti']],
-    },
-    // A screen's kinds are its themes, which are mixins as well, and names for the screen itself.
-    screen: {
-        names: ['status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor', 'display', 'interface', 'log',
-            'notification', 'phone', 'system_window'],
-        kinds: [['hud'], ['dashboard'], ['terminal console']],
-    },
-};
-const wordsOf = ([names]) => names.split(' ');
-/** Every word for each object: its kinds' names and its own. */
-export const KINDS = Object.fromEntries(Object.entries(CLASS_TREE).map(([tag, { names, kinds }]) => [tag, [...kinds.flatMap(wordsOf), ...names]]));
-/** An object's one kind: the tag's own, else the first named, since a thing is one kind of thing. A screen's kinds
- *  are themes, which are drawn as looks. */
-const kindOf = (tag, words) => tag !== 'screen' && words.find(word => CLASS_TREE[tag]?.kinds.some(kind => wordsOf(kind).includes(word)));
+class Text {
+    /** Its other names. Read with ownWords: a class's names are its own, not its subclasses'. */
+    static words = [];
+    /** Written on: a tag inside it is a run of the writing, not a row of a form. Structure, so no one sets it. */
+    static written = false;
+    /** Built like a screen: it holds structure, and may paint itself and take looks and styles. */
+    static surface = false;
+    /** The face it is set in unless the message names a way of writing; none keeps the object's own. */
+    static maker = null;
+    /** Whether it has a page number of its own. */
+    static folio = false;
+    /** A colour as given, tuned to the reader's theme. */
+    static colour(value) { return safeColour(value, this.surface); }
+}
+
+/** A screen, a document and a sign are built alike; they change only its defaults. */
+class Surface extends Text {
+    static surface = true;
+    /** Anything not drawn as a conversation, in a container of its own. */
+    static draw(a, rawBody, w, own, group = '') {
+        const top = span('eye-thread', span('eye-group', escapeHtml(group))
+            + span('eye-to', w.outgoing && a.to ? `To ${escapeHtml(people(a.to).join(', '))}` : ''));
+        const align = safeAlign(a.align ?? a['text-align']);
+        const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && align !== 'justify' && `text-align:${align}`, a['title-style']);
+        // A page's number is its own attribute; on other paper a number is something else, such as a form's.
+        const { text: body, foot, marks } = takeFoot(rawBody, this.folio ? folioOf(a) : '');
+        // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
+        const text = body.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
+        const inside = this.written ? writingHtml(text) : structuredBody(body, { sectionStyle: a['section-style'] }) ?? bodyHtml(text);
+        return `\n\n${boxOpen(this, a, w, true)}${top}${w.head}${title}${marks(inside)}${foot}</div>\n\n`;
+    }
+}
+
+/** A screen sits on the reader's theme, so its colours are tuned to it. Its themes are mixins as well. */
+class Screen extends Surface {
+    static words = ['status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor', 'display', 'interface', 'log',
+        'notification', 'phone', 'system_window'];
+}
+class Hud extends Screen {}
+class Dashboard extends Screen {}
+class Terminal extends Screen { static words = ['console']; }
+
+/** Paper and boards have colours of their own, so theirs are the names exactly as CSS has them. */
+class Document extends Surface {
+    static words = ['doc', 'paper'];
+    static maker = 'printed';
+    static colour(value) { return exactColour(value); }
+}
+class Letter extends Document { static written = true; }
+class Note extends Document { static written = true; }
+class Postcard extends Document { static written = true; }
+class Diary extends Document { static words = ['journal']; static written = true; }
+class Invitation extends Document { static written = true; }
+class Page extends Document { static written = true; static folio = true; }
+class Book extends Page {
+    /** A book that holds pages is drawn as its pages; one that holds none is a page itself. */
+    static draw(a, rawBody, w, own, group) {
+        return /<page\b/i.test(rawBody) ? bookHtml(a, rawBody, w, own) : super.draw(a, rawBody, w, own, group);
+    }
+}
+class Poem extends Document { static words = ['verse']; static written = true; }
+class Memo extends Document {}
+class Report extends Document {}
+class Contract extends Document {}
+class Newspaper extends Document {}
+class Poster extends Document {}
+class Telegram extends Document {}
+class Parchment extends Document { static words = ['scroll']; }
+class Receipt extends Document {}
+class Invoice extends Document {}
+class Bill extends Document {}
+class Ticket extends Document {}
+
+class Sign extends Surface {
+    static colour(value) { return exactColour(value); }
+}
+class Chalkboard extends Sign { static words = ['blackboard']; static written = true; }
+class Whiteboard extends Sign { static written = true; }
+class Plaque extends Sign {}
+class Gravestone extends Sign { static words = ['headstone', 'tombstone']; }
+class Placard extends Sign {}
+class Billboard extends Sign {}
+class Nameplate extends Sign {}
+class Noticeboard extends Sign {}
+class Neon extends Sign {}
+class Graffiti extends Sign {}
+
+/** Drawn as a conversation: grouped with the messages around it, so drawn where they are gathered. */
+class Message extends Text {}
+class Dm extends Message {}
+class Sms extends Dm {}
+class Email extends Message {}
+class Chat extends Message {
+    static draw(a, rawBody, w, own, group = '') {
+        // `title` is the channel's own name. `channel` only says what kind it is ("party", "whisper"),
+        // which is all a game's chat command knows; the heading is then made from that.
+        const kind = (a.channel || '').replace(/^./, c => c.toUpperCase());
+        const heading = a.title || group || [kind, a.to && `to ${people(a.to).join(', ')}`].filter(Boolean).join(' ');
+        return `\n\n<div class="eye eye-chat">${span('eye-title', escapeHtml(heading))}${chatRows(rawBody, own)}</div>\n\n`;
+    }
+}
+
+/** The objects, each a tag the model is taught, by word; and every kind of object. */
+const OBJECTS = [Sms, Dm, Chat, Email, Document, Sign, Screen];
+const KIND_CLASSES = [Hud, Dashboard, Terminal, Letter, Note, Postcard, Diary, Invitation, Page, Book, Poem, Memo, Report, Contract,
+    Newspaper, Poster, Telegram, Parchment, Receipt, Invoice, Bill, Ticket, Chalkboard, Whiteboard, Plaque, Gravestone, Placard,
+    Billboard, Nameplate, Noticeboard, Neon, Graffiti];
+const wordOf = cls => cls.name.toLowerCase();
+const ownWords = cls => Object.hasOwn(cls, 'words') ? cls.words : [];
+const parentOf = cls => Object.getPrototypeOf(cls);
+const OBJECT = Object.fromEntries(OBJECTS.map(cls => [wordOf(cls), cls]));
+/** A kind's own object: the nearest class above it that is a tag. */
+const objectOf = cls => OBJECTS.includes(cls) ? cls : objectOf(parentOf(cls));
+/** The kinds from an object down to this one: a book's are page and book. */
+const kindChain = cls => OBJECTS.includes(cls) ? [] : [...kindChain(parentOf(cls)), wordOf(cls)];
+/** Each kind by every word for it. */
+const KIND = Object.fromEntries(KIND_CLASSES.flatMap(cls => [wordOf(cls), ...ownWords(cls)].map(word => [word, cls])));
+/** Every word for each object: its kinds' and its own other names. */
+export const KINDS = Object.fromEntries(['document', 'sign', 'screen'].map(tag => [tag,
+    [...Object.keys(KIND).filter(word => wordOf(objectOf(KIND[word])) === tag), ...ownWords(OBJECT[tag])]]));
 const ALIAS = Object.fromEntries(Object.entries(KINDS).flatMap(([tag, words]) => words.map(word => [word, [tag, word]])));
+/** What an object is: the tag's class, or the first kind of it its class names, the tag's own first. */
+const classOf = (tag, a) => classNames(a).map(word => KIND[word]).find(cls => cls && objectOf(cls) === OBJECT[tag]) ?? OBJECT[tag];
 
 /** The names of HTML elements, which a message may hold as markup. No alias or style takes one as a tag. */
 export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article aside audio b base basefont bdi bdo big
@@ -156,16 +251,10 @@ export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article
     s samp script search section select slot small source span strike strong style sub summary sup svg table tbody td
     template textarea tfoot th thead time title tr track tt u ul var video wbr xmp`.split(/\s+/));
 
-/** The objects built on one surface. A document and a sign are built like a screen and take everything it
- *  can hold; they change only its defaults, such as keeping their own colours instead of the theme's. */
-const SURFACES = new Set(['screen', 'document', 'sign']);
-
-// What set a document, and so its letterforms: the way of writing its class names, the last one if there are
-// several, else printed. A kind implies none.
+// What set it, and so its letterforms: the way of writing its class names, the last one if there are several,
+// else its class's own. A kind implies none.
 const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' };
-const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1) ?? 'printed';
-// Kinds that are written on: a tag inside one is a run of the writing, not a row of a form.
-const WRITING = new Set(Object.values(CLASS_TREE).flatMap(({ kinds }) => kinds.filter(([, written]) => written).flatMap(wordsOf)));
+const makerOf = (cls, words) => words.map(w => MAKER[w]).filter(Boolean).at(-1) ?? cls.maker;
 
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
 // a built-in look, a maker or an HTML element. Such a style still works as a class.
@@ -242,7 +331,8 @@ function chatRows(body, own = new Set()) {
     }).join('');
 }
 
-const MESSAGE_TAGS = new Set(['sms', 'dm']);
+/** The tags drawn as bubbles, which gather into a conversation's panel: a Dm and its kinds. */
+const MESSAGE_TAGS = new Set(OBJECTS.filter(cls => cls === Dm || cls.prototype instanceof Dm).map(wordOf));
 
 /** An app value that only says "the phone's own texts": app="sms". */
 const isPhone = app => /^(?:sms|text|texts)$/i.test((app || '').trim());
@@ -260,7 +350,7 @@ function readMessage(rawTag, rawAttrs, thread = {}) {
     const [aliased, ...implied] = ALIAS[tag] ?? (styleTags().includes(tag) ? ['screen', tag] : []);
     if (aliased) tag = aliased;
     // On a surface, type= is read as class: it is the word some models reach for to say what a thing is.
-    const cls = [...implied, a.class, SURFACES.has(tag) && a.type].filter(Boolean).join(' ');
+    const cls = [...implied, a.class, OBJECT[tag]?.surface && a.type].filter(Boolean).join(' ');
     if (cls) a.class = cls;
     a.app ||= thread.app;
     if (isPhone(a.app)) {
@@ -472,26 +562,25 @@ function emailBody(raw, attachments = '') {
 
 /** The start of an object's container. A surface (a screen, a document, a sign) may paint itself with `color`
  *  and `bg`, take built-in looks and saved styles by `class`, and override anything with `style`. */
-function boxOpen(tag, a, w, themed) {
-    const surface = SURFACES.has(tag);
-    const classes = ['eye', `eye-${tag}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
+function boxOpen(cls, a, w, themed) {
+    const { surface } = cls;
+    const maker = surface && makerOf(cls, classNames(a));
+    const classes = ['eye', `eye-${wordOf(objectOf(cls))}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
         a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []),
-        // A kind of paper or board may bring a look of its own, such as a receipt's narrow roll or a chalkboard's frame.
-        kindOf(tag, classNames(a)) && `eye-k-${kindOf(tag, classNames(a))}`,
-        // A way of writing: paper is printed unless it names one; a sign or a screen has its own face unless it does.
-        surface && (tag === 'document' || classNames(a).some(word => MAKER[word])) && `eye-${makerOf(classNames(a))}`,
+        // Its kind and the kinds above it, which may bring a look, such as a receipt's narrow roll or a chalkboard's frame.
+        ...kindChain(cls).map(word => `eye-k-${word}`), maker && `eye-${maker}`,
     ];
     // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
     // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the
     // display's ground, the paper, the board). Both paint the box itself, so they are taken as given rather
     // than mixed towards the reader's text colour. A screen sits on the reader's theme, so its names are the
     // tuned ones; paper and boards have colours of their own, so theirs are the names exactly as CSS has them.
-    const colour = tag === 'document' || tag === 'sign' ? exactColour : value => safeColour(value, surface);
+    const colour = value => cls.colour(value);
     const accent = themed && colour(a.color ?? a.colour);
     const ground = surface && colour(a.bg ?? a.background);
     const align = surface && safeAlign(a.align ?? a['text-align']);
     // Writing is aligned whole, as text-align aligns all an element holds; on a form, only its title is.
-    const writing = surface && classNames(a).some(word => WRITING.has(word));
+    const writing = cls.written;
     return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, accent && `--element-accent:${accent}`,
         surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
         // A subtitle is set as the title is.
@@ -516,39 +605,13 @@ function emailsHtml(emails, userName, group = '') {
         const repeats = i > 0 && (!topicOf(a) || topicOf(a) === topic);
         topic = topicOf(a) || topic;
         const title = repeats ? '' : span('eye-title', emailSubject(subjectOf(a)));
-        return `${boxOpen('email', a, w, true)}${top}${title}${emailHead(a, w, userName)}${emailBody(rawBody, a.attachments ?? a.attachment)}</div>`;
+        return `${boxOpen(Email, a, w, true)}${top}${title}${emailHead(a, w, userName)}${emailBody(rawBody, a.attachments ?? a.attachment)}</div>`;
     }).join('');
     return `\n\n${emails.length > 1 ? `<div class="eye-mails">${boxes}</div>` : boxes}\n\n`;
 }
 
-/** Anything else that is not a text or an app message, in a container of its own. */
-function objectHtml(tag, a, rawBody, w, own, group = '') {
-    if (tag === 'chat') {
-        // `title` is the channel's own name. `channel` only says what kind it is ("party", "whisper"),
-        // which is all a game's chat command knows; the heading is then made from that.
-        const kind = (a.channel || '').replace(/^./, c => c.toUpperCase());
-        const heading = a.title || group || [kind, a.to && `to ${people(a.to).join(', ')}`].filter(Boolean).join(' ');
-        return `\n\n<div class="eye eye-chat">${span('eye-title', escapeHtml(heading))}${chatRows(rawBody, own)}</div>\n\n`;
-    }
-    const top = span('eye-thread', span('eye-group', escapeHtml(group))
-        + span('eye-to', w.outgoing && a.to ? `To ${escapeHtml(people(a.to).join(', '))}` : ''));
-    // A surface holds nested tags as a hierarchy rather than lines, unless it is written on: a tag in a letter
-    // or on a whiteboard is a run of the writing.
-    const surface = SURFACES.has(tag);
-    const writing = surface && classNames(a).some(word => WRITING.has(word));
-    const structured = surface && !writing;
-    const align = surface && safeAlign(a.align ?? a['text-align']);
-    const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && align !== 'justify' && `text-align:${align}`, surface && a['title-style']);
-    const kinds = classNames(a);
-    if (tag === 'document' && kinds.includes('book') && /<page\b/i.test(rawBody)) return bookHtml(a, rawBody, w, own);
-    // A page's number is its own attribute; on other paper a number is something else, such as a form's.
-    const { text: body, foot, marks } = surface ? takeFoot(rawBody, kinds.includes('page') || kinds.includes('book') ? folioOf(a) : '')
-        : { text: rawBody, foot: '', marks: html => html };
-    const nested = structured ? structuredBody(body, { sectionStyle: a['section-style'] }) : null;
-    // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
-    const text = body.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
-    return `\n\n${boxOpen(tag, a, w, surface)}${top}${w.head}${title}${marks(nested ?? (writing ? writingHtml(text) : bodyHtml(text)))}${foot}</div>\n\n`;
-}
+/** Anything else that is not a text or an app message, drawn as its class draws it. */
+const objectHtml = (tag, a, rawBody, w, own, group = '') => classOf(tag, a).draw(a, rawBody, w, own, group);
 
 /**
  * A <book> of <page>s: one object, its pages side by side two to a row where there is room, the first on the
@@ -571,7 +634,7 @@ function bookHtml(a, rawBody, w, own) {
         last = m.index + m[0].length;
         const page = { ...a, ...p, class: [...classNames(a).filter(word => word !== 'book'), 'page', p.class].filter(Boolean).join(' '),
             subject: '', title: p.subject || p.title || subjectOf(a), number };
-        parts.push(objectHtml('document', page, m[2], w, own).trim());
+        parts.push(Page.draw(page, m[2], w, own).trim());
     }
     note(rawBody.slice(last));
     return `\n\n<div class="eye-book">${parts.join('')}</div>\n\n`;
@@ -1260,10 +1323,8 @@ const LOOK_KEYS = new Set(LOOK_COLOURS.flatMap(look => look.colours.map(([key]) 
 
 /** A row per kind of paper and board, its synonyms with it: for paper, the printed face it replaces, since a way
  *  of writing the message names comes before the reader's face for the kind. */
-export const KIND_ROWS = ['document', 'sign'].flatMap(tag => CLASS_TREE[tag].kinds.map((kind) => {
-    const words = wordsOf(kind);
-    return { tag, key: words[0], label: words[0][0].toUpperCase() + words[0].slice(1), words, maker: tag === 'document' ? 'printed' : null };
-}));
+export const KIND_ROWS = KIND_CLASSES.filter(cls => objectOf(cls) !== Screen).map(cls => ({ tag: wordOf(objectOf(cls)), key: wordOf(cls),
+    label: cls.name, words: [wordOf(cls), ...ownWords(cls)], kinds: kindChain(cls), maker: cls.maker }));
 
 /**
  * The reader's picks for kinds as CSS: a face replaces the kind's own way of writing, unless the message names
@@ -1274,14 +1335,14 @@ export function kindRules(kinds = {}) {
     return KIND_ROWS.flatMap((row) => {
         const pick = kinds[row.key];
         if (!pick) return [];
-        const boxes = row.words.map(word => `.mes_text .custom-eye-${row.tag}.custom-eye-k-${word}`);
+        const boxes = `.mes_text .custom-eye-${row.tag}.custom-eye-k-${row.key}`;
         const rules = [];
         const face = row.maker && cleanName(pick.face);
         if (face) {
-            rules.push(`${boxes.join(', ')} { --eye-face-${row.maker}: "${face}", var(--eye-default-${row.maker}); --eye-leading-${row.maker}: ${libraryFace(face)?.leading ?? 'initial'}; }`);
+            rules.push(`${boxes} { --eye-face-${row.maker}: "${face}", var(--eye-default-${row.maker}); --eye-leading-${row.maker}: ${libraryFace(face)?.leading ?? 'initial'}; }`);
         }
         const colours = [isHex(pick.paper) && `--eye-paper: ${pick.paper};`, isHex(pick.ink) && `--eye-ink: ${pick.ink};`].filter(Boolean);
-        if (colours.length) rules.push(`${boxes.join(', ')} { ${colours.join(' ')} }`);
+        if (colours.length) rules.push(`${boxes} { ${colours.join(' ')} }`);
         return rules;
     });
 }

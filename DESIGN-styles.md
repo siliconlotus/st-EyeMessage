@@ -49,29 +49,31 @@ These follow the vocabulary principle: tags are the words a model reaches for, a
 
 ```
 Text
-├─ Document (doc, paper)          sender line, title; tags inside are fields
-│  ├─ Letter, Note, Postcard, Diary (journal), Invitation      written on: prose, signature, sign-off
-│  ├─ Page, Poem (verse)          written on; a page has a running head and a folio
-│  │  └─ Book                     a page, or a book of pages drawn as spreads
-│  ├─ Memo, Report, Contract, Newspaper, Poster, Telegram
-│  ├─ Parchment (scroll)          aged sheet, centred small-caps title
-│  └─ Receipt, Invoice, Bill, Ticket     narrow roll, torn foot
-├─ Sign                           centred lettering
-│  ├─ Chalkboard (blackboard), Whiteboard      written on
-│  └─ Plaque, Gravestone (headstone, tombstone), Placard, Billboard, Nameplate, Noticeboard, Neon, Graffiti
-├─ Screen                         title bar; tags inside are labelled fields; spacing kept
-│  ├─ Hud, Dashboard, Terminal (console)       the screen with that theme mixin: <hud> is <screen class="hud">
-│  └─ Status, Stats, Statblock, Card, Window, Panel, Monitor, Display, Interface, Log,
-│     Notification, Phone, System_window      aliases: the same class under other names
-└─ Message                        sender, recipients, time, thread; in or out
-   ├─ Dm                          a bubble; app, handle, display name
-   │  └─ Sms                      a Dm whose app is the phone: <dm app="sms"> is <sms>
-   ├─ Email                       subject; a card, not a bubble
-   └─ Chat                        a title or channel; `Name: line` rows
+├─ Surface                           built like a screen: holds structure, paints itself, takes looks and styles
+│  ├─ Document (doc, paper)          sender line, title; tags inside are fields
+│  │  ├─ Letter, Note, Postcard, Diary (journal), Invitation      written on: prose, signature, sign-off
+│  │  ├─ Page, Poem (verse)          written on; a page has a running head and a folio
+│  │  │  └─ Book                     a page, or a book of pages drawn as spreads
+│  │  ├─ Memo, Report, Contract, Newspaper, Poster, Telegram
+│  │  ├─ Parchment (scroll)          aged sheet, centred small-caps title
+│  │  └─ Receipt, Invoice, Bill, Ticket     narrow roll, torn foot
+│  ├─ Sign                           centred lettering
+│  │  ├─ Chalkboard (blackboard), Whiteboard      written on
+│  │  └─ Plaque, Gravestone (headstone, tombstone), Placard, Billboard, Nameplate, Noticeboard, Neon, Graffiti
+│  └─ Screen (status, stats, statblock, card, window, panel, monitor, display, interface, log,
+│     │        notification, phone, system_window)      title bar; tags inside are labelled fields
+│     └─ Hud, Dashboard, Terminal (console)      the screen with that theme mixin: <hud> is <screen class="hud">
+└─ Message                           sender, recipients, time, thread; in or out
+   ├─ Dm                             a bubble; app, handle, display name
+   │  └─ Sms                         a Dm whose app is the phone: <dm app="sms"> is <sms>
+   ├─ Email                          subject; a card, not a bubble
+   └─ Chat                           a title or channel; `Name: line` rows
 ```
 
-- **The tree comes from tables that already exist:** `KINDS` (render.js:115), `WRITING` (render.js:146),
-  `SURFACES` and `MESSAGE_TAGS`.
+- **The tree is JavaScript classes** in render.js: `class Book extends Page`. What a kind is comes from its class
+  and the classes above it (`written`, `surface`, `maker`, `folio`, `colour`), and how an object is drawn is its
+  class's `draw`, which Book and Chat override. A kind carries its own class and every kind above it: a book is `eye-k-page eye-k-book`,
+  so the stylesheet styles pages once and books follow.
 - **Synonyms** such as diary and journal are one class with two names.
 - **Fields every paper may have**, drawn apart from its body: header (letterhead), subtitle, signature, footer,
   footnotes and folio. A signature is a field with a face of its own in the panel; the rest take the paper's.
@@ -363,7 +365,7 @@ A SillyTavern popup for one class, mixin or theme.
 
 `node test.mjs` stays green after each step.
 
-1. **The class tree** as a table replacing the `KIND_MAKER` and `WRITING` lookups. Remove the implied way of
+1. **The class tree** as JavaScript classes replacing the `KIND_MAKER` and `WRITING` lookups. Remove the implied way of
    writing and `eye-made`. Update the tests that expect them.
 2. **Audit fixes in style.css:**
    - remove the blue-black ink;

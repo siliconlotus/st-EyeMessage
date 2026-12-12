@@ -473,7 +473,7 @@
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 /* Parchment and scrolls: aged and darkened towards the edges, with a centred title in small capitals. */
-.custom-eye-document:is(.custom-eye-k-parchment, .custom-eye-k-scroll) {
+.custom-eye-document.custom-eye-k-parchment {
     --eye-paper: #f1e2bd; --eye-ink: #3a2412;
     /* Its edge is its own paper, darkened, so a blue parchment darkens blue. */
     --eye-edge: color-mix(in srgb, #000 45%, var(--eye-sheet));
@@ -484,8 +484,8 @@
 }
 /* A page of a book: its title is the running head, small capitals at the top; its foot holds the footnotes under a
    short rule, the footer and the folio. Footnotes and a footer go at the foot of any paper, wherever written. */
-.custom-eye-document:is(.custom-eye-k-page, .custom-eye-k-book) { --title-align: center; }
-.custom-eye-document:is(.custom-eye-k-page, .custom-eye-k-book) > .custom-eye-title {
+.custom-eye-document.custom-eye-k-page { --title-align: center; }
+.custom-eye-document.custom-eye-k-page > .custom-eye-title {
     display: block; text-align: center; font-weight: 400; font-size: 0.85em; font-variant-caps: small-caps; letter-spacing: 0.08em;
     color: var(--element-muted); margin-bottom: 0.8em;
 }
@@ -508,8 +508,8 @@
     .custom-eye-book > :is(.custom-eye-document, .custom-eye-book-blank) { flex: 0 0 calc(50% - 0.3em); }
     .custom-eye-book-blank { display: block; }
 }
-.custom-eye-document:is(.custom-eye-k-parchment, .custom-eye-k-scroll) { --title-align: center; }
-.custom-eye-document:is(.custom-eye-k-parchment, .custom-eye-k-scroll) > .custom-eye-title { display: block; font-size: 1.15em; font-variant: small-caps; letter-spacing: 0.06em; text-align: center; }
+.custom-eye-document.custom-eye-k-parchment { --title-align: center; }
+.custom-eye-document.custom-eye-k-parchment > .custom-eye-title { display: block; font-size: 1.15em; font-variant: small-caps; letter-spacing: 0.06em; text-align: center; }
 
 /* ---- Sign, placard, chalkboard ----
    A board keeps its own colours on any theme: color is its lettering and bg its board. */
@@ -529,7 +529,7 @@
     outline: 3px solid var(--eye-sheet);
 }
 /* A chalkboard: black slate in a wooden frame, lettered in chalk. The frame is its accent. */
-.custom-eye-sign:is(.custom-eye-k-chalkboard, .custom-eye-k-blackboard) {
+.custom-eye-sign.custom-eye-k-chalkboard {
     --eye-paper: #1f2120; --eye-paper-hue: 160;
     --eye-ink: #ecebe2;
     --eye-accent: #7b5836;
@@ -559,7 +559,7 @@
     box-shadow: 0 2px 6px #0005;
 }
 /* A gravestone: grey stone with a rounded top, its words cut in, in serif capitals. */
-.custom-eye-sign:is(.custom-eye-k-gravestone, .custom-eye-k-headstone, .custom-eye-k-tombstone) {
+.custom-eye-sign.custom-eye-k-gravestone {
     --eye-paper: #8e918d; --eye-paper-hue: 120;
     --eye-ink: #2e302f; --eye-ink-hue: 120;
     padding: 1.8em 2.2em 1.3em;

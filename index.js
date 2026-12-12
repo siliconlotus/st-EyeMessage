@@ -803,7 +803,7 @@ function coloursPanel() {
 
     // A kind's colours as drawn now, from a hidden box of that kind: its own, or what it falls back to.
     const probe = (kind) => {
-        const box = el('div', { className: `custom-eye custom-eye-${kind.tag} custom-eye-surface ${kind.words.map(w => `custom-eye-k-${w}`).join(' ')}${kind.maker ? ` custom-eye-${kind.maker}` : ''}` });
+        const box = el('div', { className: `custom-eye custom-eye-${kind.tag} custom-eye-surface ${kind.kinds.map(k => `custom-eye-k-${k}`).join(' ')}${kind.maker ? ` custom-eye-${kind.maker}` : ''}` });
         box.style.backgroundColor = 'var(--eye-sheet)';
         const host = el('div', { className: 'mes_text' }, box);
         host.style.cssText = 'position: absolute; visibility: hidden;';
