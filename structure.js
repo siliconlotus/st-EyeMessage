@@ -290,6 +290,8 @@ function bar(node) {
  *   style. Any other text in it is a note in its place;
  * - otherwise: a row. One of several siblings with the same name is a list item and shows no label.
  */
+/** Whether `draw` makes a row of a node: a label or key, a value and lozenges. */
+const isRow = node => !isBar(node) && node.name !== 'hr' && !isHeading(node) && !lineOf(node) && !calloutOf(node) && !elements(node).length;
 function draw(node, listed, sectionStyle, widths) {
     if (isBar(node)) return bar(node);
     if (node.name === 'hr') return `${look('<span class="eye-sw-rule">', node, css('border-color', colourOf(node)))}</span>`;
@@ -313,12 +315,13 @@ function draw(node, listed, sectionStyle, widths) {
             + `${withStyle(span(tagName ? 'eye-sw-heading eye-sw-tag' : 'eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', colourOf(node)))}`
             + `${(inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }
-    // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809". Before a value it is a key,
-    // drawn apart from the words it leads.
+    // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809". Before a value it is a key in
+    // a column of its own, as a list's marker is, so the words it leads wrap under themselves and not under it.
     const title = listed ? givenName(node) || idName(node, true) || '' : naming(node);
     const value = text ? valueOf(node) : '';
     const shown = listed
-        ? coloured(node, title && value ? `${span('eye-sw-key', escapeHtml(title))} ${value}` : escapeHtml(title) || value)
+        ? title && value ? withStyle(span('eye-sw-key', escapeHtml(title)), css('color', colourOf(node))) + ` ${coloured(node, value)}`
+            : coloured(node, escapeHtml(title) || value)
         : span('eye-sw-label', escapeHtml(title || label(node.words))) + coloured(node, value);
     return `${look('<span class="eye-sw-row">', node, alignOf(node))}${shown}${span('eye-sw-chips', chips(node))}</span>`;
 }
@@ -391,6 +394,13 @@ function drawAll(parent, sectionStyle, widths) {
             const longest = Math.max(...shorts.flatMap(node => [length(node), label(node.words).length]));
             out += `<span class="eye-sw-cells" style="--len:${longest};--basis:${boxBasis(shorts.length)}">`
                 + `${inside.slice(i, end).map(node => isShort(node) ? cell(node) : draw(node)).join('')}</span>`;
+            i = end;
+        } else if (repeated(inside[i]) && isRow(inside[i])) {
+            // A run of list items of one tag shares its columns, so keys, words and lozenges line up whatever
+            // the keys are.
+            end = i;
+            while (inside[end]?.words === inside[i].words && isRow(inside[end])) end++;
+            out += `<span class="eye-sw-list">${inside.slice(i, end).map(node => draw(node, true, sectionStyle)).join('')}</span>`;
             i = end;
         } else {
             out += draw(inside[i], repeated(inside[i]), sectionStyle, shared.get(inside[i].words));

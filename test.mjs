@@ -975,7 +975,14 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(board.includes('<span class="eye-sw-label">Overflow</span><span class="eye-sw-value">Rope</span><span class="eye-sw-chips"><span class="eye-sw-chip">Id 7</span>'), 'a name wins, and the id is shown beside it');
     assert.ok(!/Id:? (2|TUE|File|SH|P-4)/.test(board), 'an id used as the name is not shown again');
     assert.ok(structuredBody('<x><lot id="7">Rope<weight>2 kg</weight></lot></x>').includes('<span>Rope</span><span class="eye-sw-chips"><span class="eye-sw-chip">Id 7</span>'), 'an id not used as the name is still shown');
-    assert.ok(structuredBody('<x><item id="c1">Ana</item><item id="INV-809">Bo</item></x>').includes('<span class="eye-sw-value"><span class="eye-sw-key">INV-809</span> Bo</span>'), 'in a list, which shows no label, the id stands alone, drawn as a key');
+    assert.ok(structuredBody('<x><item id="c1">Ana</item><item id="INV-809">Bo</item></x>').includes('<span class="eye-sw-key">INV-809</span> <span class="eye-sw-value">Bo</span>'), 'in a list, which shows no label, the id stands alone, a key in a column of its own');
+    {
+        const mixed = structuredBody('<x><skill id="A">Long enough to be more than a cell, and then some more words</skill><skill id="B">Two</skill><spell>Fire</spell><spell>Ice</spell></x>');
+        assert.equal(mixed.match(/eye-sw-list/g)?.length, 2, 'each run of list items of one tag is a grid of its own');
+        assert.ok(/<span class="eye-sw-list">(<span class="eye-sw-row">(?:(?!eye-sw-list).)*?<\/span><\/span>){2}<\/span>/.test(mixed), 'a list holds its rows and nothing else');
+        const apart = structuredBody('<x><item>One with more words than any cell would ever want to hold in a box</item><note>Between</note><item>Two</item></x>');
+        assert.equal(apart.match(/eye-sw-list/g)?.length, 2, 'a list broken by another tag is two runs');
+    }
     assert.ok(structuredBody('<x><item name="Ana"/><item name="Bo"/></x>').includes('<span class="eye-sw-value">Bo</span>'), 'a list item with only a name is its value, not a key');
 }
 

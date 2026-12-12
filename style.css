@@ -736,8 +736,20 @@
 .custom-eye-sw-label { font-size: calc(1em * var(--element-label-scale, 1)); font-family: var(--element-label-font, inherit); color: var(--element-muted); font-weight: 400; font-style: normal; }
 .custom-eye-sw-row > .custom-eye-sw-label { flex: 0 0 8em; text-align: left; }
 .custom-eye-sw-value { flex: 1 1 6em; }
-/* A list item's id or name, leading its words: in the label face, and bold, so it reads as a key and not as the first word. */
-.custom-eye-sw-key { font-family: var(--element-label-font, inherit); font-weight: 700; }
+/* A list item's id or name, leading its words: in the label face and the accent, as a list's marker, so it reads as
+   a key and not as the first word. */
+.custom-eye-sw-key { font-family: var(--element-label-font, inherit); font-weight: 700; color: var(--element-accent); }
+/* A list: a run of rows of one tag, whose keys, words and lozenges line up in columns across it, whatever the keys.
+   A key wider than 12em wraps in its column; lozenges take at most 40% and wrap there, so a narrow screen keeps
+   room for the words. The gaps are margins, so a list with no keys has no empty column before its words. A list
+   is never a size container: a receipt or a sign is as wide as what is in it. */
+.custom-eye-sw-list { display: grid; grid-template-columns: fit-content(12em) minmax(0, 1fr) fit-content(40%); }
+.custom-eye-sw-list > .custom-eye-sw-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: 0; }
+.custom-eye-sw-list > .custom-eye-sw-row > .custom-eye-sw-key { grid-column: 1; margin-right: 0.6em; }
+.custom-eye-sw-list > .custom-eye-sw-row > .custom-eye-sw-value { grid-column: 2; }
+.custom-eye-sw-list > .custom-eye-sw-row > .custom-eye-sw-chips { grid-column: 3; flex-wrap: wrap; justify-content: flex-end; margin-left: 0.6em; }
+.custom-eye-sw-list + :is(.custom-eye-sw-row, .custom-eye-sw-list),
+.custom-eye-sw-row + .custom-eye-sw-list { border-top: 1px solid var(--element-line); }
 .custom-eye-screen:not(.custom-eye-x-terminal) .custom-eye-sw-key { font-family: var(--element-label-font, var(--eye-label-font, var(--eye-face-label, inherit))); }
 
 .custom-eye-sw-chips { display: inline-flex; gap: 0.3em; margin-left: auto; }
@@ -931,7 +943,7 @@
    itself, at full strength. What has no written form keeps its drawing: bars, buttons, callouts, headings, rules.
    A blank line before a field is kept as a gap. */
 .custom-eye-written .custom-eye-sw { font-size: 1em; }
-.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-rows, .custom-eye-sw-cells, .custom-eye-sw-group, .custom-eye-sw-row, .custom-eye-sw-cell, .custom-eye-sw-note, .custom-eye-sw-inline, .custom-eye-sw-field) {
+.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-rows, .custom-eye-sw-list, .custom-eye-sw-cells, .custom-eye-sw-group, .custom-eye-sw-row, .custom-eye-sw-cell, .custom-eye-sw-note, .custom-eye-sw-inline, .custom-eye-sw-field) {
     display: block;
     font-weight: inherit;
     line-height: inherit;
@@ -946,6 +958,8 @@
 .custom-eye-written .custom-eye-sw :is(.custom-eye-sw-row, .custom-eye-sw-cell, .custom-eye-sw-field) > :is(.custom-eye-sw-label, .custom-eye-sw-chips),
 .custom-eye-written .custom-eye-sw :is(.custom-eye-sw-group, .custom-eye-sw-boxed) > .custom-eye-sw-heading > .custom-eye-sw-chips,
 .custom-eye-written .custom-eye-sw .custom-eye-sw-tag { display: none; }
+/* A list item's key is the first word of its line, as it was written. */
+.custom-eye-written .custom-eye-sw .custom-eye-sw-key { font: inherit; color: inherit; margin: 0; }
 .custom-eye-written .custom-eye-sw .custom-eye-sw-field::after { content: none; }
 /* A short first line that heads a section is a line of the writing. */
 .custom-eye-written .custom-eye-sw :is(.custom-eye-sw-group, .custom-eye-sw-boxed) > .custom-eye-sw-heading:not(.custom-eye-sw-tag) {
