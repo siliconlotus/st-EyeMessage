@@ -59,19 +59,17 @@ Someone known by several names, such as a phone contact and a handle, can be one
 
 Under the contacts, the drawer lists the apps in the chat, each with a box for an icon to draw before its name: an emoji, such as 📸, or a [Font Awesome](https://fontawesome.com/search?ic=free) name, such as `fa-camera` or `fa-instagram`. The button beside the box opens SillyTavern's icon picker. Leave the box empty for a plain dot.
 
-## Fonts
+## Styles
 
-The **Fonts** fold has a list for each way of writing: handwriting, cursive, signatures, printed paper, typewriters, tills, screens and screen labels. Each name is shown in its own face, the ones that suit that way of writing first. Type to search, or type the name of any [Google Font](https://fonts.google.com) or face on your computer. **Default** goes back to your system's face. A change shows at once, so keep a message of that kind in view while you try faces.
+The **Styles** fold lists every kind of object, the way CSS would: Text, then paper (Document, with letters, notes, receipts and the rest under it), signs, screens and messages, then the ways of writing (printed, typed, till, handwritten, cursive) and the callouts. Each line shows the face it is drawn in, set in that face, and its colours; a dot marks one this chat has drawn.
 
-Under those, each kind of paper can have a face of its own (letters, notes, memos, receipts and so on), or stay on **Same as Handwriting** (or Printed, or Till). A face the model names for one message, such as a typed letter, still comes first. The most particular choice wins, as in CSS: a face you gave letters for every chat comes before this chat's handwriting, so give this chat's letters a face to change that. A signature and a `cursive` line keep their own faces on any kind of paper.
+Click a line to open its editor. At the top is a sample, the newest one in this chat if there is one, redrawn as you change it. Under it are only the things that object uses: its font and size, its colours, a board's frame, a screen's label font, paper's signature face, and **Written**, which sets its fields as lines of writing or as a labelled form. A change shows at once; **Reset**, or the first entry in a font list, goes back to what it inherits.
 
-Some suggested faces run small or large beside the rest, and are drawn at a matching size wherever they are used.
+What you set for a kind beats what you set for the kind above it, as in CSS: a face for Document reaches letters and memos, but a paper colour for Document does not repaint a receipt, whose paper is its own. A way of writing the model names, such as a typed letter, still comes first, and so do a message's own colours and styles.
+
+Each font list shows its names in their own faces. Type to search, or type the name of any [Google Font](https://fonts.google.com) or face on your computer. Some suggested faces run small or large beside the rest, and are drawn at a matching size wherever they are used; a handwriting face brings its own line spacing.
 
 **Privacy:** a face that is not on your computer is fetched from Google Fonts, and Google sees your IP address. Nothing is fetched for the defaults. Opening a list also asks Google for the faces its names are shown in. What Google sends is kept, so loading SillyTavern again does not ask again, and is refreshed after a month. To never contact Google, leave the lists closed, keep the defaults, and do not use styles that name web fonts.
-
-## Screen and paper colours
-
-The **Colours** fold, beside **Fonts**, recolours the objects themselves rather than the people in them: screens, the HUD, dashboard and terminal themes, paper and signs, and each kind of paper and sign on its own. Each theme is drawn from its colour and its ground, so one pick recolours everything in it. Screens follow your SillyTavern theme until you pick; **Use ST theme** returns them to it, and **Default** returns a look to its own colours. A colour the model gives in a message still comes first.
 
 ## Size
 
@@ -79,8 +77,8 @@ The **Colours** fold, beside **Fonts**, recolours the objects themselves rather 
 
 ## Every chat or this chat
 
-The **Fonts** and **Colours** folds each have **Every chat** and **This chat** at the top: your choices for every chat, or this chat's own, which come first in this chat.
+Each style editor has **Every chat** and **This chat** at the top: your choices for every chat, or this chat's own, which come first in this chat.
 
-Picked colours, aliases and app icons, this chat's fonts and colours, your accounts (for each persona you play), and the choices under **Instruct the model** belong to the chat. They are saved in the chat file, so a branch inherits them and a new chat starts blank. Tick **Share with character** to keep one set for every chat with that character instead; names used in any of those chats are then remembered in all of them.
+Picked colours, aliases and app icons, this chat's styles, your accounts (for each persona you play), and the choices under **Instruct the model** belong to the chat. They are saved in the chat file, so a branch inherits them and a new chat starts blank. Tick **Share with character** to keep one set for every chat with that character instead; names used in any of those chats are then remembered in all of them.
 
-Your fonts and colours for every chat, saved styles and the display scale are kept in SillyTavern's settings, for every chat.
+Your styles for every chat, saved styles and the display scale are kept in SillyTavern's settings, for every chat.

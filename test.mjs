@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { emptyStore, layerPicks, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy, personOf, linkAlias, unlinkAlias } from './store.js';
 import { parseTree, structuredBody, stylesInChat, stylesForReply, setChatStyles } from './structure.js';
 import { safeColour, allowOutsideImages } from './html.js';
-import { channelsIn, channelKey, mergeChatBlocks, ANY_CHANNEL, conversationsIn, wrapThreads, youRule, lookRules, LOOK_COLOURS, KIND_ROWS, kindRules, classRules } from './render.js';
+import { channelsIn, channelKey, mergeChatBlocks, ANY_CHANNEL, conversationsIn, wrapThreads, youRule, STYLE_ROWS, classRules, calloutRules, setWritten } from './render.js';
 import { renderArtifacts, expandShorthand, typedHandles, commandToTag, splitCommands, clockTime, namesIn, collectContacts, hueOf, normaliseName, autoHex, overrideRule, pickRules, appsIn, readIcon, iconRule, HUES, TAGS, TAG_LABELS, instructionFor } from './render.js';
 const INSTRUCTION = instructionFor(TAGS); // everything switched on
 
@@ -1322,14 +1322,16 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.ok(asPreview(sheet).includes(`font-family: '${previewName('Caveat')}'`), 'preview letters load under a name of their own');
 }
 
-// ---- the reader's colours: the built-in looks, and their own bubble ----
+// ---- the reader's colours: a theme's and a screen's, the callouts', and their own bubble ----
 {
     const css = (await import('node:fs')).readFileSync(new URL('./style.css', import.meta.url), 'utf8');
-    for (const { colours } of LOOK_COLOURS) for (const [key, , start] of colours) {
-        assert.ok(css.includes(start ? `var(--eye-${key}, ${start})` : `var(--eye-${key}, var(--SmartTheme`), `style.css reads --eye-${key} ahead of ${start ?? 'the theme'}`);
+    for (const key of ['screen-ink', 'screen-accent', 'hud-shell', 'hud-base', 'dashboard-shell', 'dashboard-base', 'dashboard-accent', 'terminal-shell', 'terminal-base']) {
+        assert.ok(css.includes(`var(--eye-${key},`), `style.css reads --eye-${key}`);
     }
-    assert.equal(lookRules({}), '');
-    assert.equal(lookRules({ 'hud-shell': '#ff0000', 'paper': '#00ff00', 'hud-base': 'red; } body { x' }), ':root { --eye-hud-shell: #ff0000; }', 'only known looks, and only hex: a saved value cannot end the rule');
+    assert.deepEqual(classRules({ hud: { color: '#ff0000', bg: 'red; } body { x' }, screen: { accent: '#00ff00', bg: '#000000' } }),
+        [':root { --eye-hud-shell: #ff0000; --eye-screen-accent: #00ff00; }'], 'a theme\'s colours are its :root variables; only hex, and only what it reads');
+    assert.deepEqual(calloutRules({ note: '#123456', tip: 'red', nope: '#000000' }), ['.custom-eye-callout-note { --callout-hue: #123456; }'], 'a callout level\'s colour is the hue it mixes from');
+    assert.ok(css.includes('.custom-eye-callout-note { --callout-hue:'), 'which style.css sets on the same selector');
     assert.equal(youRule('#f5e04a'), ':root { --eye-out-bg: #f5e04a; --eye-out-fg: #000000; --eye-out-name: #000000; }', 'black on a light bubble');
     assert.ok(youRule('#202020').includes('--eye-out-fg: #ffffff'), 'white on a dark one');
     assert.equal(youRule(undefined), '', 'no pick, the built-in blue');
@@ -1339,7 +1341,7 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
 
 // ---- the reader's faces and colours for each kind: the kind, then its way of writing, then the default ----
 {
-    for (const row of KIND_ROWS) for (const word of row.words) {
+    for (const row of STYLE_ROWS.filter(row => row.depth > 1)) for (const word of row.words) {
         const drawn = renderArtifacts(`<${row.tag} class="${word}">x</${row.tag}>`);
         assert.ok(drawn.includes(row.kinds.map(kind => `eye-k-${kind}`).join(' ')) && !/eye-(printed|typed|till|hand)\b/.test(drawn), `a ${word} is drawn as its row says, in no way of writing`);
     }
@@ -1348,17 +1350,31 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
         assert.ok(renderArtifacts(`<document class="${word}">x</document>`).includes('eye-k') === false, `a word of JavaScript's own (${word}) is no kind or way of writing`);
     }
     assert.ok(renderArtifacts('<book>x</book>').includes('eye-k-page eye-k-book eye-written"'), 'a kind of a kind carries the kinds above it');
-    assert.deepEqual(KIND_ROWS.find(row => row.key === 'gravestone').words, ['gravestone', 'headstone', 'tombstone'], 'words for one thing share a row');
-    assert.ok(!KIND_ROWS.some(row => ['doc', 'paper', 'journal', 'blackboard'].includes(row.key)), 'and the plain words for paper have none');
-    assert.deepEqual(kindRules({ letter: { face: 'Mrs Saint Delafield', paper: '#ffffff' } }),
+    assert.deepEqual(STYLE_ROWS.find(row => row.key === 'gravestone').words, ['gravestone', 'headstone', 'tombstone'], 'words for one thing share a row');
+    assert.ok(!STYLE_ROWS.some(row => ['doc', 'paper', 'journal', 'blackboard'].includes(row.key)), 'and the plain words for paper have none');
+    assert.deepEqual(STYLE_ROWS.find(row => row.key === 'book'), STYLE_ROWS.find(row => row.key === 'book') && { ...STYLE_ROWS.find(row => row.key === 'book'), depth: 3, parent: 'page', selector: '.custom-eye-document.custom-eye-k-page.custom-eye-k-book' }, 'a row sits under its class, and finds one drawn');
+    const uses = key => STYLE_ROWS.find(row => row.key === key).uses;
+    assert.deepEqual([uses('text'), uses('sms'), uses('screen'), uses('terminal'), uses('chalkboard'), uses('document'), uses('handwritten')],
+        [['size'], ['font', 'size'], ['font', 'size', 'color', 'accent', 'labelFont', 'written'], ['font', 'size', 'color', 'bg', 'written'],
+            ['font', 'size', 'color', 'bg', 'accent', 'written'], ['font', 'size', 'color', 'bg', 'signature', 'written'], ['font']],
+        'each row offers only what its class\'s drawing reads');
+    assert.deepEqual(classRules({ letter: { font: 'Mrs Saint Delafield', bg: '#ffffff' } }),
         ['.custom-eye-document.custom-eye-k-letter { --eye-font: "Mrs Saint Delafield", serif; --eye-leading: 2.1; --eye-adjust: 0.5; --eye-paper: #ffffff; }'],
         'a letter\'s face is its class\'s, with the face\'s spacing and evening; a way of writing the message names still wins');
-    assert.ok(kindRules({ memo: { face: 'Caveat' } })[0].includes('--eye-font: "Caveat", serif; --eye-leading: initial; --eye-adjust: 0.5;'), 'a hand without spacing of its own is at the usual spacing, not the one above it, and evened out');
-    assert.deepEqual(kindRules({ gravestone: { face: 'Caveat', ink: '#000000' } }), ['.custom-eye-sign.custom-eye-k-gravestone { --eye-ink: #000000; }'], 'the old panel gave a sign colours only');
-    assert.deepEqual(kindRules({ letter: { paper: 'red; } body {', face: '"; } x {' }, nope: { paper: '#000000' } }),
+    assert.ok(classRules({ memo: { font: 'Caveat' } })[0].includes('--eye-font: "Caveat", serif; --eye-leading: initial; --eye-adjust: 0.5;'), 'a hand without spacing of its own is at the usual spacing, not the one above it, and evened out');
+    assert.deepEqual(classRules({ letter: { bg: 'red; } body {', font: '"; } x {' }, nope: { bg: '#000000' } }),
         ['.custom-eye-document.custom-eye-k-letter { --eye-font: "x", serif; --eye-leading: initial; --eye-adjust: initial; }'],
-        'only hex colours and a cleaned name, which cannot end the rule, for known kinds');
-    assert.deepEqual(classRules({ document: { font: 'EB Garamond', size: 1.2 }, sign: { size: 9, accent: '#123456' }, screen: { color: '#ffffff' }, constructor: { font: 'x' }, __proto__: { size: 1 } }),
+        'only hex colours and a cleaned name, which cannot end the rule, for known classes');
+    assert.deepEqual(classRules({ text: { size: 1.1 }, screen: { labelFont: 'Cinzel"; }' }, letter: { labelFont: 'Cinzel' } }),
+        [':where(.custom-eye) { --eye-size: 1.1; }', '.custom-eye-screen { --eye-label-font: "Cinzel", sans-serif; }'],
+        'Text is every object, beaten by any class; a label face is a screen\'s');
+    setWritten({ letter: { written: false }, sign: { written: true }, page: { written: false } });
+    const written = tag => / eye-written"/.test(renderArtifacts(tag));
+    assert.deepEqual([written('<letter>x</letter>'), written('<note>x</note>'), written('<sign>x</sign>'), written('<chalkboard>x</chalkboard>'), written('<book>x</book>'), written('<memo class="letter">x</memo>')],
+        [false, true, true, true, false, false], 'the reader\'s Written for a class is its and the classes\' under it, before their own');
+    setWritten({});
+    assert.ok(written('<letter>x</letter>'), 'and without it each class is as it was');
+    assert.deepEqual(classRules({ document: { font: 'EB Garamond', size: 1.2 }, sign: { size: 9, accent: '#123456' }, screen: { bg: '#ffffff' }, constructor: { font: 'x' }, __proto__: { size: 1 } }),
         ['.custom-eye-document { --eye-font: "EB Garamond", serif; --eye-leading: initial; --eye-adjust: initial; --eye-size: 1.2; }',
             '.custom-eye-sign { --eye-accent: #123456; }'],
         'an object\'s values are on its own selector; a size out of range, a word that is no class, and colours a screen does not read are dropped');
@@ -1372,23 +1388,15 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
 
 // ---- this chat's faces and colours over the reader's for every chat ----
 {
-    const every = { fonts: { hand: 'Caveat', printed: 'EB Garamond' }, looks: { 'hud-shell': '#ff0000' }, kinds: { letter: { face: 'Mrs Saint Delafield', paper: '#ffffff' } } };
-    const chat = { fonts: { hand: 'Indie Flower' }, kinds: { letter: { ink: '#000000' }, note: { paper: '#cfe8ff' } } };
-    assert.deepEqual(layerPicks(every, chat), {
-        fonts: { hand: 'Indie Flower', printed: 'EB Garamond' },
-        looks: { 'hud-shell': '#ff0000' },
-        kinds: { letter: { face: 'Mrs Saint Delafield', paper: '#ffffff', ink: '#000000' }, note: { paper: '#cfe8ff' } },
-        defaults: {}, callout: {},
-    }, 'the chat wins field by field, a kind\'s fields included, and the rest comes from every chat');
-    assert.deepEqual(layerPicks(every, {}), { fonts: every.fonts, looks: every.looks, kinds: every.kinds, defaults: {}, callout: {} }, 'a chat with none draws every chat\'s');
-    assert.deepEqual(layerPicks(undefined, undefined), { fonts: {}, looks: {}, kinds: {}, defaults: {}, callout: {} });
+    assert.deepEqual(layerPicks(undefined, undefined), { defaults: {}, callout: {} });
     const styled = layerPicks({ defaults: { letter: { font: 'Caveat', color: '#112233' }, text: { size: 1.1 } }, callout: { note: '#0000ff' } },
         { defaults: { letter: { font: 'Inspiration' }, receipt: { bg: '#ffffff' } }, callout: { warning: '#ff8800' } });
     assert.deepEqual(styled.defaults, { letter: { font: 'Inspiration', color: '#112233' }, text: { size: 1.1 }, receipt: { bg: '#ffffff' } }, 'a class\'s values are layered by name, then property by property');
     assert.deepEqual(styled.callout, { note: '#0000ff', warning: '#ff8800' }, 'and the callout colours by level');
-    const shared = mergeStores({ ...emptyStore(), fonts: { hand: 'Caveat' }, kinds: { letter: { face: 'Inspiration' } } }, { ...emptyStore(), ...chat });
-    assert.deepEqual([shared.fonts.hand, shared.kinds.letter], ['Indie Flower', { face: 'Inspiration', ink: '#000000' }], 'sharing merges the chat\'s into the character\'s, the chat\'s winning');
-    assert.equal(copyStore({ ...emptyStore(), ...chat }).kinds.note.paper, '#cfe8ff', 'and unsharing copies them');
+    const chat = { defaults: { letter: { color: '#000000' }, note: { bg: '#cfe8ff' } }, callout: { tip: '#00ff00' } };
+    const shared = mergeStores({ ...emptyStore(), defaults: { letter: { font: 'Inspiration' } } }, { ...emptyStore(), ...chat });
+    assert.deepEqual([shared.defaults.letter, shared.callout.tip], [{ font: 'Inspiration', color: '#000000' }, '#00ff00'], 'sharing merges the chat\'s into the character\'s, the chat\'s winning');
+    assert.equal(copyStore({ ...emptyStore(), ...chat }).defaults.note.bg, '#cfe8ff', 'and unsharing copies them');
 }
 
 console.log('ok: all checks passed');

@@ -677,7 +677,7 @@
 .custom-eye-sw-note { display: block; }
 .custom-eye-sw { font-family: var(--element-font, var(--eye-font, var(--eye-face-screen, var(--eye-default-screen)))); font-size: 1.08em; }
 /* The reader's label face is a screen's, and not a terminal's, which keeps its monospace throughout. */
-.custom-eye-screen:not(.custom-eye-x-terminal) :is(.custom-eye-sw-heading, .custom-eye-sw-label) { font-family: var(--element-label-font, var(--eye-face-label, inherit)); }
+.custom-eye-screen:not(.custom-eye-x-terminal) :is(.custom-eye-sw-heading, .custom-eye-sw-label) { font-family: var(--element-label-font, var(--eye-label-font, var(--eye-face-label, inherit))); }
 .custom-eye-sw-rows > * + .custom-eye-sw-group,
 .custom-eye-sw-group + :is(.custom-eye-sw-row, .custom-eye-sw-bar),
 .custom-eye-sw-rows + .custom-eye-sw-note,
@@ -1185,6 +1185,17 @@
 .eyemessage-pick > .eyemessage-name { flex: 0 0 7.5em; }
 .eyemessage-select { flex: 1; min-width: 0; }
 .eyemessage-pick > select.text_pole { flex: 1; margin: 2px 0; }
+.eyemessage-style { cursor: pointer; gap: 0.6em; }
+.eyemessage-style:hover { background: var(--white20a, rgba(255, 255, 255, 0.08)); }
+.eyemessage-style > .eyemessage-name { flex: 0 0 9em; }
+.eyemessage-face { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.eyemessage-chips { display: inline-flex; gap: 2px; }
+.eyemessage-chip { display: inline-block; width: 1em; height: 1em; border-radius: 2px; border: 1px solid var(--SmartThemeBorderColor, #666); }
+.eyemessage-kinds > summary { opacity: 0.7; font-size: 0.9em; padding-left: 2em; cursor: pointer; }
+.eyemessage-editor { text-align: start; }
+.eyemessage-editor .eyemessage-row > .menu_button[hidden] { display: inline-block; visibility: hidden; }
+.eyemessage-sample { margin: 6px 0 10px; padding: 4px 8px; border: 1px dashed var(--SmartThemeBorderColor, #666); border-radius: 6px; max-height: 40vh; overflow: auto; }
+.eyemessage-editor .eyemessage-pick > input.text_pole { flex: 1; margin: 2px 0; }
 .eyemessage-swatch { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
 .eyemessage-swatch small { opacity: 0.7; }
 /* A reset keeps its place while there is nothing to reset, so the pickers stay in line. */

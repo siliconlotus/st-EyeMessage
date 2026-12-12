@@ -5,7 +5,7 @@
 // @typedef {object} Store
 // @property {Record<string, string>} colors    Picked colour by normalised contact name.
 // @property {string} [you]                     The colour picked for the user's own bubbles, as hex.
-// @property {Picks} [fonts, looks, kinds, defaults, callout]      This chat's faces and colours, over the reader's for every chat;
+// @property {Picks} [defaults, callout]       This chat's styles, over the reader's for every chat;
 //                                              the extension's settings hold those, in the same shape.
 // @property {Record<string, string>} aliases   The person a name belongs to, by normalised name: both are keys.
 //                                              Never a chain: a person is not itself an alias.
@@ -19,11 +19,7 @@
 //                                              to the person being played, not to the chat's character.
 // @property {Record<string, string>} names     Names seen in a character's chats, by normalised name, as
 //                                              written. Only kept when a character's chats share a set.
-// @typedef {{fonts?: Record<string, string>, looks?: Record<string, string>,
-//   kinds?: Record<string, {face?: string, paper?: string, ink?: string}>,
-//   defaults?: Record<string, Defaults>, callout?: Record<string, string>}} Picks
-//   fonts: a face by way of writing. looks: a colour by look. kinds: a face and colours by kind of paper or sign.
-//   (These three go when the Styles panel replaces the Fonts and Colours folds.)
+// @typedef {{defaults?: Record<string, Defaults>, callout?: Record<string, string>}} Picks
 //   defaults: the reader's values by class, field (signature) or mixin. callout: a colour by callout level.
 // @typedef {{font?: string, labelFont?: string, color?: string, bg?: string, accent?: string, size?: number,
 //   radius?: string, tail?: boolean, written?: boolean}} Defaults
@@ -164,8 +160,7 @@ export function layerPicks(under = {}, over = {}) {
         for (const [key, pick] of Object.entries(high)) out[key] = { ...out[key], ...pick };
         return out;
     };
-    return { fonts: { ...under.fonts, ...over.fonts }, looks: { ...under.looks, ...over.looks }, kinds: byName(under.kinds, over.kinds),
-        defaults: byName(under.defaults, over.defaults), callout: { ...under.callout, ...over.callout } };
+    return { defaults: byName(under.defaults, over.defaults), callout: { ...under.callout, ...over.callout } };
 }
 
 /** A separate copy of a set, so changing one never changes the other. */

@@ -93,8 +93,6 @@ export const SLOTS = [
     { key: 'printed', label: 'Printed', families: ['Serif'], fallback: 'Georgia' },
     { key: 'typed', label: 'Typewriter', families: ['Typewriter'], fallback: 'American Typewriter' },
     { key: 'till', label: 'Till', families: ['Mono'], fallback: 'the system monospace' },
-    { key: 'screen', label: 'Screen', families: ['Sans', 'Mono', 'Serif'], fallback: 'Segoe UI' },
-    { key: 'label', label: 'Screen labels', families: ['Gothic', 'Classical', 'Tech', 'Pixel', 'Period', 'Sans'], fallback: 'the screen\'s face' },
 ];
 
 /** The library's faces in any of these families, each once, in library order. */

@@ -2,12 +2,12 @@
 // as styled objects in chat. The tags themselves are listed in render.js.
 // The chat file and the prompt keep the plain tags; only the display changes. The look lives in style.css.
 import {
-    renderArtifacts, expandShorthand, typedHandles, conversationsIn, commandToTag, splitCommands, collectContacts, namesIn, channelsIn, channelKey, mergeChatBlocks, wrapThreads, ANY_CHANNEL, normaliseName, autoHex, pickRules, youRule, lookRules, LOOK_COLOURS, KIND_ROWS, kindRules, classRules, appsIn, readIcon, iconRule,
+    renderArtifacts, expandShorthand, typedHandles, conversationsIn, commandToTag, splitCommands, collectContacts, namesIn, channelsIn, channelKey, mergeChatBlocks, wrapThreads, ANY_CHANNEL, normaliseName, autoHex, pickRules, youRule, classRules, calloutRules, setWritten, STYLE_ROWS, CALLOUTS, appsIn, readIcon, iconRule,
     instructionFor, TAGS, TAG_LABELS,
 } from './render.js';
 import { allowOutsideImages, iconsDrawn } from './html.js';
 import { setChatStyles, stylesInChat, stylesForReply } from './structure.js';
-import { SLOTS, FAMILIES, facesIn, libraryFace, cleanName, faceRules, isWebFace, facesNamed, faceUrl, previewUrl, previewName, sizedFaces, asPreview } from './fonts.js';
+import { SLOTS, FAMILIES, facesIn, libraryFace, cleanName, isWebFace, facesNamed, faceUrl, previewUrl, previewName, sizedFaces, asPreview } from './fonts.js';
 import { emptyStore, complete, layerPicks, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy, personOf, linkAlias, unlinkAlias } from './store.js';
 
 const { messageFormatter, eventSource, eventTypes } = SillyTavern.getContext();
@@ -169,6 +169,7 @@ if (!messageFormatter) {
             if (ctx.isReasoning) return mes;
             allowOutsideImages(isExternalMediaAllowed());
             readChatStyles();
+            setWritten(drawnPicks().defaults);
             const drawn = renderArtifacts(mes, ownNames(), personaName());
             addIcons(iconsDrawn(drawn));
             facesNamed(drawn).forEach(loadFace);
@@ -346,19 +347,17 @@ function setPicks(change) {
     else { change(everyPicks()); SillyTavern.getContext().saveSettingsDebounced(); }
     applyPicks();
 }
-/** Sets or clears one field of a level's picks, dropping a kind once it holds nothing. */
+/** Sets or clears one value of a level's picks (undefined clears it), dropping a class once it holds nothing. */
 function setPick(picks, group, key, value, field) {
     const fields = picks[group] ??= {};
     const target = field ? fields[key] ??= {} : fields;
     const name = field ?? key;
-    if (value) target[name] = value; else delete target[name];
+    if (value === undefined || value === '') delete target[name]; else target[name] = value;
     if (field && !Object.keys(target).length) delete fields[key];
 }
 /** Fetches the faces drawn in the open chat. */
 const loadPickedFaces = () => {
-    const { fonts, kinds, defaults } = drawnPicks();
-    [...Object.values(fonts), ...Object.values(kinds).map(pick => pick.face), ...Object.values(defaults ?? {}).map(values => values?.font)]
-        .forEach(name => loadFace(cleanName(name)));
+    Object.values(drawnPicks().defaults ?? {}).flatMap(values => [values?.font, values?.labelFont]).forEach(name => loadFace(cleanName(name)));
 };
 // Google's CSS for each face is kept in the settings, by name, so a reload does not ask Google again; the font
 // files it names are kept by the browser. It is asked again after a month, for any change, and a face not used
@@ -408,8 +407,7 @@ async function loadPreviews(names) {
 function applyPicks() {
     sheet('eyemessage-colours').textContent = [
         `:root { --eyemessage-scale: ${elementScale()}; }`,
-        // The old panel's kinds, then each class's values, which come later so they win for the same class.
-        ...(({ fonts, looks, kinds, defaults }) => [faceRules(fonts), lookRules(looks), ...kindRules(kinds), ...classRules(defaults)])(drawnPicks()),
+        ...(({ defaults, callout }) => [...classRules(defaults), ...calloutRules(callout)])(drawnPicks()),
         youRule(store().you),
         ...pickRules(store()),
         ...Object.entries(store().icons).map(([key, saved]) => {
@@ -658,22 +656,21 @@ function pickerHex(css) {
     return rgb.length === 3 ? '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('') : '#888888';
 }
 
-/** The Every chat / This chat switch: which level the Fonts and Colours folds edit. */
-function levelSwitch() {
+/** The Every chat / This chat switch: which level the Styles editor sets. */
+function levelSwitch(onSwitch) {
     const s = scope();
     if (s.kind === 'none') level = 'every';
     const button = (value, text) => {
         const node = el('div', { className: `menu_button${level === value ? ' eyemessage-on' : ''}`, textContent: text });
-        node.addEventListener('click', () => { level = value; drawLooks(); });
+        node.addEventListener('click', () => { level = value; onSwitch(); });
         return node;
     };
     return el('div', { className: 'eyemessage-row eyemessage-level' }, button('every', 'Every chat'),
         ...(s.kind === 'none' ? [] : [button('chat', s.kind === 'character' ? `${s.title}'s chats` : 'This chat')]));
 }
-// What an unset field shows: on this chat's level, the field for every chat if it is set.
-const fromEvery = (pick, what) => level === 'chat' && pick ? `Same as every chat (${pick})` : what;
-const resetLabel = fallback => level === 'chat' ? 'Every chat' : fallback;
-let drawLooks = () => {};
+// What an unset value shows: on this chat's level, the value for every chat if it is set.
+const fromEvery = (pick, what) => level === 'chat' && pick !== undefined ? `Same as every chat (${pick})` : what;
+let drawStyles = () => {};
 
 /**
  * A dropdown of faces, each drawn in itself: the default, then the faces of the usual families, then every other
@@ -729,133 +726,219 @@ function faceSelect({ value, families, evened, fallback, onPick }) {
     return { node, refresh };
 }
 
-const SLOT_LABEL = Object.fromEntries(SLOTS.map(slot => [slot.key, slot.label]));
+// ---- Styles ----
+// The class tree, one line to a class, a way of writing, or the callouts; each opens an editor of what its
+// class's drawing reads, set for every chat or for this one.
 
-/**
- * The reader's faces: one dropdown per way of writing, then one per kind of paper, which falls back to its way of
- * writing. Picking sets the face at once, on everything on screen.
- */
-function facesPanel() {
-    const refreshers = [];
-    const fontRow = (label, select) => el('div', { className: 'eyemessage-row eyemessage-pick' }, el('span', { className: 'eyemessage-name', textContent: label }), select.node);
-    const picked = (change, name) => {
-        setPicks(change);
-        loadFace(name);
-        refreshers.forEach(refresh => refresh());
-    };
-    // On this chat's level, a way of writing falls back to the face for every chat; a kind, to the face drawn for
-    // its way of writing in this chat.
-    const wayFace = key => (level === 'chat' ? drawnPicks() : everyPicks()).fonts?.[key];
-    const ways = SLOTS.map((slot) => {
-        const select = faceSelect({
-            value: levelPicks().fonts?.[slot.key], families: slot.families, evened: ['hand', 'cursive'].includes(slot.key),
-            fallback: () => fromEvery(everyPicks().fonts?.[slot.key], `Default (${slot.fallback})`),
-            onPick: name => picked(picks => setPick(picks, 'fonts', slot.key, name), name),
-        });
-        refreshers.push(select.refresh);
-        return fontRow(slot.label, select);
-    });
-    const kinds = KIND_ROWS.filter(row => row.maker).map((row) => {
-        const slot = SLOTS.find(s => s.key === row.maker);
-        const select = faceSelect({
-            value: levelPicks().kinds?.[row.key]?.face, families: slot.families, evened: row.maker === 'hand',
-            fallback: () => fromEvery(everyPicks().kinds?.[row.key]?.face, `Same as ${SLOT_LABEL[row.maker]} (${wayFace(row.maker) || slot.fallback})`),
-            onPick: name => picked(picks => setPick(picks, 'kinds', row.key, name, 'face'), name),
-        });
-        refreshers.push(select.refresh);
-        return fontRow(row.label, select);
-    });
-    return el('details', { className: 'eyemessage-more eyemessage-looks' },
-        el('summary', { textContent: 'Fonts' }),
-        el('small', { textContent: 'For every chat, or for this one over them. A face not on this computer is fetched from Google Fonts, as are the faces a style names; nothing is fetched for the defaults. A way of writing a message names comes before the face for its kind.' }),
-        levelSwitch(),
-        ...ways,
-        el('div', { className: 'eyemessage-group', textContent: 'Kinds of paper' }),
-        ...kinds);
+const ROW = Object.fromEntries(STYLE_ROWS.map(row => [row.key, row]));
+const CALLOUT_ROW = { key: 'callout', label: 'Callouts', depth: 1, uses: [], selector: '.custom-eye-callout' };
+const LABEL = { hud: 'HUD', sms: 'Text message', dm: 'Direct message', chat: 'Live chat' };
+const labelOf = row => LABEL[row.key] ?? row.label;
+const PROPERTY = { font: 'Font', size: 'Size', color: 'Colour', bg: 'Background', accent: 'Accent', labelFont: 'Label font', signature: 'Signature', written: 'Written' };
+/** The families a class's font list opens on. */
+const FACE_FAMILIES = { document: ['Serif', 'Handwriting', 'Typewriter'], sign: ['Sans', 'Serif', 'Classical'], screen: ['Sans', 'Mono', 'Tech', 'Pixel'] };
+const WAY_SLOT = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive' };
+const slotOf = key => SLOTS.find(slot => slot.key === key);
+const familiesOf = row => row.way ? slotOf(WAY_SLOT[row.key]).families : FACE_FAMILIES[row.tag] ?? ['Sans'];
+const THEMED = new Set(['hud', 'dashboard', 'terminal']);
+
+const LETTER = 'Dear Tom,\nThe spare key is under the mat, as it always was.\n<signature>Mara</signature>';
+/** A built-in sample of each class, drawn by the renderer itself. */
+function sampleTags(row) {
+    const named = row.key === row.tag ? '' : ` class="${row.key}"`;
+    if (row.key === 'callout') return '<screen title="Callouts"><notice>Worth knowing.</notice><tip>Worth doing.</tip><important>Do not miss.</important><warning>Take care.</warning><caution>Stop.</caution></screen>';
+    if (row.way || row.key === 'text') return `<letter${row.way ? ` class="${row.key}"` : ''}><date>March 3</date>\n${LETTER}</letter>`;
+    return {
+        document: `<document${named}><date>March 3</date>\n${LETTER}</document>`,
+        sign: `<sign${named}>Open daily\nNine till five</sign>`,
+        screen: `<screen${named} title="Status"><hp>40/50</hp><location>Hull</location>\nAll systems nominal.</screen>`,
+        sms: '<sms from="Ann">See you at eight?</sms>',
+        dm: '<dm from="Ann" app="Chatter">See you at eight?</dm>',
+        email: '<email from="Ann" subject="Dinner">See you at eight.</email>',
+        chat: '<chat title="#general">Ann: anyone up?\nBen: always</chat>',
+    }[row.tag];
+}
+/** The renderer's HTML as SillyTavern shows it, its classes prefixed. */
+const asShown = html => html.replace(/class="([^"]*)"/g, (_, names) => `class="${names.split(' ').map(name => name.startsWith('eye') ? `custom-${name}` : name).join(' ')}"`);
+/** A class's sample: the newest one drawn in this chat, else the built-in one, in a box like a message's. */
+function sampleNode(row, fromChat) {
+    const host = el('div', { className: 'mes_text eyemessage-sample' });
+    const drawn = fromChat && [...document.querySelectorAll(`#chat ${row.selector}`)].at(-1);
+    if (drawn) host.append(drawn.cloneNode(true));
+    else host.innerHTML = asShown(renderArtifacts(sampleTags(row), new Set(), personaName()));
+    return host;
 }
 
-/**
- * The reader's colours: the built-in looks, then each kind of paper and board, which falls back to its own. A
- * message's or a style's own colours still come first.
- */
-function coloursPanel() {
-    const theme = name => pickerHex(getComputedStyle(document.body).getPropertyValue(name));
-    const refreshers = [];
-    const changed = (change) => { setPicks(change); refreshers.forEach(refresh => refresh()); };
-    const swatch = (picker, label) => el('label', { className: 'eyemessage-swatch' }, picker, el('small', { textContent: label }));
-    const row = (label, swatches, reset) => el('div', { className: 'eyemessage-row' }, el('span', { className: 'eyemessage-name', textContent: label }), ...swatches, reset);
-
-    const looks = LOOK_COLOURS.map((look) => {
-        const reset = el('div', { className: 'menu_button', textContent: resetLabel(look.reset ?? 'Default') });
-        const pickers = look.colours.map(([key, label, start]) => {
-            // Unset, a picker shows what is drawn: the colour for every chat, else the built-in or the theme's.
-            const shown = () => drawnPicks().looks?.[key] ?? start ?? theme(key === 'screen-ink' ? '--SmartThemeBodyColor' : '--SmartThemeQuoteColor');
-            const picker = el('input', { type: 'color', value: shown(), title: `${look.label}: ${label}` });
-            picker.addEventListener('input', () => changed(picks => setPick(picks, 'looks', key, picker.value)));
-            return { key, picker, shown, label };
-        });
-        refreshers.push(() => {
-            pickers.forEach(({ picker, shown }) => { picker.value = shown(); });
-            reset.hidden = !look.colours.some(([key]) => levelPicks().looks?.[key]);
-        });
-        reset.addEventListener('click', () => changed(picks => look.colours.forEach(([key]) => setPick(picks, 'looks', key)))); 
-        reset.hidden = !look.colours.some(([key]) => levelPicks().looks?.[key]);
-        return row(look.label, pickers.map(p => swatch(p.picker, p.label)), reset);
-    });
-
-    // A kind's colours as drawn now, from a hidden box of that kind: its own, or what it falls back to.
-    const probe = (kind) => {
-        const box = el('div', { className: `custom-eye custom-eye-${kind.tag} custom-eye-surface ${kind.kinds.map(k => `custom-eye-k-${k}`).join(' ')}${kind.maker ? ` custom-eye-${kind.maker}` : ''}` });
-        box.style.backgroundColor = 'var(--eye-sheet)';
-        const host = el('div', { className: 'mes_text' }, box);
-        host.style.cssText = 'position: absolute; visibility: hidden;';
-        document.body.append(host);
+const firstFace = family => family.split(',')[0].trim().replace(/^["']|["']$/g, '');
+/** What each class draws now, read from hidden samples of all of them at once: its face and its colours. */
+function probeAll(rows) {
+    const hosts = rows.map(row => sampleNode(row, false));
+    const holder = el('div', {}, ...hosts);
+    holder.style.cssText = 'position: absolute; left: -9999px; top: 0; visibility: hidden; width: 40em;';
+    document.body.append(holder);
+    const found = new Map(rows.map((row, at) => {
+        const box = hosts[at].querySelector(row.way || row.key === 'text' || row.key === 'callout' ? '.custom-eye' : row.selector) ?? hosts[at].querySelector('.custom-eye');
+        if (!box) return [row.key, {}];
         const style = getComputedStyle(box);
-        const colours = { paper: pickerHex(style.backgroundColor), ink: pickerHex(style.color) };
-        host.remove();
-        return colours;
-    };
-    const kindRow = (kind) => {
-        const [paperLabel, inkLabel] = kind.tag === 'sign' ? ['Board', 'Lettering'] : ['Paper', 'Ink'];
-        const reset = el('div', { className: 'menu_button', textContent: resetLabel('Default') });
-        const pickers = [['paper', paperLabel], ['ink', inkLabel]].map(([field, label]) => {
-            const picker = el('input', { type: 'color', title: `${kind.label}: ${label}` });
-            picker.addEventListener('input', () => changed(picks => setPick(picks, 'kinds', kind.key, picker.value, field)));
-            return { field, label, picker };
-        });
-        const show = () => {
-            const drawn = probe(kind);
-            pickers.forEach(({ field, picker }) => { picker.value = drawn[field]; });
-            reset.hidden = !(levelPicks().kinds?.[kind.key]?.paper || levelPicks().kinds?.[kind.key]?.ink);
+        const text = getComputedStyle(box.querySelector('.custom-eye-sw') ?? box);
+        const themed = THEMED.has(row.key);
+        const colours = {
+            color: pickerHex(themed ? style.getPropertyValue('--element-shell') : style.color),
+            bg: pickerHex(themed ? style.getPropertyValue('--element-base') : style.backgroundColor),
+            accent: pickerHex(row.tag === 'sign' ? style.borderTopColor : style.getPropertyValue('--element-accent')),
         };
-        reset.addEventListener('click', () => changed(picks => ['paper', 'ink'].forEach(field => setPick(picks, 'kinds', kind.key, '', field))));
-        refreshers.push(show);
-        return row(kind.label, pickers.map(p => p.picker), reset);
+        const callouts = Object.fromEntries(CALLOUTS.map(level => [level, pickerHex(getComputedStyle(box.querySelector(`.custom-eye-callout-${level}`) ?? box).getPropertyValue('--callout-hue'))]));
+        return [row.key, { family: text.fontFamily, face: firstFace(text.fontFamily), size: style.fontSize, ...colours, callouts }];
+    }));
+    holder.remove();
+    return found;
+}
+
+/** Each change is drawn at once; the written look is the renderer's, so the chat's tags are drawn again. */
+function redrawChat() {
+    const { chat, updateMessageBlock } = SillyTavern.getContext();
+    if (typeof updateMessageBlock !== 'function') return;
+    for (const node of document.querySelectorAll('#chat .mes[mesid]')) {
+        const id = Number(node.getAttribute('mesid'));
+        if (chat[id]?.mes?.includes('<')) updateMessageBlock(id, chat[id]);
+    }
+}
+
+/** The nearest class above with a value for this property in what is drawn, for "Same as Document". */
+function inheritedFrom(row, field) {
+    for (let at = ROW[row.parent]; at; at = ROW[at.parent]) if (drawnPicks().defaults?.[at.key]?.[field] !== undefined) return at;
+    return null;
+}
+
+/** One property's control in the editor, with its reset. */
+function control(row, use, redraw) {
+    const [key, field] = use === 'signature' ? ['signature', 'font'] : [row.key, use];
+    const own = () => levelPicks().defaults?.[key]?.[field];
+    const every = () => everyPicks().defaults?.[key]?.[field];
+    const set = (value, again = true) => {
+        setPicks(picks => setPick(picks, 'defaults', key, value, field));
+        if (use === 'written') redrawChat();
+        if (again) redraw();
     };
-    const fold = el('details', { className: 'eyemessage-more eyemessage-looks' },
-        el('summary', { textContent: 'Colours' }),
-        el('small', { textContent: 'For every chat, or for this one over them. A colour a message or a style gives still comes first.' }),
-        levelSwitch(),
-        ...looks,
-        el('div', { className: 'eyemessage-group', textContent: 'Kinds of paper: paper, ink' }),
-        ...KIND_ROWS.filter(kind => kind.tag === 'document').map(kindRow),
-        el('div', { className: 'eyemessage-group', textContent: 'Kinds of sign: board, lettering' }),
-        ...KIND_ROWS.filter(kind => kind.tag === 'sign').map(kindRow));
-    // The kinds' colours are read from the page, so only once the fold is open and the stylesheet has loaded.
-    fold.addEventListener('toggle', () => { if (fold.open) refreshers.forEach(refresh => refresh()); });
+    const reset = el('div', { className: 'menu_button', textContent: 'Reset', title: 'Back to what it inherits' });
+    reset.hidden = own() === undefined;
+    reset.addEventListener('click', () => set(undefined));
+    const line = (...nodes) => el('div', { className: 'eyemessage-row eyemessage-pick' }, el('span', { className: 'eyemessage-name', textContent: PROPERTY[use] }), ...nodes, reset);
+    const drawn = probeAll([row]).get(row.key);
+    const from = inheritedFrom(row, field);
+    if (use === 'font' || use === 'labelFont' || use === 'signature') {
+        const fallback = use === 'signature' ? `Default (${slotOf('signature').fallback})`
+            : use === 'labelFont' ? 'Same as its font'
+                : `${from ? `Same as ${labelOf(from)}` : 'Default'} (${drawn.face})`;
+        const select = faceSelect({
+            value: own(), families: use === 'signature' ? slotOf('signature').families : use === 'labelFont' ? slotOf('label')?.families ?? ['Gothic', 'Classical', 'Tech', 'Sans'] : familiesOf(row),
+            evened: row.key === 'handwritten' || row.key === 'cursive',
+            fallback: () => fromEvery(every(), fallback),
+            onPick: (name) => { loadFace(name); set(name || undefined); },
+        });
+        reset.hidden = true; // the list's first entry is its reset
+        return line(select.node);
+    }
+    if (use === 'size') {
+        const input = el('input', { type: 'number', className: 'text_pole', min: '0.5', max: '3', step: '0.05', value: own() ?? '',
+            placeholder: fromEvery(every(), `${from ? `Same as ${labelOf(from)}` : 'Default'} (${drawnPicks().defaults?.[from?.key]?.size ?? 1})`) });
+        input.addEventListener('change', () => {
+            const size = Number(input.value);
+            set(input.value && size >= 0.5 && size <= 3 ? size : undefined);
+        });
+        return line(input);
+    }
+    if (use === 'written') {
+        const select = el('select', { className: 'text_pole' },
+            el('option', { value: '', textContent: fromEvery(every() === undefined ? undefined : every() ? 'written' : 'a form', `Default (${row.written ? 'written' : 'a form'})`) }),
+            el('option', { value: 'on', textContent: 'Written: fields as lines of writing' }),
+            el('option', { value: 'off', textContent: 'A form: fields as labelled rows' }));
+        select.value = own() === undefined ? '' : own() ? 'on' : 'off';
+        select.addEventListener('change', () => set(select.value ? select.value === 'on' : undefined));
+        return line(select);
+    }
+    // A colour: unset, the picker shows what is drawn.
+    const picker = el('input', { type: 'color', value: own() ?? drawn[use] ?? '#888888' });
+    picker.addEventListener('input', () => set(picker.value, false));
+    picker.addEventListener('change', () => redraw());
+    return line(picker);
+}
+
+/** The callouts' editor: a colour for each level. */
+function calloutControls(redraw) {
+    const drawn = probeAll([CALLOUT_ROW]).get('callout').callouts;
+    return CALLOUTS.map((name) => {
+        const own = () => levelPicks().callout?.[name];
+        const picker = el('input', { type: 'color', value: own() ?? drawn[name] });
+        picker.addEventListener('input', () => setPicks(picks => setPick(picks, 'callout', name, picker.value)));
+        picker.addEventListener('change', () => redraw());
+        const reset = el('div', { className: 'menu_button', textContent: 'Reset' });
+        reset.hidden = !own();
+        reset.addEventListener('click', () => { setPicks(picks => setPick(picks, 'callout', name)); redraw(); });
+        return el('div', { className: 'eyemessage-row eyemessage-pick' }, el('span', { className: 'eyemessage-name', textContent: name[0].toUpperCase() + name.slice(1) }), picker, reset);
+    });
+}
+
+/** A SillyTavern popup for one class: its sample, drawn as it changes, and a control for each thing it reads. */
+async function styleEditor(row) {
+    const { callGenericPopup, POPUP_TYPE } = SillyTavern.getContext();
+    const body = el('div', { className: 'eyemessage-editor' });
+    const draw = () => body.replaceChildren(
+        el('h3', { textContent: labelOf(row) }),
+        levelSwitch(draw),
+        sampleNode(row, true),
+        ...(row.key === 'callout' ? calloutControls(draw) : row.uses.map(use => control(row, use, draw))));
+    draw();
+    await callGenericPopup(body, POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true, okButton: 'Done' });
+    drawStyles();
+}
+
+/** The Styles fold: the class tree, each line showing what it draws now, a dot where this chat has drawn it. */
+function stylesPanel() {
+    const fold = el('details', { className: 'eyemessage-more eyemessage-looks' }, el('summary', { textContent: 'Styles' }));
+    const fill = () => {
+        const rows = [...STYLE_ROWS, CALLOUT_ROW];
+        const drawn = probeAll(rows);
+        const line = (row) => {
+            const seen = !!document.querySelector(`#chat ${row.selector}`);
+            const now = drawn.get(row.key);
+            const face = el('span', { className: 'eyemessage-face', textContent: row.uses.includes('font') ? now.face ?? '' : '' });
+            face.style.fontFamily = now.family ?? '';
+            const swatches = (row.key === 'callout' ? CALLOUTS.map(level => now.callouts?.[level]) : ['bg', 'color', 'accent'].filter(use => row.uses.includes(use)).map(use => now[use]))
+                .map((hex) => { const swatch = el('span', { className: 'eyemessage-chip' }); swatch.style.background = hex; return swatch; });
+            const node = el('div', { className: 'eyemessage-row eyemessage-style', title: `Edit ${labelOf(row)}` },
+                el('span', { className: 'eyemessage-name', textContent: `${labelOf(row)}${seen ? ' •' : ''}` }), face, el('span', { className: 'eyemessage-chips' }, ...swatches),
+                el('span', { className: 'fa-solid fa-pen-to-square' }));
+            node.style.paddingLeft = `${row.depth}em`;
+            node.addEventListener('click', (event) => { event.preventDefault(); styleEditor(row); });
+            return node;
+        };
+        // An object's kinds fold under it, so the objects are a short list.
+        const tree = [];
+        for (const row of STYLE_ROWS.filter(r => r.depth <= 1 && !r.way)) {
+            const kinds = STYLE_ROWS.filter(r => r.depth > 1 && r.tag === row.tag && row.key === r.tag);
+            if (!kinds.length) { tree.push(line(row)); continue; }
+            const more = el('details', { className: 'eyemessage-kinds' }, el('summary', { textContent: `${kinds.length} kinds` }), ...kinds.map(line));
+            tree.push(line(row), more);
+        }
+        fold.replaceChildren(fold.firstChild,
+            el('small', { textContent: 'Each line opens its editor, for every chat or for this one over them. A dot marks one this chat has drawn. A message\'s own colours, faces and styles still come first; a face not on this computer is fetched from Google Fonts.' }),
+            ...tree,
+            el('div', { className: 'eyemessage-group', textContent: 'Ways of writing' }),
+            ...STYLE_ROWS.filter(r => r.way).map(line),
+            el('div', { className: 'eyemessage-group', textContent: 'In any object' }),
+            line(CALLOUT_ROW));
+    };
+    // The lines are read from the page, so only once the fold is open and the stylesheet has loaded.
+    fold.addEventListener('toggle', () => { if (fold.open) fill(); });
+    drawStyles = () => { if (fold.open) fill(); };
     return fold;
 }
 
 function addPanel() {
     const host = document.getElementById('extensions_settings2') ?? document.getElementById('extensions_settings');
     if (!host) return () => {};
-    // The Fonts and Colours folds, drawn again for the level or the chat; a fold that was open stays open.
-    const looks = el('div');
-    drawLooks = () => {
-        const open = [...looks.children].map(fold => fold.open);
-        looks.replaceChildren(facesPanel(), coloursPanel());
-        [...looks.children].forEach((fold, at) => { fold.open = open[at] ?? false; });
-    };
+    const looks = stylesPanel();
     const body = el('div');
     const where = el('small');
     const inject = el('input', { type: 'checkbox' });
@@ -929,7 +1012,7 @@ function addPanel() {
             : s.kind === 'character' ? `Shared by all of ${s.title}'s chats.`
                 : 'Kept in this chat.';
         fillPanel(body);
-        drawLooks();
+        drawStyles();
     };
     inject.addEventListener('change', () => { edit((s) => { s.inject = inject.checked; }); setInstruction(); refresh(); });
     share.addEventListener('change', () => { setShared(share.checked); collectNames(); onChatChanged(); });

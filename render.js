@@ -256,6 +256,21 @@ export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article
 // What set it, and so its letterforms: the way of writing its class names, the last one if there are several.
 // With none named, its class's face is drawn, which for paper is printed. A kind implies none.
 const MAKER = Object.assign(Object.create(null), { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' });
+// The reader's Written switch by class word, which comes before the class's own and is inherited as it is.
+let readerWritten = Object.create(null);
+/** Takes the reader's values by class; a class's written, if set, is what it and the classes under it are. */
+export const setWritten = (defaults = {}) => {
+    readerWritten = Object.assign(Object.create(null), Object.fromEntries(Object.entries(defaults ?? {})
+        .filter(([, values]) => typeof values?.written === 'boolean').map(([key, values]) => [key, values.written])));
+};
+/** Whether a class is written: the reader's choice for it or the nearest class above with one, else its own. */
+const writtenOf = (cls) => {
+    for (let at = cls; at; at = parentOf(at)) {
+        if (wordOf(at) in readerWritten) return readerWritten[wordOf(at)];
+        if (Object.hasOwn(at, 'written')) return at.written;
+    }
+    return false;
+};
 const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1);
 
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
@@ -562,7 +577,7 @@ function boxOpen(cls, a, w, themed) {
     const maker = surface && makerOf(classNames(a));
     // Every kind it names is a style on it, and so is the written look of any of them.
     const kinds = [cls, ...classNames(a).map(word => KIND[word]).filter(Boolean)];
-    const written = kinds.some(kind => kind.written);
+    const written = kinds.some(writtenOf);
     const classes = ['eye', `eye-${wordOf(objectOf(cls))}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
         a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []),
         // Every kind it names, and the kinds above each, is a style, as every class on an element is in CSS: a
@@ -1306,33 +1321,62 @@ export function youRule(hex) {
     return `:root { --eye-out-bg: ${hex}; --eye-out-fg: ${fg}; --eye-out-name: ${fg}; }`;
 }
 
+/** Callout levels, in the order the panel lists them, each colour a hue style.css mixes from. */
+export const CALLOUTS = ['note', 'tip', 'important', 'warning', 'caution'];
+
+// ---- The reader's values for each class ----
+
+/** The objects whose drawing reads --eye-ink, --eye-paper and --eye-accent; screens and messages take the theme's. */
+const COLOURED = new Set(['document', 'sign', 'chat']);
+/** Kinds whose drawing reads an accent: a board's frame. */
+const ACCENTED = new Set(['chalkboard', 'whiteboard']);
 /**
- * The looks the reader may recolour, each colour a variable style.css reads ahead of its built-in value, which
- * is listed here for the picker to start from. A screen's colours are the SillyTavern theme's, so they have none.
+ * Classes whose colours are a theme's, read from :root as a screen's and a theme's always have been, by the
+ * property the panel sets.
  */
-export const LOOK_COLOURS = [
-    { label: 'Screens', reset: 'Use ST theme', colours: [['screen-ink', 'Text'], ['screen-accent', 'Accent']] },
-    { label: 'HUD', colours: [['hud-shell', 'Colour', '#00e5ff'], ['hud-base', 'Ground', '#020a0e']] },
-    { label: 'Dashboard', colours: [['dashboard-shell', 'Colour', '#4f93c8'], ['dashboard-base', 'Ground', '#07111c'], ['dashboard-accent', 'Accent', '#f29b4b']] },
-    { label: 'Terminal', colours: [['terminal-shell', 'Colour', '#39ff7a'], ['terminal-base', 'Ground', '#010802']] },
-    { label: 'Paper', colours: [['document-paper', 'Paper', '#f3ead8'], ['document-ink', 'Ink', '#2b2118']] },
-    { label: 'Signs', colours: [['sign-paper', 'Board', '#2a2f36'], ['sign-ink', 'Lettering', '#f0e9d6']] },
-];
-const LOOK_KEYS = new Set(LOOK_COLOURS.flatMap(look => look.colours.map(([key]) => key)));
+const THEME = {
+    screen: { color: 'screen-ink', accent: 'screen-accent' },
+    hud: { color: 'hud-shell', bg: 'hud-base' },
+    dashboard: { color: 'dashboard-shell', bg: 'dashboard-base', accent: 'dashboard-accent' },
+    terminal: { color: 'terminal-shell', bg: 'terminal-base' },
+};
+/** The ways of writing, which have a face and nothing else, by the word a message names. */
+export const WAYS = ['printed', 'typed', 'till', 'handwritten', 'cursive'];
 
-// ---- The reader's faces and colours for each kind of paper and board ----
-
-/** A row per kind of paper and board, its synonyms with it: for paper, the printed face it replaces, since a way
- *  of writing the message names comes before the reader's face for the kind. */
-export const KIND_ROWS = KIND_CLASSES.filter(cls => objectOf(cls) !== Screen).map(cls => ({ tag: wordOf(objectOf(cls)), key: wordOf(cls),
-    label: cls.name, words: [wordOf(cls), ...ownWords(cls)], kinds: kindChain(cls), maker: cls.maker }));
+/**
+ * The class tree as the Styles panel lists it: Text, each object and its kinds under it, then the ways of
+ * writing. Each row knows what its class's drawing reads, so the editor offers only that, and the selector that
+ * finds one drawn.
+ */
+export const STYLE_ROWS = (() => {
+    const rows = [{ key: 'text', label: 'Text', depth: 0, tag: '', uses: ['size'], selector: '.custom-eye' }];
+    const add = (cls, depth) => {
+        const tag = wordOf(objectOf(cls));
+        const key = wordOf(cls);
+        const coloured = COLOURED.has(tag);
+        const theme = THEME[key];
+        const uses = ['font', 'size',
+            ...(theme ? Object.keys(theme) : coloured ? ['color', 'bg'] : []),
+            ...(ACCENTED.has(key) ? ['accent'] : []),
+            ...(tag === 'screen' && key !== 'terminal' ? ['labelFont'] : []),
+            ...(cls === Document ? ['signature'] : []),
+            ...(cls.surface ? ['written'] : [])];
+        rows.push({ key, label: cls.name, depth, tag, words: [key, ...ownWords(cls)], kinds: kindChain(cls), uses, written: cls.written,
+            parent: depth > 1 ? wordOf(parentOf(cls)) : 'text', selector: `.custom-eye-${tag}${kindChain(cls).map(word => `.custom-eye-k-${word}`).join('')}` });
+        KIND_CLASSES.filter(kind => parentOf(kind) === cls).forEach(kind => add(kind, depth + 1));
+    };
+    [Document, Sign, Screen, Sms, Dm, Email, Chat].forEach(cls => add(cls, 1));
+    for (const way of WAYS) {
+        rows.push({ key: way, label: way[0].toUpperCase() + way.slice(1), depth: 1, way: true, uses: ['font'],
+            selector: way === 'cursive' ? '.custom-eye-x-cursive' : `.custom-eye-surface.custom-eye-${MAKER[way]}` });
+    }
+    return rows;
+})();
 
 /** The generic family a reader's face falls back to while it loads, by object. */
 const GENERIC = { document: 'serif' };
 /** The mixins with a face of their own, and the slot whose variables a reader's face for one sets. */
 const MIXIN_FACE = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive', signature: 'signature' };
-/** The objects whose drawing reads --eye-ink, --eye-paper and --eye-accent; screens and messages take the theme's. */
-const COLOURED = new Set(['document', 'sign', 'chat']);
 /** A size multiplier a reader may give: a half to three times. */
 const isSize = value => Number.isFinite(Number(value)) && Number(value) >= 0.5 && Number(value) <= 3;
 
@@ -1347,20 +1391,30 @@ const isSize = value => Number.isFinite(Number(value)) && Number(value) >= 0.5 &
 export function classRules(defaults = {}) {
     const rules = [];
     const mixinFaces = {};
+    const themed = [];
     for (const [key, values] of Object.entries(defaults ?? {})) {
         if (!values || typeof values !== 'object') continue;
         if (Object.hasOwn(MIXIN_FACE, key)) { if (values.font) mixinFaces[MIXIN_FACE[key]] = values.font; continue; }
+        if (key === 'text') {
+            if (isSize(values.size)) rules.unshift(`:where(.custom-eye) { --eye-size: ${Number(values.size)}; }`);
+            continue;
+        }
         const cls = Object.hasOwn(OBJECT, key) ? OBJECT[key] : KIND[key];
         if (!cls) continue;
         const tag = wordOf(objectOf(cls));
         // Each class in the chain is one more class in the selector, so a book beats a page.
         const selector = `.custom-eye-${tag}${kindChain(cls).map(word => `.custom-eye-k-${word}`).join('')}`;
+        if (Object.hasOwn(THEME, key)) {
+            for (const [property, name] of Object.entries(THEME[key])) if (isHex(values[property])) themed.push(`--eye-${name}: ${values[property]};`);
+        }
+        const labelFace = tag === 'screen' && cleanName(values.labelFont);
         const face = cleanName(values.font);
         const library = face ? libraryFace(face) : undefined;
         const set = [
             face && `--eye-font: "${face}", ${GENERIC[tag] ?? 'sans-serif'};`,
             face && `--eye-leading: ${library?.leading ?? 'initial'};`,
             face && `--eye-adjust: ${library?.families.some(family => family === 'Handwriting' || family === 'Cursive') ? 0.5 : 'initial'};`,
+            labelFace && `--eye-label-font: "${labelFace}", sans-serif;`,
             isSize(values.size) && `--eye-size: ${Number(values.size)};`,
             COLOURED.has(tag) && isHex(values.color) && `--eye-ink: ${values.color};`,
             COLOURED.has(tag) && isHex(values.bg) && `--eye-paper: ${values.bg};`,
@@ -1369,21 +1423,12 @@ export function classRules(defaults = {}) {
         if (set.length) rules.push(`${selector} { ${set.join(' ')} }`);
     }
     const faces = faceRules(mixinFaces);
-    return faces ? [faces, ...rules] : rules;
+    return [faces, themed.length && `:root { ${themed.join(' ')} }`, ...rules].filter(Boolean);
 }
 
-/**
- * The old panel's picks for kinds, as class values: a face, which paper only took, and a paper and an ink.
- * @param {Record<string, {face?: string, paper?: string, ink?: string}>} kinds By row key.
- */
-export const kindRules = (kinds = {}) => classRules(Object.fromEntries(KIND_ROWS.filter(row => kinds[row.key]).map(({ key, maker }) =>
-    [key, { font: maker ? kinds[key].face : undefined, bg: kinds[key].paper, color: kinds[key].ink }])));
-
-/** The reader's look colours as one :root rule; empty when none is picked. Only known keys and hex colours. */
-export function lookRules(picks = {}) {
-    const set = Object.entries(picks).filter(([key, hex]) => LOOK_KEYS.has(key) && isHex(hex));
-    return set.length ? `:root { ${set.map(([key, hex]) => `--eye-${key}: ${hex};`).join(' ')} }` : '';
-}
+/** The reader's colour for each callout level, as the hue its drawing mixes from. Only known levels and hex. */
+export const calloutRules = (callout = {}) => CALLOUTS.filter(level => isHex(callout?.[level]))
+    .map(level => `.custom-eye-callout-${level} { --callout-hue: ${callout[level]}; }`);
 
 // ---- App icons ----
 
