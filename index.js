@@ -182,6 +182,23 @@ if (!messageFormatter) {
     );
 }
 
+/** Puts text in the reader's reply box, on a line after what is already there, for them to edit and send. */
+function addToReply(text) {
+    const box = /** @type {HTMLTextAreaElement} */ (document.getElementById('send_textarea'));
+    if (!box) return;
+    box.value = box.value.trim() ? `${box.value.replace(/\s+$/, '')}\n${text}` : text;
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    box.focus();
+}
+// A button or link in the latest message is a choice: pressed, its value, else its words, go in the reply. An older
+// menu is one the story has moved past, so its choices do nothing.
+document.addEventListener('click', (event) => {
+    const choice = /** @type {HTMLButtonElement|null} */ (/** @type {Element} */ (event.target).closest?.('#chat .last_mes .custom-eye-sw-choice'));
+    if (!choice || choice.disabled) return;
+    const said = choice.value.trim() || choice.textContent?.trim();
+    if (said) addToReply(said);
+});
+
 // Typed shorthand ("text Bob: running late") becomes a tag before the message is drawn or sent to the model.
 eventSource.on(eventTypes.MESSAGE_SENT, async (id) => {
     const { chat, saveChat } = SillyTavern.getContext();
@@ -257,12 +274,7 @@ function registerCommands() {
         if (!tags.length) return '';
 
         const written = wrapThreads(mergeChatBlocks(tags.join('\n')));
-        const box = /** @type {HTMLTextAreaElement} */ (document.getElementById('send_textarea'));
-        if (box) {
-            box.value = box.value.trim() ? `${box.value.replace(/\s+$/, '')}\n${written}` : written;
-            box.dispatchEvent(new Event('input', { bubbles: true }));
-            box.focus();
-        }
+        addToReply(written);
         return written;
     };
 

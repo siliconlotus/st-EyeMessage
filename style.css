@@ -834,6 +834,14 @@
     background: var(--element-layer);
 }
 .custom-eye-sw-disabled { opacity: 0.45; }
+/* A button or a link is a choice the reader presses to put it in their reply. It is the object's writing, not
+   SillyTavern's, so it keeps the object's face and colour. Only the latest message's choices can be pressed: an
+   older menu is one the story has moved past, so it is greyed as a disabled one is. */
+.custom-eye-sw-choice { font: inherit; color: inherit; margin: 0; cursor: pointer; }
+.custom-eye-sw-link { padding: 0.1em 0.3em; background: none; border: none; text-decoration: underline; text-underline-offset: 0.2em; color: var(--element-x, inherit); }
+.custom-eye-sw-choice:not(:disabled):hover { filter: brightness(1.2); text-decoration-thickness: 2px; }
+.custom-eye-sw-choice:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.custom-eye-sw-choice:disabled, #chat .mes:not(.last_mes) .custom-eye-sw-choice { opacity: 0.45; cursor: default; pointer-events: none; }
 
 /* A group as one strip, as class="inline" asks: small labels before their values, dots between, wrapping as text.
    The group is framed as a box, like the fields beside it, and headed as a section inside a section. */

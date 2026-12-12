@@ -50,8 +50,9 @@ export function parseTree(text) {
         const name = rawName.toLowerCase();
         // Inside code, a tag is text until the code closes.
         if (verbatim) { if (closing && name === verbatim) verbatim = ''; continue; }
-        // A link is HTML when it links somewhere; an <a> that does not, or closes one that did not, is a field.
-        const field = name === 'a' && (closing ? open.some(node => node.name === 'a') : !/\bhref\s*=/i.test(rawAttrs))
+        // A link is HTML when it links somewhere on the web; an <a> that does not, such as a page of the story's own
+        // site, or closes one that did not, is a choice.
+        const field = name === 'a' && (closing ? open.some(node => node.name === 'a') : !/\bhref\s*=\s*["']?\s*(?:https?:|mailto:)/i.test(rawAttrs))
             || CONTAINED[name] && !inHtml[CONTAINED[name]];
         if (INLINE.has(name) && !field) {
             if (CONTAINER[name] && !selfClosing) inHtml[CONTAINER[name]] += closing ? -1 : 1;
@@ -123,7 +124,7 @@ export function calloutHead(node) {
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 const isHeading = node => !elements(node).length && HEADINGS.includes(node.name);
 // Tags drawn on their own, never packed into boxes beside other values.
-const SOLO = new Set(['button', 'hr', ...HEADINGS, ...Object.keys(LINES), ...Object.keys(CALLOUTS)]);
+const SOLO = new Set(['button', 'a', 'link', 'hr', ...HEADINGS, ...Object.keys(LINES), ...Object.keys(CALLOUTS)]);
 
 const css = (property, value) => value && `${property}:${value}`;
 const colourOf = ({ attrs }) => safeColour(attrs.color ?? attrs.colour);
@@ -200,7 +201,7 @@ function asPath(node) {
     const attrs = Object.fromEntries(Object.entries(node.attrs).filter(([key]) => keep.has(key)));
     return [{ ...node, attrs, children: [crumbs.join(' › ')], crumbs }, ...rest];
 }
-const isLevel = node => !elements(node).length && !isBar(node) && !['button', 'hr'].includes(node.name) && textOf(node) && !textOf(node).includes('\n');
+const isLevel = node => !elements(node).length && !isBar(node) && !['button', 'a', 'link', 'hr'].includes(node.name) && textOf(node) && !textOf(node).includes('\n');
 const SEPARATOR = /\s*(?:\/|›|»|→|>)\s*/;
 /** Text as levels: a JSON list's items, or the text split at its separators, leaving any tag in it whole. */
 function splitLevels(text) {
@@ -336,10 +337,16 @@ function draw(node, listed, sectionStyle, widths) {
     return `${look('<span class="eye-sw-row">', node, alignOf(node))}${shown}${span('eye-sw-chips', chips(node))}</span>`;
 }
 
-/** A button, as HTML has it: its words, or its name, in a box, greyed when it is disabled. It is drawn, not pressed. */
+/** A choice the reader can make: a button, its words or its name in a box, or a link, as HTML has them. Pressed, it
+ *  puts its value, else its words, in the reader's reply; a disabled one is greyed and cannot be pressed. */
 const off = ({ attrs }) => attrs.disabled !== undefined && !/^(false|no|0)$/i.test(attrs.disabled);
-const button = node => `${look(`<span class="eye-sw-button${off(node) ? ' eye-sw-disabled' : ''}">`, node, css('color', colourOf(node)))}`
-    + `${html(textOf(node)) || escapeHtml(naming(node))}</span>`;
+const isChoice = node => node?.name === 'button' || ['a', 'link'].includes(node?.name) && !elements(node).length;
+const choice = node => {
+    const kind = node.name === 'button' ? 'button' : 'link';
+    const value = node.attrs.value?.trim() ? ` value="${escapeHtml(node.attrs.value.trim())}"` : '';
+    return `${look(`<button type="button" class="eye-sw-${kind} eye-sw-choice${off(node) ? ' eye-sw-disabled' : ''}"${value}${off(node) ? ' disabled' : ''}>`, node, css('color', colourOf(node)))}`
+        + `${html(textOf(node)) || escapeHtml(naming(node))}</button>`;
+};
 
 /**
  * The width of each of n boxes, as CSS: the most columns that fit, among those that split the boxes evenly, so six go
@@ -386,11 +393,11 @@ function drawAll(parent, sectionStyle, widths) {
             i = end;
             continue;
         }
-        // Buttons next to each other are a row of them, as a dialog's are.
+        // Buttons and links next to each other are a row of them, as a dialog's or a menu's are.
         end = i;
-        while (inside[end]?.name === 'button') end++;
+        while (isChoice(inside[end])) end++;
         if (end > i) {
-            out += `<span class="eye-sw-buttons">${inside.slice(i, end).map(button).join('')}</span>`;
+            out += `<span class="eye-sw-buttons">${inside.slice(i, end).map(choice).join('')}</span>`;
             i = end;
             continue;
         }

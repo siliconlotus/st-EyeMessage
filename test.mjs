@@ -128,8 +128,9 @@ assert.equal(usual, INSTRUCTION, 'every tag is taught unless switched off');
 assert.ok(!TAGS.includes('system_window') && !INSTRUCTION.includes('system_window'), 'a system window is taught as a screen');
 assert.match(INSTRUCTION, /`<screen[^\n]*System/);
 assert.ok(usual.includes('`<sms') && usual.includes('`<thread>`') && usual.includes('Example, two conversations'));
+assert.ok(usual.includes('`<button value="…">` and `<a>` are choices') && !instructionFor(['sms']).includes('<button'), 'choices are taught with the objects that hold them');
 const onlySigns = instructionFor(['sign']);
-assert.ok(onlySigns.includes('`<sign>`') && !onlySigns.includes('<thread') && !onlySigns.includes('Example, two conversations') && !onlySigns.includes('{{user}}'), 'with no messages taught, the notes on threads and the example go too');
+assert.ok(onlySigns.includes('`<sign>`') && !onlySigns.includes('<thread') && !onlySigns.includes('Example, two conversations') && !onlySigns.includes("{{user}}'s own messages"), 'with no messages taught, the notes on threads and the example go too');
 assert.equal(instructionFor(['system_window']), '', 'a choice saved for a tag that is no longer taught does nothing');
 assert.equal(instructionFor([]), '', 'nothing switched on: nothing injected');
 assert.equal(instructionFor(['screen', 'sms']), instructionFor(['sms', 'screen']), 'the order chosen does not matter');
@@ -1155,7 +1156,9 @@ assert.ok(renderArtifacts('<document title="T"><fee color="red">4</fee></documen
     assert.ok(form.includes('<span class="eye-sw-label">Name</span>') && !form.includes('&lt;/textarea'), 'a textarea is a field that closes');
     const open = structuredBody('<tip>Run <code>ls -la</tip><name>Bob</name><hp value="3" max="10"/>');
     assert.ok(open.includes('<span class="eye-sw-label">Name</span>') && open.includes('eye-sw-bar'), 'code left open does not swallow what follows');
-    assert.ok(structuredBody('<menu><a>Home</a><a>Settings</a></menu>').includes('<span class="eye-sw-value">Home</span>'), 'an <a> that links nowhere is a field');
+    const menu = structuredBody('<menu><a>Home</a><a href="/settings">Settings</a><link value="open my inbox">Inbox</link></menu>');
+    assert.ok(menu.includes('<span class="eye-sw-buttons"><button type="button" class="eye-sw-link eye-sw-choice">Home</button><button type="button" class="eye-sw-link eye-sw-choice">Settings</button>'), 'an <a> that links nowhere on the web is a choice, drawn as a link');
+    assert.ok(menu.includes('class="eye-sw-link eye-sw-choice" value="open my inbox">Inbox</button>'), 'so is a <link>, with its value');
     assert.ok(renderArtifacts('<letter>See <a href="https://example.com">this</a>.<ps>x</ps></letter>').includes('<a href="https://example.com">this</a>'), 'one that links is a link');
     assert.ok(structuredBody('<photo><caption>Sunset</caption><dt>Term</dt></photo>').includes('<span class="eye-sw-label">Caption</span>'), 'table and list parts outside their HTML are fields');
     assert.ok(!renderArtifacts('<letter><font color="red">x</font> and `<font color="red">`<ps>y</ps></letter>').includes('<code>&lt;font style'), 'a tag quoted as code keeps its colour as written');
@@ -1205,10 +1208,11 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
 {
     const sw = renderArtifacts('<screen title="Purge"><prompt>Delete all logs?</prompt><hr><warning>This cannot be undone.</warning><actions><button color="red">Delete</button><button>Cancel</button><button disabled>Archive</button></actions></screen>');
     assert.ok(sw.includes('</span><span class="eye-sw-rule"></span><span class="eye-callout eye-callout-warning">'), 'an hr is a rule, and leaves nothing after it inside it');
-    assert.ok(sw.includes('<span class="eye-sw-buttons"><span class="eye-sw-button" style="color:'), 'buttons next to each other are a row');
-    assert.ok(sw.includes('>Delete</span><span class="eye-sw-button">Cancel</span><span class="eye-sw-button eye-sw-disabled">Archive</span></span>'), 'each its words, and disabled is greyed');
+    assert.ok(sw.includes('<span class="eye-sw-buttons"><button type="button" class="eye-sw-button eye-sw-choice" style="color:'), 'buttons next to each other are a row, each a button to press');
+    assert.ok(sw.includes('>Delete</button><button type="button" class="eye-sw-button eye-sw-choice">Cancel</button><button type="button" class="eye-sw-button eye-sw-choice eye-sw-disabled" disabled>Archive</button></span>'), 'each its words, and disabled is greyed and cannot be pressed');
+    assert.ok(renderArtifacts('<screen><button value=\'Say "hi" &gt; bye\'>Hi</button></screen>').includes('value="Say &quot;hi&quot; &gt; bye">Hi</button>'), 'a value is what it puts in the reply, escaped');
     assert.ok(!sw.includes('eye-sw-cell'), 'buttons are not cells');
-    assert.ok(renderArtifacts('<screen><x>1</x><button title="disabled" label="Go"/></screen>').includes('<span class="eye-sw-button">Go</span>'), 'disabled in a quoted value is not the flag');
+    assert.ok(renderArtifacts('<screen><x>1</x><button title="disabled" label="Go"/></screen>').includes('<button type="button" class="eye-sw-button eye-sw-choice">Go</button>'), 'disabled in a quoted value is not the flag');
 }
 
 // ---- a section's own text ----

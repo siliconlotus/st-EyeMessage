@@ -80,7 +80,8 @@ Three kinds of name are kept apart:
 - Repeated tags are a list, and any other attribute is shown beside the item.
 - A name of several words is kept whole when the closing tag repeats it: `<Donor ID>#12</Donor ID>`, or `<donor_id>`.
 - `badge` and `alert` modify the value they are on, and are drawn as a lozenge beside it: `<grade badge="Gold +10%">A</grade>`.
-- `<hr>` is a rule across. `<button>` is a button, its words in a box; buttons next to each other make a row, as a dialog's, and `disabled` greys one out. They are drawn, not pressed. In a terminal a button is `[ OK ]`.
+- `<hr>` is a rule across. `<button>` is a button, its words in a box, and `<a>` or `<link>` a link; next to each other they make a row, as a dialog's or a menu's, and `disabled` greys one out. In a terminal a button is `[ OK ]`.
+- A button or a link is a choice the reader can press: its `value`, or its words if it has none, goes into their reply box, on a line after anything already there, for them to edit and send. `<button value="I'll take the stew">Stew · 4 silver</button>`. Only the latest message's choices can be pressed; an older menu is greyed, as the story has moved past it. An `<a>` whose `href` is a web address (`https:` or `mailto:`) stays a real link instead.
 - An `<h1>` to `<h6>` among the rows is a heading for what follows it, as a section's is.
 - A terminal or a feed is written as plain lines and keeps its spacing. Tag-like text that is never closed and carries no attributes, such as `cp <from> <to>`, is read as plain lines too.
 - `<system_window>`, as older chats have it, is drawn as a screen.
