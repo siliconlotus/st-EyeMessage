@@ -407,7 +407,7 @@ async function loadPreviews(names) {
 function applyPicks() {
     sheet('eyemessage-colours').textContent = [
         `:root { --eyemessage-scale: ${elementScale()}; }`,
-        ...(({ defaults, callout }) => [...classRules(defaults), ...calloutRules(callout)])(drawnPicks()),
+        ...(({ defaults, callout }) => { setWritten(defaults); return [...classRules(defaults), ...calloutRules(callout)]; })(drawnPicks()),
         youRule(store().you),
         ...pickRules(store()),
         ...Object.entries(store().icons).map(([key, saved]) => {
@@ -676,9 +676,9 @@ let drawStyles = () => {};
  * A dropdown of faces, each drawn in itself: the default, then the faces of the usual families, then every other
  * family. Any name may be typed, to use a face that is not listed. Uses SillyTavern's select2; without it, a plain
  * list of names.
- * @param {{value: string, families: string[], evened: boolean, fallback: () => string, onPick: (name: string) => void}} o
+ * @param {{value: string, families: string[], evened: boolean, fallback: () => string, onPick: (name: string) => void, parent?: Element}} o
  */
-function faceSelect({ value, families, evened, fallback, onPick }) {
+function faceSelect({ value, families, evened, fallback, onPick, parent }) {
     const listed = new Set();
     const group = (label, faces) => {
         const fresh = faces.filter(face => !listed.has(face.name));
@@ -709,6 +709,8 @@ function faceSelect({ value, families, evened, fallback, onPick }) {
     };
     $(select).select2({
         width: '100%', tags: true, templateResult: drawn, templateSelection: drawn,
+        // In a modal popup, a list put on <body> would sit under it, out of reach.
+        ...(parent ? { dropdownParent: $(parent) } : {}),
         createTag: ({ term }) => cleanName(term) ? { id: cleanName(term), text: cleanName(term) } : null,
     });
     // The names are drawn in their faces from the first list opened: one request for the letters of all of them.
@@ -763,7 +765,7 @@ const asShown = html => html.replace(/class="([^"]*)"/g, (_, names) => `class="$
 /** A class's sample: the newest one drawn in this chat, else the built-in one, in a box like a message's. */
 function sampleNode(row, fromChat) {
     const host = el('div', { className: 'mes_text eyemessage-sample' });
-    const drawn = fromChat && [...document.querySelectorAll(`#chat ${row.selector}`)].at(-1);
+    const drawn = fromChat && [...document.querySelectorAll(`#chat ${row.selector}`)].filter(node => !node.parentElement.closest('.custom-eye')).at(-1);
     if (drawn) host.append(drawn.cloneNode(true));
     else host.innerHTML = asShown(renderArtifacts(sampleTags(row), new Set(), personaName()));
     return host;
@@ -796,11 +798,15 @@ function probeAll(rows) {
 
 /** Each change is drawn at once; the written look is the renderer's, so the chat's tags are drawn again. */
 function redrawChat() {
-    const { chat, updateMessageBlock } = SillyTavern.getContext();
+    const { chat, updateMessageBlock, streamingProcessor } = SillyTavern.getContext();
     if (typeof updateMessageBlock !== 'function') return;
+    const streaming = streamingProcessor && !streamingProcessor.isFinished ? chat.length - 1 : -1;
     for (const node of document.querySelectorAll('#chat .mes[mesid]')) {
         const id = Number(node.getAttribute('mesid'));
-        if (chat[id]?.mes?.includes('<')) updateMessageBlock(id, chat[id]);
+        const shown = chat[id]?.extra?.display_text ?? chat[id]?.mes;
+        // A message open for editing holds its textarea where the drawing goes; it is drawn when it is saved.
+        if (id === streaming || node.querySelector('.edit_textarea') || !shown?.includes('<')) continue;
+        updateMessageBlock(id, chat[id]);
     }
 }
 
@@ -811,7 +817,7 @@ function inheritedFrom(row, field) {
 }
 
 /** One property's control in the editor, with its reset. */
-function control(row, use, redraw) {
+function control(row, use, redraw, drawn, parent) {
     const [key, field] = use === 'signature' ? ['signature', 'font'] : [row.key, use];
     const own = () => levelPicks().defaults?.[key]?.[field];
     const every = () => everyPicks().defaults?.[key]?.[field];
@@ -823,18 +829,21 @@ function control(row, use, redraw) {
     const reset = el('div', { className: 'menu_button', textContent: 'Reset', title: 'Back to what it inherits' });
     reset.hidden = own() === undefined;
     reset.addEventListener('click', () => set(undefined));
-    const line = (...nodes) => el('div', { className: 'eyemessage-row eyemessage-pick' }, el('span', { className: 'eyemessage-name', textContent: PROPERTY[use] }), ...nodes, reset);
-    const drawn = probeAll([row]).get(row.key);
+    // On the every-chat level, what is drawn may be this chat's own, which comes first here.
+    const chatsOwn = level === 'every' && store().defaults?.[key]?.[field] !== undefined
+        ? [el('small', { className: 'eyemessage-note', textContent: 'This chat has its own, which it draws.' })] : [];
+    const line = (...nodes) => el('div', { className: 'eyemessage-row eyemessage-pick' }, el('span', { className: 'eyemessage-name', textContent: PROPERTY[use] }), ...nodes, reset, ...chatsOwn);
     const from = inheritedFrom(row, field);
     if (use === 'font' || use === 'labelFont' || use === 'signature') {
         const fallback = use === 'signature' ? `Default (${slotOf('signature').fallback})`
             : use === 'labelFont' ? 'Same as its font'
                 : `${from ? `Same as ${labelOf(from)}` : 'Default'} (${drawn.face})`;
         const select = faceSelect({
-            value: own(), families: use === 'signature' ? slotOf('signature').families : use === 'labelFont' ? slotOf('label')?.families ?? ['Gothic', 'Classical', 'Tech', 'Sans'] : familiesOf(row),
+            value: own(), families: use === 'signature' ? slotOf('signature').families : use === 'labelFont' ? ['Gothic', 'Classical', 'Tech', 'Pixel', 'Period', 'Sans'] : familiesOf(row),
             evened: row.key === 'handwritten' || row.key === 'cursive',
             fallback: () => fromEvery(every(), fallback),
             onPick: (name) => { loadFace(name); set(name || undefined); },
+            parent,
         });
         reset.hidden = true; // the list's first entry is its reset
         return line(select.node);
@@ -844,13 +853,16 @@ function control(row, use, redraw) {
             placeholder: fromEvery(every(), `${from ? `Same as ${labelOf(from)}` : 'Default'} (${drawnPicks().defaults?.[from?.key]?.size ?? 1})`) });
         input.addEventListener('change', () => {
             const size = Number(input.value);
-            set(input.value && size >= 0.5 && size <= 3 ? size : undefined);
+            if (!input.value) set(undefined);
+            else if (size >= 0.5 && size <= 3) set(size);
+            else input.value = own() ?? ''; // out of range: what was set stays
         });
         return line(input);
     }
     if (use === 'written') {
         const select = el('select', { className: 'text_pole' },
-            el('option', { value: '', textContent: fromEvery(every() === undefined ? undefined : every() ? 'written' : 'a form', `Default (${row.written ? 'written' : 'a form'})`) }),
+            el('option', { value: '', textContent: fromEvery(every() === undefined ? undefined : every() ? 'written' : 'a form',
+                from ? `Same as ${labelOf(from)} (${drawnPicks().defaults[from.key].written ? 'written' : 'a form'})` : `Default (${row.written ? 'written' : 'a form'})`) }),
             el('option', { value: 'on', textContent: 'Written: fields as lines of writing' }),
             el('option', { value: 'off', textContent: 'A form: fields as labelled rows' }));
         select.value = own() === undefined ? '' : own() ? 'on' : 'off';
@@ -865,8 +877,7 @@ function control(row, use, redraw) {
 }
 
 /** The callouts' editor: a colour for each level. */
-function calloutControls(redraw) {
-    const drawn = probeAll([CALLOUT_ROW]).get('callout').callouts;
+function calloutControls(redraw, { callouts: drawn }) {
     return CALLOUTS.map((name) => {
         const own = () => levelPicks().callout?.[name];
         const picker = el('input', { type: 'color', value: own() ?? drawn[name] });
@@ -883,11 +894,16 @@ function calloutControls(redraw) {
 async function styleEditor(row) {
     const { callGenericPopup, POPUP_TYPE } = SillyTavern.getContext();
     const body = el('div', { className: 'eyemessage-editor' });
-    const draw = () => body.replaceChildren(
-        el('h3', { textContent: labelOf(row) }),
-        levelSwitch(draw),
-        sampleNode(row, true),
-        ...(row.key === 'callout' ? calloutControls(draw) : row.uses.map(use => control(row, use, draw))));
+    const draw = () => {
+        // select2 keeps state on each list it draws; let it go before the lists are drawn again.
+        if (globalThis.jQuery?.fn?.select2) globalThis.jQuery(body).find('select').filter((_, node) => globalThis.jQuery(node).data('select2')).select2('destroy');
+        const drawn = probeAll([row]).get(row.key);
+        body.replaceChildren(
+            el('h3', { textContent: labelOf(row) }),
+            levelSwitch(draw),
+            sampleNode(row, true),
+            ...(row.key === 'callout' ? calloutControls(draw, drawn) : row.uses.map(use => control(row, use, draw, drawn, body))));
+    };
     draw();
     await callGenericPopup(body, POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true, okButton: 'Done' });
     drawStyles();

@@ -1193,6 +1193,8 @@
 .eyemessage-chip { display: inline-block; width: 1em; height: 1em; border-radius: 2px; border: 1px solid var(--SmartThemeBorderColor, #666); }
 .eyemessage-kinds > summary { opacity: 0.7; font-size: 0.9em; padding-left: 2em; cursor: pointer; }
 .eyemessage-editor { text-align: start; }
+.eyemessage-editor .eyemessage-note { flex-basis: 100%; opacity: 0.7; }
+.eyemessage-editor .eyemessage-pick { flex-wrap: wrap; }
 .eyemessage-editor .eyemessage-row > .menu_button[hidden] { display: inline-block; visibility: hidden; }
 .eyemessage-sample { margin: 6px 0 10px; padding: 4px 8px; border: 1px dashed var(--SmartThemeBorderColor, #666); border-radius: 6px; max-height: 40vh; overflow: auto; }
 .eyemessage-editor .eyemessage-pick > input.text_pole { flex: 1; margin: 2px 0; }
