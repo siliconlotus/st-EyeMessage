@@ -900,8 +900,10 @@
    itself, at full strength. What has no written form keeps its drawing: bars, buttons, callouts, headings, rules.
    A blank line before a field is kept as a gap. */
 .custom-eye-written .custom-eye-sw { font-size: 1em; }
-.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-rows, .custom-eye-sw-cells, .custom-eye-sw-group, .custom-eye-sw-row, .custom-eye-sw-cell, .custom-eye-sw-note) {
+.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-rows, .custom-eye-sw-cells, .custom-eye-sw-group, .custom-eye-sw-row, .custom-eye-sw-cell, .custom-eye-sw-note, .custom-eye-sw-inline, .custom-eye-sw-field) {
     display: block;
+    font-weight: inherit;
+    line-height: inherit;
     margin: 0;
     padding: 0;
     border: 0;
@@ -910,9 +912,22 @@
     box-shadow: none;
     opacity: 1;
 }
-.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-row, .custom-eye-sw-cell) > :is(.custom-eye-sw-label, .custom-eye-sw-chips),
+.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-row, .custom-eye-sw-cell, .custom-eye-sw-field) > :is(.custom-eye-sw-label, .custom-eye-sw-chips),
+.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-group, .custom-eye-sw-boxed) > .custom-eye-sw-heading > .custom-eye-sw-chips,
 .custom-eye-written .custom-eye-sw .custom-eye-sw-tag { display: none; }
-.custom-eye-written .custom-eye-sw .custom-eye-sw-value { font-size: inherit; }
+.custom-eye-written .custom-eye-sw .custom-eye-sw-field::after { content: none; }
+/* A short first line that heads a section is a line of the writing. */
+.custom-eye-written .custom-eye-sw :is(.custom-eye-sw-group, .custom-eye-sw-boxed) > .custom-eye-sw-heading:not(.custom-eye-sw-tag) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: none;
+    color: inherit;
+}
+.custom-eye-written .custom-eye-sw .custom-eye-sw-value { font-size: inherit; font-weight: inherit; }
 .custom-eye-written .custom-eye-sw .custom-eye-sw-gap { margin-top: 1lh; }
 
 /* ---- Built-in classes: class="banner pulse" on a screen, a document or a sign, or any tag in one, drawn as eye-x-name. Each takes the

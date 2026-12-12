@@ -1128,6 +1128,19 @@ assert.ok(renderArtifacts('<document title="T"><fee color="red">4</fee></documen
     assert.ok(!inside(renderArtifacts('<letter>Para one.\n<signature>Bo</signature></letter>')).includes('eye-sw-gap'), 'a line break alone is not one');
     assert.ok(inside(renderArtifacts('<letter>Lists:\n<ul><li>eggs</li></ul><table><tr><td>1</td></tr></table><ps>x</ps></letter>')).includes('<ul><li>eggs</li></ul><table><tr><td>1</td></tr></table>'), 'HTML lists and tables are kept as HTML');
     assert.ok(renderArtifacts('<sign><open>9 to 5</open></sign>').includes('eye-sw-row') && !renderArtifacts('<sign><open>9 to 5</open></sign>').includes('eye-written'), 'a plain board is a form');
+    // what review found
+    assert.ok(inside(renderArtifacts('<letter>Dear Tom,<br><br>First para.<br>Second.<br><br><signature>Anna</signature></letter>')).includes('<span class="eye-sw-note">Dear Tom,<br><br>First para.<br>Second.</span>'), 'a blank line of <br>s is still one');
+    assert.ok(inside(renderArtifacts('<letter><date>March 3</date>\n\nDear Tom,</letter>')).includes('<span class="eye-sw-note eye-sw-gap">Dear Tom,</span>'), 'a blank line after a field is a gap above the text');
+    assert.ok(!inside(renderArtifacts('<letter><date>March 3</date>\nDear Tom,</letter>')).includes('eye-sw-gap'), 'a line break is not');
+    const form = structuredBody('<form><textarea>hi</textarea><name>Bob</name></form>');
+    assert.ok(form.includes('<span class="eye-sw-label">Name</span>') && !form.includes('&lt;/textarea'), 'a textarea is a field that closes');
+    const open = structuredBody('<tip>Run <code>ls -la</tip><name>Bob</name><hp value="3" max="10"/>');
+    assert.ok(open.includes('<span class="eye-sw-label">Name</span>') && open.includes('eye-sw-bar'), 'code left open does not swallow what follows');
+    assert.ok(structuredBody('<menu><a>Home</a><a>Settings</a></menu>').includes('<span class="eye-sw-value">Home</span>'), 'an <a> that links nowhere is a field');
+    assert.ok(renderArtifacts('<letter>See <a href="https://example.com">this</a>.<ps>x</ps></letter>').includes('<a href="https://example.com">this</a>'), 'one that links is a link');
+    assert.ok(structuredBody('<photo><caption>Sunset</caption><dt>Term</dt></photo>').includes('<span class="eye-sw-label">Caption</span>'), 'table and list parts outside their HTML are fields');
+    assert.ok(!renderArtifacts('<letter><font color="red">x</font> and `<font color="red">`<ps>y</ps></letter>').includes('<code>&lt;font style'), 'a tag quoted as code keeps its colour as written');
+    assert.ok(!renderArtifacts('<screen><table>\n<tr><td>1</td></tr>\n<tr><td>2</td></tr>\n</table><x>1</x></screen>').includes('<br>'), 'a table\'s own line breaks are not drawn');
 }
 
 // ---- boards ----

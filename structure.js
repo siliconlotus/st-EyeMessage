@@ -5,11 +5,15 @@ import { CALLOUTS, escapeHtml, htmlColours, icons, parseAttrs, inlineMarks, line
 // HTML that is text, not structure: what formats words, and blocks of text such as a paragraph, a list, a quote or a
 // table. It is kept in the text as written, so in a letter or on a screen a list is a list. HTML that holds things
 // (div, section, header) or names one (time, label) is structure, as a model uses it.
-const INLINE = new Set(`b i em strong u s strike del ins code kbd samp var small big sub sup span font q mark a abbr cite
+const INLINE = new Set(`b i em strong u s strike del ins code kbd samp small big sub sup span font q mark a abbr cite
     dfn bdi bdo ruby rt rp wbr img tt p blockquote pre ul ol li dl dt dd table caption thead tbody tfoot tr th td colgroup
     col figure figcaption`.split(/\s+/));
+// HTML that is HTML only inside its container: elsewhere <caption> or <dt> is a model's field of that name.
+const CONTAINED = { caption: 'table', thead: 'table', tbody: 'table', tfoot: 'table', tr: 'table', th: 'table', td: 'table',
+    colgroup: 'table', col: 'table', li: 'list', dt: 'dl', dd: 'dl' };
+const CONTAINER = { table: 'table', ul: 'list', ol: 'list', dl: 'dl' };
 // HTML whose content is text as written, where a tag is quoted rather than meant.
-const VERBATIM = new Set(['code', 'pre', 'kbd', 'samp', 'xmp', 'plaintext', 'textarea']);
+const VERBATIM = new Set(['code', 'pre', 'kbd', 'samp']);
 // A name ends at a space, "/" or ">", so <https://example.com> and <bob@example.com> are not tags.
 const TAG = /<(\/?)([A-Za-z][\w.-]*)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
 
@@ -34,17 +38,31 @@ export function parseTree(text) {
     const top = () => open[open.length - 1];
     let last = 0;
     let verbatim = '';
+    const inHtml = { table: 0, list: 0, dl: 0 };
+    // Text runs on in one string, a <br> included, so a blank line made of them is still one.
+    const addText = (more) => {
+        const kids = top().children;
+        if (typeof kids.at(-1) === 'string') kids[kids.length - 1] += more;
+        else kids.push(more);
+    };
     for (const m of text.matchAll(TAG)) {
         const [whole, closing, rawName, rawAttrs, selfClosing] = m;
         const name = rawName.toLowerCase();
         // Inside code, a tag is text until the code closes.
         if (verbatim) { if (closing && name === verbatim) verbatim = ''; continue; }
-        if (VERBATIM.has(name) && !closing && !selfClosing) verbatim = name;
-        if (INLINE.has(name)) continue;
+        // A link is HTML when it links somewhere; an <a> that does not, or closes one that did not, is a field.
+        const field = name === 'a' && (closing ? open.some(node => node.name === 'a') : !/\bhref\s*=/i.test(rawAttrs))
+            || CONTAINED[name] && !inHtml[CONTAINED[name]];
+        if (INLINE.has(name) && !field) {
+            if (CONTAINER[name] && !selfClosing) inHtml[CONTAINER[name]] += closing ? -1 : 1;
+            // Code left open is no code: what follows it is still read.
+            if (VERBATIM.has(name) && !closing && !selfClosing && new RegExp(`</${name}\\s*>`, 'i').test(text.slice(m.index + whole.length))) verbatim = name;
+            continue;
+        }
         const before = text.slice(last, m.index);
-        if (before) top().children.push(before);
+        if (before) addText(before);
         last = m.index + whole.length;
-        if (name === 'br') { top().children.push('\n'); continue; }
+        if (name === 'br') { addText('\n'); continue; }
         if (closing) {
             const at = open.map(n => n.name).lastIndexOf(name);
             if (at > 0) {
@@ -60,13 +78,13 @@ export function parseTree(text) {
         // <hr> holds nothing, so it is never left open around what follows it.
         if (!selfClosing && name !== 'hr') open.push(node);
     }
-    if (last < text.length) top().children.push(text.slice(last));
+    if (last < text.length) addText(text.slice(last));
     return root;
 }
 
 const elements = node => node.children.filter(c => typeof c !== 'string');
 const textOf = node => node.children.filter(c => typeof c === 'string').join('').trim();
-const html = raw => lines(inlineMarks(htmlColours(raw.trim())));
+const html = raw => lines(htmlColours(inlineMarks(raw.trim())));
 
 /** "quest_log" -> "Quest log", "active" -> "Active". */
 function words(name) {
@@ -411,11 +429,12 @@ function drawMixed(children, sectionStyle, widths) {
     const flush = () => { if (run.length) { parts.push(drawAll({ name: '', attrs: {}, children: run }, sectionStyle, widths)); run = []; } };
     for (const child of withPaths(children)) {
         if (typeof child !== 'string') { run.push(gap ? { ...child, gap } : child); gap = false; continue; }
-        // A blank line before a tag is kept, as a gap above it.
+        // A blank line before a tag is kept, as a gap above it, and one after a tag as a gap above the text.
+        const after = (run.length || parts.length) && /^[ \t]*\r?\n[ \t]*\r?\n/.test(child);
         gap = /\n[ \t]*\r?\n\s*$/.test(child);
         if (!child.trim()) continue;
         flush();
-        parts.push(span('eye-sw-note', html(child)));
+        parts.push(span(after ? 'eye-sw-note eye-sw-gap' : 'eye-sw-note', html(child)));
     }
     flush();
     return parts.join('');

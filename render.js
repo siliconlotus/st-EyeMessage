@@ -147,7 +147,7 @@ class Surface extends Text {
         const { text: body, foot, marks } = takeFoot(rawBody, this.folio ? folioOf(a) : '');
         // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
         const text = body.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
-        const inside = structuredBody(body, { sectionStyle: a['section-style'] }) ?? bodyHtml(htmlColours(text));
+        const inside = structuredBody(body, { sectionStyle: a['section-style'] }) ?? bodyHtml(text, htmlColours);
         return `\n\n${boxOpen(this, a, w, true)}${top}${w.head}${title}${marks(inside)}${foot}</div>\n\n`;
     }
 }
@@ -362,7 +362,8 @@ function readMessage(rawTag, rawAttrs, thread = {}) {
     return [tag, a];
 }
 
-const bodyHtml = raw => `<span class="eye-body">${lines(inlineMarks(raw.trim()))}</span>`;
+/** A body of plain lines. `paint` reads HTML a model wrote, after Markdown, so code is already quoted. */
+const bodyHtml = (raw, paint = html => html) => `<span class="eye-body">${lines(paint(inlineMarks(raw.trim())))}</span>`;
 
 // A tag in writing, with its attributes (">" allowed inside a quoted value) and what it holds.
 const RUN = /<([a-z][\w-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1>/gi;

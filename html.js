@@ -141,7 +141,10 @@ function quote(text) {
 }
 /** Text in lines, as HTML: a Markdown list is a list, nested by its indent, and any other line ends in a break.
  *  Headings, rules, quotes, GitHub's callouts and tables are drawn as Markdown draws them. */
+// The parts of HTML tables and lists, between which a line break is only layout: as a <br> it would be put outside.
+const HTML_PARTS = /\s*\r?\n\s*(?=<\/?(?:table|caption|thead|tbody|tfoot|tr|th|td|colgroup|col|ul|ol|li|dl|dt|dd)\b)|(<\/?(?:table|caption|thead|tbody|tfoot|tr|th|td|colgroup|col|ul|ol|li|dl|dt|dd)\b[^>]*>)\s*\r?\n\s*/gi;
 export function lines(text) {
+    text = text.replace(HTML_PARTS, (_, tag) => tag ?? '');
     let html = '';
     let plain = false;
     const open = [];
