@@ -1335,9 +1335,14 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
         fonts: { hand: 'Indie Flower', printed: 'EB Garamond' },
         looks: { 'hud-shell': '#ff0000' },
         kinds: { letter: { face: 'Mrs Saint Delafield', paper: '#ffffff', ink: '#000000' }, note: { paper: '#cfe8ff' } },
+        defaults: {}, callout: {},
     }, 'the chat wins field by field, a kind\'s fields included, and the rest comes from every chat');
-    assert.deepEqual(layerPicks(every, {}), { fonts: every.fonts, looks: every.looks, kinds: every.kinds }, 'a chat with none draws every chat\'s');
-    assert.deepEqual(layerPicks(undefined, undefined), { fonts: {}, looks: {}, kinds: {} });
+    assert.deepEqual(layerPicks(every, {}), { fonts: every.fonts, looks: every.looks, kinds: every.kinds, defaults: {}, callout: {} }, 'a chat with none draws every chat\'s');
+    assert.deepEqual(layerPicks(undefined, undefined), { fonts: {}, looks: {}, kinds: {}, defaults: {}, callout: {} });
+    const styled = layerPicks({ defaults: { letter: { font: 'Caveat', color: '#112233' }, text: { size: 1.1 } }, callout: { note: '#0000ff' } },
+        { defaults: { letter: { font: 'Inspiration' }, receipt: { bg: '#ffffff' } }, callout: { warning: '#ff8800' } });
+    assert.deepEqual(styled.defaults, { letter: { font: 'Inspiration', color: '#112233' }, text: { size: 1.1 }, receipt: { bg: '#ffffff' } }, 'a class\'s values are layered by name, then property by property');
+    assert.deepEqual(styled.callout, { note: '#0000ff', warning: '#ff8800' }, 'and the callout colours by level');
     const shared = mergeStores({ ...emptyStore(), fonts: { hand: 'Caveat' }, kinds: { letter: { face: 'Inspiration' } } }, { ...emptyStore(), ...chat });
     assert.deepEqual([shared.fonts.hand, shared.kinds.letter], ['Indie Flower', { face: 'Inspiration', ink: '#000000' }], 'sharing merges the chat\'s into the character\'s, the chat\'s winning');
     assert.equal(copyStore({ ...emptyStore(), ...chat }).kinds.note.paper, '#cfe8ff', 'and unsharing copies them');

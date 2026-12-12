@@ -5,7 +5,7 @@
 // @typedef {object} Store
 // @property {Record<string, string>} colors    Picked colour by normalised contact name.
 // @property {string} [you]                     The colour picked for the user's own bubbles, as hex.
-// @property {Picks} [fonts, looks, kinds]      This chat's faces and colours, over the reader's for every chat;
+// @property {Picks} [fonts, looks, kinds, defaults, callout]      This chat's faces and colours, over the reader's for every chat;
 //                                              the extension's settings hold those, in the same shape.
 // @property {Record<string, string>} aliases   The person a name belongs to, by normalised name: both are keys.
 //                                              Never a chain: a person is not itself an alias.
@@ -20,8 +20,13 @@
 // @property {Record<string, string>} names     Names seen in a character's chats, by normalised name, as
 //                                              written. Only kept when a character's chats share a set.
 // @typedef {{fonts?: Record<string, string>, looks?: Record<string, string>,
-//   kinds?: Record<string, {face?: string, paper?: string, ink?: string}>}} Picks
+//   kinds?: Record<string, {face?: string, paper?: string, ink?: string}>,
+//   defaults?: Record<string, Defaults>, callout?: Record<string, string>}} Picks
 //   fonts: a face by way of writing. looks: a colour by look. kinds: a face and colours by kind of paper or sign.
+//   (These three go when the Styles panel replaces the Fonts and Colours folds.)
+//   defaults: the reader's values by class, field (signature) or mixin. callout: a colour by callout level.
+// @typedef {{font?: string, labelFont?: string, color?: string, bg?: string, accent?: string, size?: number,
+//   radius?: string, tail?: boolean}} Defaults
 // @typedef {{accounts: string[], handles: Record<string, string>}} Persona
 //   accounts: every handle sent as. handles: the one last used on each app, by normalised app name.
 
@@ -153,9 +158,14 @@ export function mergeStores(into, from) {
  * @param {Picks} under @param {Picks} over @returns {Required<Picks>}
  */
 export function layerPicks(under = {}, over = {}) {
-    const kinds = { ...under.kinds };
-    for (const [key, pick] of Object.entries(over.kinds ?? {})) kinds[key] = { ...kinds[key], ...pick };
-    return { fonts: { ...under.fonts, ...over.fonts }, looks: { ...under.looks, ...over.looks }, kinds };
+    // By name, then property by property: this chat's font for Letter leaves the reader's colour for Letter.
+    const byName = (low = {}, high = {}) => {
+        const out = { ...low };
+        for (const [key, pick] of Object.entries(high)) out[key] = { ...out[key], ...pick };
+        return out;
+    };
+    return { fonts: { ...under.fonts, ...over.fonts }, looks: { ...under.looks, ...over.looks }, kinds: byName(under.kinds, over.kinds),
+        defaults: byName(under.defaults, over.defaults), callout: { ...under.callout, ...over.callout } };
 }
 
 /** A separate copy of a set, so changing one never changes the other. */
