@@ -124,7 +124,9 @@ export function calloutHead(node) {
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 const isHeading = node => !elements(node).length && HEADINGS.includes(node.name);
 // Tags drawn on their own, never packed into boxes beside other values.
-const SOLO = new Set(['button', 'a', 'link', 'hr', ...HEADINGS, ...Object.keys(LINES), ...Object.keys(CALLOUTS)]);
+// A bulleted point, as a list item is in HTML: <li> outside a list, or the word a model writes for one.
+const BULLETS = new Set(['bullet', 'bullet_point', 'bulletpoint', 'bullet-point', 'li']);
+const SOLO = new Set([...BULLETS, 'button', 'a', 'link', 'hr', ...HEADINGS, ...Object.keys(LINES), ...Object.keys(CALLOUTS)]);
 
 const css = (property, value) => value && `${property}:${value}`;
 const colourOf = ({ attrs }) => safeColour(attrs.color ?? attrs.colour);
@@ -311,6 +313,7 @@ function bar(node) {
  * - otherwise: a row. One of several siblings with the same name is a list item and shows no label.
  */
 /** Whether `draw` makes a row of a node: a label or key, a value and lozenges. */
+const isBullet = node => node && BULLETS.has(node.name) && isRow(node);
 const isRow = node => !isBar(node) && node.name !== 'hr' && !isHeading(node) && !lineOf(node) && !calloutOf(node) && !elements(node).length;
 function draw(node, listed, sectionStyle, widths) {
     if (isBar(node)) return bar(node);
@@ -337,7 +340,8 @@ function draw(node, listed, sectionStyle, widths) {
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809". Before a value it is a key in
     // a column of its own, as a list's marker is, so the words it leads wrap under themselves and not under it.
-    const title = listed ? givenName(node) || idName(node, true) || '' : naming(node);
+    // A bulleted point with no name of its own has a bullet for its key.
+    const title = listed ? givenName(node) || idName(node, true) || (isBullet(node) ? '•' : '') : naming(node);
     const value = text ? valueOf(node) : '';
     const shown = listed
         ? title && value ? withStyle(span('eye-sw-key', escapeHtml(title)), css('color', inkOf(node))) + ` ${coloured(node, value)}`
@@ -407,6 +411,14 @@ function drawAll(parent, sectionStyle, widths) {
         while (isChoice(inside[end])) end++;
         if (end > i) {
             out += `<span class="eye-sw-buttons">${inside.slice(i, end).map(choice).join('')}</span>`;
+            i = end;
+            continue;
+        }
+        // Bulleted points next to each other are one bulleted list, each its words after a bullet.
+        end = i;
+        while (isBullet(inside[end])) end++;
+        if (end > i) {
+            out += `<span class="eye-sw-list eye-sw-bullets">${inside.slice(i, end).map(node => draw(node, true, sectionStyle)).join('')}</span>`;
             i = end;
             continue;
         }

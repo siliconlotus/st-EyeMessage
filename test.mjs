@@ -549,6 +549,11 @@ assert.ok(structuredBody('<condition class="nope Banner x&quot;y">Red alert</con
 assert.ok(structuredBody('<x class="striped">1</x><y class="hazard-stripes hazard">2</y>').match(/eye-x-hazard/g).length === 2, 'striped is hazard, named once however often it is said');
 assert.ok(INSTRUCTION.includes('banner, hazard, glow'), 'hazard is taught with the looks');
 {
+    const points = structuredBody('<li>One</li><bullet_point name="Two">second</bullet_point><x>9</x>');
+    assert.ok(points.includes('<span class="eye-sw-list eye-sw-bullets"><span class="eye-sw-row"><span class="eye-sw-key">•</span> <span class="eye-sw-value">One</span></span><span class="eye-sw-row"><span class="eye-sw-key">Two</span>'), 'bulleted points make one list, a bullet for a point with no name');
+    assert.ok(structuredBody('<x>1</x><bullet>Solo</bullet>').includes('eye-sw-bullets'), 'one point is bulleted too');
+}
+{
     const prose = structuredBody('<b2>Orbit</b2><why>Dreaming mortals let their own subconscious do most of the heavy lifting.</why>');
     assert.ok(prose.includes('<span class="eye-sw-value">Orbit</span>') && prose.includes('<span class="eye-sw-value eye-sw-prose">Dreaming'), 'a value of sentences is prose; a readout is not');
 }

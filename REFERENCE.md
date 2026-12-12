@@ -78,6 +78,7 @@ Three kinds of name are kept apart:
 - A tag with `value` and `max` is a bar. Add `chart=ring` (or `donut`) to draw it as a ring instead, as in `<hp value=42 max=60 chart=ring/>`, `chart=column` (or `vertical`) to stand it up, or `chart=segments` to cut it into blocks: one for each unit up to a `max` of 20, otherwise ten.
 - Short values next to each other sit side by side. A long value written between short ones is drawn after them, so they sit together; the items of a list are never moved.
 - Repeated tags are a list, and any other attribute is shown beside the item.
+- `<bullet>` (or `<bullet_point>`, or an `<li>` outside a list) is a bulleted point, its words after a bullet; points next to each other make one bulleted list. A `<ul>` or `<ol>` stays HTML.
 - A name of several words is kept whole when the closing tag repeats it: `<Donor ID>#12</Donor ID>`, or `<donor_id>`.
 - `badge` and `alert` modify the value they are on, and are drawn as a lozenge beside it: `<grade badge="Gold +10%">A</grade>`.
 - `<hr>` is a rule across. `<button>` is a button, its words in a box, and `<a>` or `<link>` a link; next to each other they make a row, as a dialog's or a menu's, and `disabled` greys one out. In a terminal a button is `[ OK ]`.
