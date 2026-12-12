@@ -1,6 +1,6 @@
 // The inside of a <screen>. The model may nest tags of its own naming; they are drawn by their
 // shape, not by a fixed vocabulary. Pure functions, no SillyTavern imports.
-import { escapeHtml, icons, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
+import { CALLOUTS, escapeHtml, icons, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
 
 // Tags that format text and are not structure. They are kept in the text as they are.
 const INLINE = new Set(['b', 'i', 'em', 'strong', 'u', 's', 'code', 'small', 'sub', 'sup', 'span', 'font', 'q', 'mark']);
@@ -74,19 +74,34 @@ const naming = node => givenName(node) || idName(node) || '';
 const isBar = node => node.attrs.value !== undefined && node.attrs.max !== undefined
     && Number.isFinite(Number(node.attrs.value)) && Number(node.attrs.max) > 0;
 
-/** Lines made apart from the paper they are on, as on real paper: a letterhead is printed and a signature signed,
- *  whatever made the rest. Each, holding only text, is a line of its own: never a labelled row or a box. */
-export const LINES = { header: 'header', letterhead: 'header', signature: 'signature' };
+/** Lines made apart from the paper they are on, as on real paper: a letterhead and a footer are printed and a
+ *  signature signed, whatever made the rest, and a subtitle goes with the title. Each, holding only text, is a line
+ *  of its own: never a labelled row or a box. */
+export const LINES = Object.assign(Object.create(null), { header: 'header', letterhead: 'header', footer: 'footer',
+    signature: 'signature', subtitle: 'subtitle', subheading: 'subtitle', tagline: 'subtitle' });
 const lineOf = node => !elements(node).length && LINES[node.name];
+const levelIn = (word = '') => Object.hasOwn(CALLOUTS, word.toLowerCase()) && CALLOUTS[word.toLowerCase()];
+/** A callout's level, or false for a tag that is not one. A class, type or level that names a level is more
+ *  particular than the tag, as WordPress's notice notice-warning is: <notice class="important">. */
+export const calloutOf = ({ name, attrs }) => levelIn(name) && ([attrs.type, attrs.level, ...classNames(attrs)].map(levelIn).find(Boolean) || levelIn(name));
+/** A callout's opening and its label: an icon, its name or its tag's word, and lozenges for what else it says. */
+export function calloutHead(node) {
+    const said = { ...node, attrs: Object.fromEntries(Object.entries(node.attrs).filter(([key, value]) => !(/^(type|level)$/.test(key) && levelIn(value)))) };
+    return look(`<span class="eye-callout eye-callout-${calloutOf(node)}">`, node, css('--callout', colourOf(node)))
+        + span('eye-callout-label', `<span>${escapeHtml(naming(node) || words(node.words))}</span>${span('eye-sw-chips', chips(said))}`);
+}
+// HTML's headings, which on paper that holds structure head what follows them, as a section's heading does.
+const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+const isHeading = node => !elements(node).length && HEADINGS.includes(node.name);
 // Tags drawn on their own, never packed into boxes beside other values.
-const SOLO = new Set(['button', 'hr', ...Object.keys(LINES)]);
+const SOLO = new Set(['button', 'hr', ...HEADINGS, ...Object.keys(LINES), ...Object.keys(CALLOUTS)]);
 
 const css = (property, value) => value && `${property}:${value}`;
 const colourOf = ({ attrs }) => safeColour(attrs.color ?? attrs.colour);
 /** An element's align, as CSS. */
 const alignOf = ({ attrs }) => css('text-align', safeAlign(attrs.align ?? attrs['text-align']));
 /** The same, for a heading, whose name and lozenges are laid out side by side. */
-const justifyOf = ({ attrs }) => css('justify-content', safeAlign(attrs.align ?? attrs['text-align']));
+const justifyOf = ({ attrs }) => css('justify-content', safeAlign(attrs.align ?? attrs['text-align']).replace('justify', ''));
 const coloured = (node, value) => withStyle(span('eye-sw-value', value), css('color', colourOf(node)));
 /** Attributes that are read as a look. A color or align that is only a fact about the thing (color="roan") is not one. */
 const lookKeys = ({ attrs }) => Object.keys(attrs).filter(key => key === 'style' || key === 'class'
@@ -122,11 +137,15 @@ const isGauge = node => node && isBar(node) && gaugeOf(node);
 
 /** A bar; with chart="ring" (or "donut") drawn round, its count in the hole; with chart="column" (or "vertical") standing up. */
 // Classes the stylesheet draws, as eye-x-name: effects for any box, and themes for a screen.
-export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'inline', 'stacked', 'breadcrumb', 'hud', 'dashboard', 'terminal']);
+export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'uppercase', 'cursive', 'inline', 'stacked', 'breadcrumb', 'hud', 'dashboard', 'terminal',
+    'text-start', 'text-center', 'text-end', 'text-justify']);
 export const classNames = attrs => (attrs.class ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 /** The built-in classes a tag asks for, as the classes to put on its box. */
 // A word a model may write for a look, never taught: in web code a console is a text terminal.
-const LOOK_ALIAS = { console: 'terminal', path: 'breadcrumb', trail: 'breadcrumb' };
+const LOOK_ALIAS = { console: 'terminal', path: 'breadcrumb', trail: 'breadcrumb', script: 'cursive',
+    smallcaps: 'caps', 'small-caps': 'caps', 'text-uppercase': 'uppercase',
+    // Bootstrap's and Tailwind's names for where text stands, and the plain words.
+    'text-left': 'text-start', 'text-right': 'text-end', center: 'text-center', centered: 'text-center', justify: 'text-justify', justified: 'text-justify' };
 export const builtIns = attrs => [...new Set(classNames(attrs).map(name => LOOK_ALIAS[name] ?? name).filter(name => BUILT_INS.has(name)))].map(name => `eye-x-${name}`);
 
 /**
@@ -174,8 +193,8 @@ const valueOf = node => node.crumbs
 // Styles defined by <styles> anywhere in the open chat, set before drawing, and the named styles of the screen
 // being drawn: the chat's with the screen's own on top. CSS by lower-case name.
 let chatStyles = new Map();
-/** @param {Map<string, string>} styles From stylesInChat. */
-export const setChatStyles = styles => { chatStyles = styles; };
+/** @param {Map<string, string>} styles From stylesInChat. An object's own box reads them too, before any screen is drawn. */
+export const setChatStyles = styles => { chatStyles = named = styles; };
 /** The names of the chat's styles, lower-case. */
 export const chatStyleNames = () => [...chatStyles.keys()];
 let named = chatStyles;
@@ -240,9 +259,11 @@ function bar(node) {
 function draw(node, listed, sectionStyle, widths) {
     if (isBar(node)) return bar(node);
     if (node.name === 'hr') return `${look('<span class="eye-sw-rule">', node, css('border-color', colourOf(node)))}</span>`;
+    if (isHeading(node)) return `${look('<span class="eye-sw-heading">', node, alignOf(node), css('color', colourOf(node)))}${html(textOf(node))}</span>`;
     if (lineOf(node)) return `${look(`<span class="eye-sw-line eye-${lineOf(node)}">`, node, alignOf(node), css('color', colourOf(node)))}${html(textOf(node))}</span>`;
     const inside = elements(node);
     const text = textOf(node);
+    if (calloutOf(node)) return `${calloutHead(node)}${span('eye-callout-text', inside.length ? drawMixed(node.children, sectionStyle, widths) : html(text))}</span>`;
     if (inside.length) {
         const first = node.children.indexOf(inside[0]);
         const before = node.children.slice(0, first).join('').trim();

@@ -4,6 +4,9 @@
 //
 // @typedef {object} Store
 // @property {Record<string, string>} colors    Picked colour by normalised contact name.
+// @property {string} [you]                     The colour picked for the user's own bubbles, as hex.
+// @property {Picks} [fonts, looks, kinds]      This chat's faces and colours, over the reader's for every chat;
+//                                              the extension's settings hold those, in the same shape.
 // @property {Record<string, string>} aliases   The person a name belongs to, by normalised name: both are keys.
 //                                              Never a chain: a person is not itself an alias.
 // @property {Record<string, string>} icons     Picked icon by normalised app name: "fa-camera", or an emoji.
@@ -16,6 +19,9 @@
 //                                              to the person being played, not to the chat's character.
 // @property {Record<string, string>} names     Names seen in a character's chats, by normalised name, as
 //                                              written. Only kept when a character's chats share a set.
+// @typedef {{fonts?: Record<string, string>, looks?: Record<string, string>,
+//   kinds?: Record<string, {face?: string, paper?: string, ink?: string}>}} Picks
+//   fonts: a face by way of writing. looks: a colour by look. kinds: a face and colours by kind of paper or sign.
 // @typedef {{accounts: string[], handles: Record<string, string>}} Persona
 //   accounts: every handle sent as. handles: the one last used on each app, by normalised app name.
 
@@ -124,6 +130,8 @@ export function mergeStores(into, from) {
     complete(into);
     complete(from);
     Object.assign(into.colors, from.colors);
+    if (from.you) into.you = from.you;
+    Object.assign(into, layerPicks(into, from));
     for (const [key, main] of Object.entries(from.aliases)) linkAlias(into, key, main);
     // A name with a colour in one set may be an alias in the other.
     for (const [key, main] of Object.entries(into.aliases)) giveColour(into.colors, key, main);
@@ -137,6 +145,17 @@ export function mergeStores(into, from) {
     }
     for (const [key, name] of Object.entries(from.names)) into.names[key] ??= name;
     return into;
+}
+
+/**
+ * Faces and colours with `over` laid on `under`: what `over` picks wins, field by field, and what it leaves
+ * comes from `under`. This chat's over the reader's for every chat, or one set's over another's when they merge.
+ * @param {Picks} under @param {Picks} over @returns {Required<Picks>}
+ */
+export function layerPicks(under = {}, over = {}) {
+    const kinds = { ...under.kinds };
+    for (const [key, pick] of Object.entries(over.kinds ?? {})) kinds[key] = { ...kinds[key], ...pick };
+    return { fonts: { ...under.fonts, ...over.fonts }, looks: { ...under.looks, ...over.looks }, kinds };
 }
 
 /** A separate copy of a set, so changing one never changes the other. */

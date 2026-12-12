@@ -71,10 +71,10 @@ export function exactColour(value = '') {
     return CSS_COLOURS.has(name) || name === 'transparent' || name === 'currentcolor' ? name : safeColour(value, true);
 }
 
-/** Where the model asked for text to stand, as a text-align value: left, center or right. Otherwise ''. */
+/** Where the model asked for text to stand, as a text-align value: left, center, right or justify. Otherwise ''. */
 export function safeAlign(value = '') {
-    const text = value.trim().toLowerCase().replace('centre', 'center');
-    return /^(?:left|center|right)$/.test(text) ? text : '';
+    const text = value.trim().toLowerCase().replace('centre', 'center').replace(/^(center|justifi?)(?:ed)?$/, (_, w) => w === 'center' ? w : 'justify');
+    return /^(?:left|center|right|justify)$/.test(text) ? text : '';
 }
 
 // A Font Awesome icon, as a model writes one: the web's own <i class="fa-solid fa-anchor"></i>, or the shortcode
@@ -94,21 +94,84 @@ export const icons = s => s.replace(ICON, (whole, double, single, short) => {
 /** The icons drawn in some HTML, by their Font Awesome names. */
 export const iconsDrawn = html => [...new Set([...html.matchAll(/\beye-icon-(fa-[a-z0-9-]+)/g)].map(m => m[1]))];
 
-// Markdown is not parsed inside an HTML block, so the two marks a model reaches for are converted here.
+// Markdown is not parsed inside an HTML block, so what a model writes of it is converted here.
 // An italic star opens before a word and closes after one, so "* item" is a list's bullet, not emphasis.
-export const inlineMarks = s => quoteSafe(icons(s)
-    .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
-    .replace(/\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '<i>$1</i>'));
+// Code is shown as written, with no marks made inside it. A link goes only to the web or to an address.
+const INLINE_CODE = /(`+)([^`\n]+?)\1(?!`)/g;
+const LINK = /\[([^\]\n]+)\]\(\s*((?:https?:\/\/|mailto:)[^\s)]+)\s*\)/g;
+export const inlineMarks = s => {
+    const code = [];
+    const marked = icons(s.replace(INLINE_CODE, (_, ticks, text) => `\uE200${code.push(text.trim()) - 1}\uE201`))
+        .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+        .replace(/\*(?!\s)([^*\n]+?)(?<!\s)\*/g, '<i>$1</i>')
+        .replace(/~~(?!\s)([^~\n]+?)(?<!\s)~~/g, '<s>$1</s>')
+        .replace(LINK, (_, text, url) => `<a href="${url.replace(/"/g, '%22')}" target="_blank" rel="noopener">${text}</a>`);
+    return quoteSafe(marked.replace(/\uE200(\d+)\uE201/g, (_, i) => `<code>${escapeHtml(code[i])}</code>`));
+};
+
+/** Callouts, as GitHub's Markdown has them, by the words a model writes for each: notice (or info), tip (or hint),
+ *  important, warning (or alert) and caution (or danger). */
+export const CALLOUTS = { notice: 'note', info: 'note', tip: 'tip', hint: 'tip', important: 'important',
+    warning: 'warning', alert: 'warning', caution: 'caution', danger: 'caution' };
+// In Markdown, > [!NOTE] is GitHub's own word, and means nothing else there.
+const MD_CALLOUTS = { ...CALLOUTS, note: 'note' };
 
 // A Markdown list item: its indent, its bullet or number, and its text.
 const ITEM = /^([ \t]*)([-*+•]|\d{1,9}[.)])[ \t]+(.*)$/;
-/** Text in lines, as HTML: a Markdown list is a list, nested by its indent, and any other line ends in a break. */
+const HEADING = /^[ \t]*(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
+const RULE = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const QUOTE = /^[ \t]*>[ \t]?(.*)$/;
+const CALLOUT = /^\[!(\w+)\][+-]?[ \t]*(.*)$/;
+const TABLE_RULE = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+const cells = line => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
+/** A Markdown table: its head, the rule under it that says how each column is aligned, and its rows. */
+function table(head, rule, rows) {
+    const align = cells(rule).map(c => c.endsWith(':') ? (c.startsWith(':') ? 'center' : 'right') : c.startsWith(':') ? 'left' : '');
+    const row = (tag, line) => `<tr>${cells(line).map((cell, i) => `<${tag}${align[i] ? ` style="text-align:${align[i]}"` : ''}>${cell}</${tag}>`).join('')}</tr>`;
+    return `<table><thead>${row('th', head)}</thead><tbody>${rows.map(line => row('td', line)).join('')}</tbody></table>`;
+}
+/** A Markdown quote, or GitHub's callout if it opens with one, as > [!WARNING]: a box with its word as its label. */
+function quote(text) {
+    const [first, ...rest] = text.split('\n');
+    const callout = first.match(CALLOUT);
+    const level = callout && Object.hasOwn(MD_CALLOUTS, callout[1].toLowerCase()) && MD_CALLOUTS[callout[1].toLowerCase()];
+    if (!level) return `<blockquote>${lines(text)}</blockquote>`;
+    const word = callout[2] || callout[1][0].toUpperCase() + callout[1].slice(1).toLowerCase();
+    return `<span class="eye-callout eye-callout-${level}"><span class="eye-callout-label"><span>${word}</span></span>${span('eye-callout-text', lines(rest.join('\n')))}</span>`;
+}
+/** Text in lines, as HTML: a Markdown list is a list, nested by its indent, and any other line ends in a break.
+ *  Headings, rules, quotes, GitHub's callouts and tables are drawn as Markdown draws them. */
 export function lines(text) {
     let html = '';
     let plain = false;
     const open = [];
     const closeTo = indent => { while (open.length && open.at(-1).indent > indent) html += `</li></${open.pop().tag}>`; };
-    for (const line of text.split(/\r?\n/)) {
+    const all = text.split(/\r?\n/);
+    // A block stands on lines of its own, so the blank lines around it are not breaks as well.
+    let afterBlock = false;
+    const block = made => { closeTo(-1); html = html.replace(/(?:<br>)+$/, '') + made; plain = false; afterBlock = true; };
+    for (let i = 0; i < all.length; i++) {
+        const line = all[i];
+        if (afterBlock && !line.trim()) continue;
+        afterBlock = false;
+        const heading = line.match(HEADING);
+        if (heading) { block(`<h${heading[1].length}>${heading[2]}</h${heading[1].length}>`); continue; }
+        if (RULE.test(line)) { block('<hr>'); continue; }
+        if (QUOTE.test(line)) {
+            const quoted = [];
+            for (; i < all.length && QUOTE.test(all[i]); i++) quoted.push(all[i].match(QUOTE)[1]);
+            i--;
+            block(quote(quoted.join('\n')));
+            continue;
+        }
+        if (line.includes('|') && TABLE_RULE.test(all[i + 1] ?? '') && all[i + 1].includes('-')) {
+            const rule = all[i + 1];
+            const rows = [];
+            for (i += 2; i < all.length && all[i].includes('|') && all[i].trim(); i++) rows.push(all[i]);
+            i--;
+            block(table(line, rule, rows));
+            continue;
+        }
         const item = line.match(ITEM);
         if (!item) {
             closeTo(-1);

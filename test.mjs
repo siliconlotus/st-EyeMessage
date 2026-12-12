@@ -1,9 +1,9 @@
 // Checks for render.js. Run with:  node test.mjs
 import assert from 'node:assert/strict';
-import { emptyStore, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy, personOf, linkAlias, unlinkAlias } from './store.js';
+import { emptyStore, layerPicks, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy, personOf, linkAlias, unlinkAlias } from './store.js';
 import { parseTree, structuredBody, stylesInChat, stylesForReply, setChatStyles } from './structure.js';
 import { safeColour, allowOutsideImages } from './html.js';
-import { channelsIn, channelKey, mergeChatBlocks, ANY_CHANNEL, conversationsIn, wrapThreads } from './render.js';
+import { channelsIn, channelKey, mergeChatBlocks, ANY_CHANNEL, conversationsIn, wrapThreads, youRule, lookRules, LOOK_COLOURS, KIND_ROWS, kindRules } from './render.js';
 import { renderArtifacts, expandShorthand, typedHandles, commandToTag, splitCommands, clockTime, namesIn, collectContacts, hueOf, normaliseName, autoHex, overrideRule, pickRules, appsIn, readIcon, iconRule, HUES, TAGS, TAG_LABELS, instructionFor } from './render.js';
 const INSTRUCTION = instructionFor(TAGS); // everything switched on
 
@@ -202,7 +202,7 @@ assert.equal(panels(renderArtifacts('<sms from="Mara">a</sms>\n<sms from="Mara">
     assert.equal(renderArtifacts(fenced), fenced, 'nor in a fenced block or a double-backtick span');
     assert.deepEqual(collectContacts(fenced), [], 'and nobody in one is listed');
     const inside = renderArtifacts('<email from="Frank">run `ls <dir>` first</email>');
-    assert.ok(inside.includes('run `ls &lt;dir&gt;` first') || inside.includes('run `ls <dir>` first'), 'code inside a tag is kept');
+    assert.ok(inside.includes('run <code>ls &lt;dir&gt;</code> first'), 'code inside a tag is kept, as code');
     assert.ok(!inside.includes('\u0001'));
     const whole = 'Check her reply to `<sms to="Gina">bring the ladder</sms>` first.\n<thread><sms from="Gina">done</sms></thread>';
     const wholeDrawn = renderArtifacts(whole, new Set(['alice']), 'Alice');
@@ -978,12 +978,12 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
 // ---- a document and a sign are built like a screen, and change only its defaults ----
 {
     const doc = renderArtifacts('<document from="A">x</document>');
-    assert.ok(doc.includes('eye-document eye-surface') && doc.includes('eye-printed"'), 'a document is a surface, printed unless it says otherwise');
+    assert.ok(doc.includes('eye-document eye-surface') && doc.includes('eye-printed"') && !doc.includes('eye-made'), 'a document is a surface, printed unless it says otherwise');
     assert.equal(renderArtifacts('<letter from="Mara">Hi</letter>'), renderArtifacts('<document from="Mara" class="letter">Hi</document>'), '<letter> is a document of the letter kind');
     assert.ok(renderArtifacts('<letter from="Mara">Hi</letter>').includes('eye-hand"'), 'which is written by hand');
-    assert.ok(renderArtifacts('<document from="A" class="letter typed">x</document>').includes('eye-typed"'), 'unless a maker says otherwise');
-    assert.ok(renderArtifacts('<document from="A" class="handwritten">x</document>').includes('eye-hand"'), 'and a maker needs no kind');
-    assert.ok(renderArtifacts('<document from="A" class="typed handwritten">x</document>').includes('eye-hand"'), 'the last maker named wins');
+    assert.ok(renderArtifacts('<document from="A" class="letter typed">x</document>').includes('eye-typed eye-made"'), 'unless a maker says otherwise, and the reader\'s face for letters gives way');
+    assert.ok(renderArtifacts('<document from="A" class="handwritten">x</document>').includes('eye-hand eye-made"'), 'and a maker needs no kind');
+    assert.ok(renderArtifacts('<document from="A" class="typed handwritten">x</document>').includes('eye-hand eye-made"'), 'the last maker named wins');
     const form = renderArtifacts('<document title="Form 66-B"><applicant>Parsons</applicant><hp value="4" max="8"/></document>');
     assert.ok(form.includes('eye-sw-row') && form.includes('eye-sw-bar'), 'a document holds structure');
     const letter = renderArtifacts('<letter from="Bo"><greeting>Dear Ann,</greeting> I hope you are well.</letter>');
@@ -1030,8 +1030,8 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
 {
     const receipt = renderArtifacts('<receipt from="Harbour Café">Tea  2.10</receipt>');
     assert.ok(receipt.includes('eye-k-receipt') && receipt.includes('eye-till"'), 'a receipt is a till roll');
-    assert.ok(renderArtifacts('<receipt class="handwritten">x</receipt>').includes('eye-k-receipt eye-hand"'), 'which a maker may still write by hand');
-    assert.ok(renderArtifacts('<document class="till">x</document>').includes('eye-till"'), 'and till is a maker of its own');
+    assert.ok(renderArtifacts('<receipt class="handwritten">x</receipt>').includes('eye-k-receipt eye-hand eye-made"'), 'which a maker may still write by hand');
+    assert.ok(renderArtifacts('<document class="till">x</document>').includes('eye-till eye-made"'), 'and till is a maker of its own');
     assert.ok(renderArtifacts('<chalkboard>Soup of the day</chalkboard>').includes('eye-sign eye-surface eye-in eye-k-chalkboard'), 'a chalkboard is a sign with a look');
     const scroll = renderArtifacts('<parchment title="Decree"><bearer>Ann</bearer></parchment>');
     assert.ok(scroll.includes('eye-document') && scroll.includes('eye-k-parchment') && scroll.includes('eye-sw-row'), 'parchment is paper that holds structure');
@@ -1043,6 +1043,49 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(letter.includes('eye-signature">Ann</span>'), 'and a signature is one');
     const sealed = renderArtifacts('<parchment class="handwritten"><letterhead>Office</letterhead><bearer>Ann</bearer><signature>Cassian</signature></parchment>');
     assert.ok(sealed.includes('<span class="eye-sw-line eye-header">Office</span>') && sealed.includes('<span class="eye-sw-line eye-signature">Cassian</span>'), 'on paper that holds structure they are lines, not rows');
+    // An HTML heading heads what follows it, as a section's heading does, rather than being a row labelled H3.
+    const parts = renderArtifacts('<document title="T"><h3 color="red">Part two</h3><clause>One</clause><clause>Two</clause></document>');
+    assert.ok(/<span class="eye-sw-heading" style="color:[^"]+">Part two<\/span>/.test(parts) && !parts.includes('>H3<'), 'an h3 is a heading, not a row');
+    // Callouts, as GitHub draws them: a level for each tag, which a class, type or level can override.
+    const callouts = renderArtifacts('<document title="T"><notice badge="MANDATORY">Read before third mark</notice><alert type="danger">Hot</alert><tip class="important">Ask</tip><warning><cause>Chalk</cause></warning><constructor>x</constructor></document>');
+    assert.ok(callouts.includes('<span class="eye-callout eye-callout-note"><span class="eye-callout-label"><span>Notice</span><span class="eye-sw-chips"><span class="eye-sw-chip eye-sw-badge">MANDATORY</span></span></span><span class="eye-callout-text">Read before third mark</span></span>'), 'a notice is a note-level callout, its badge on its label');
+    assert.ok(callouts.includes('eye-callout-caution"><span class="eye-callout-label"><span>Alert</span></span>'), 'a type naming a level sets it, and is not shown again');
+    assert.ok(callouts.includes('eye-callout-important"'), 'so does a class');
+    assert.ok(/eye-callout-warning"><span class="eye-callout-label"><span>Warning<\/span><\/span><span class="eye-callout-text">.*Chalk/.test(callouts), 'a callout may hold tags');
+    assert.ok(!callouts.includes('function'), 'nothing is read off the object itself');
+    assert.ok(renderArtifacts('<letter>Dear Bo,\n<caution>Burn this.</caution></letter>').includes('<span class="eye-callout eye-callout-caution"><span class="eye-callout-label"><span>Caution</span></span><span class="eye-callout-text">Burn this.</span></span>'), 'in writing, a callout is a box too');
+    // Markdown inside an object is drawn as Markdown draws it.
+    const md = renderArtifacts('<page># Canto I\nUse `<b>*x*</b>` and ~~old~~ [site](https://example.com), not [this](javascript:alert(1)).\n\n---\n\n> plain\n> two\n\n> [!WARNING]\n> Do **not** read aloud.\n\n| Name | Cost |\n|:--|--:|\n| Salt | 3 |\n\nafter</page>');
+    assert.ok(md.includes('<span class="eye-body"><h1>Canto I</h1>Use <code>&lt;b&gt;*x*&lt;/b&gt;</code> and <s>old</s> <a href="https://example.com" target="_blank" rel="noopener">site</a>, not [this](javascript:alert(1)).<hr><blockquote>plain<br>two</blockquote>'), 'headings, code as written, strikethrough, web links only, rules and quotes, with no breaks around them');
+    assert.ok(md.includes('<span class="eye-callout eye-callout-warning"><span class="eye-callout-label"><span>Warning</span></span><span class="eye-callout-text">Do <b>not</b> read aloud.</span></span>'), 'GitHub\'s callout is a callout');
+    assert.ok(md.includes('<table><thead><tr><th style="text-align:left">Name</th><th style="text-align:right">Cost</th></tr></thead><tbody><tr><td style="text-align:left">Salt</td><td style="text-align:right">3</td></tr></tbody></table>after'), 'a table, its columns aligned as its rule says');
+    assert.ok(renderArtifacts('<page>* * *\n* item</page>').includes('<hr><ul><li>item</li></ul>'), 'a rule of stars is not a list');
+    assert.ok(renderArtifacts('<sms from="Bo">> [!NOTE] Heads up\n> late</sms>').includes('<span class="eye-callout eye-callout-note"><span class="eye-callout-label"><span>Heads up</span></span>'), 'in a message too, with its own label');
+    // Writing is aligned whole, as text-align aligns all an element holds; a form only its title. Justify is a value.
+    assert.ok(renderArtifacts('<poem title="O" align="center">Line\nline</poem>').includes('eye-k-poem eye-printed" style="--title-align:center;text-align:center">'), 'a poem is printed writing, aligned whole');
+    assert.ok(renderArtifacts('<page align="justified" title="T">x</page>').includes('style="text-align:justify"><span class="eye-title">T</span>'), 'justify, or justified, is a value, and a title keeps its place');
+    assert.ok(renderArtifacts('<document align="center"><a1>x</a1></document>').includes('style="--title-align:center"><span'), 'on a form, align is its title\'s');
+    assert.ok(renderArtifacts('<letter class="text-right">x</letter>').includes('eye-x-text-end') && renderArtifacts('<verse class="justify">x</verse>').includes('eye-x-text-justify'), 'Bootstrap\'s and Tailwind\'s names, and the plain words, are looks');
+    // A footer is printed too, and a subtitle goes with the title, aligned as it is.
+    const handbook = renderArtifacts('<document title="Local 69" align="center"><subtitle>Bylaws</subtitle><section_1>Art. 4</section_1><footer class="smallcaps">In Solidarity</footer></document>');
+    assert.ok(handbook.includes('<span class="eye-sw-line eye-subtitle">Bylaws</span>'), 'a subtitle is a line, not a row');
+    assert.ok(handbook.includes('<span class="eye-foot"><span class="eye-run eye-footer eye-x-caps">In Solidarity</span></span>'), 'a footer is a line at the foot, and smallcaps is caps');
+
+    // Pages and books: a running head, the writing, footnotes and a footer at the foot, and the folio under them.
+    const page = renderArtifacts('<page number="47" title="Of Chalk">He died in 1822<footnote>Some say 1823.</footnote>, they say[^a], again[^a].\n<footer>Draft</footer>\n<footnote>* Smudged.</footnote>\n\n[^a]: Ibid.\n[^b]: Unread.</page>');
+    assert.ok(page.includes('<span class="eye-body">He died in 1822<sup class="eye-fn-ref">1</sup>, they say<sup class="eye-fn-ref">2</sup>, again<sup class="eye-fn-ref">2</sup>.</span>'), 'a footnote leaves a numbered mark, and Markdown\'s are numbered with them');
+    assert.ok(page.includes('<span class="eye-foot"><span class="eye-footnotes"><span class="eye-footnote"><sup class="eye-fn-mark">1</sup> Some say 1823.</span><span class="eye-footnote"><sup class="eye-fn-mark">2</sup> Ibid.</span><span class="eye-footnote"><sup class="eye-fn-mark">*</sup> Smudged.</span><span class="eye-footnote"><sup class="eye-fn-mark">b</sup> Unread.</span></span><span class="eye-run eye-footer">Draft</span><span class="eye-folio">47</span></span>'),
+        'at the foot: the notes in order, one with its own mark as written, then the footer, then the folio');
+    assert.ok(!renderArtifacts('<document number="66">Form</document>').includes('eye-folio'), 'on other paper a number is not a page number');
+    assert.ok(renderArtifacts('<memo>Text<page_number>3</page_number></memo>').includes('<span class="eye-folio">3</span>'), 'but a page number tag is, on any paper');
+    const book = renderArtifacts('<book title="Of Chalk" class="typed"><page>One.</page>\nA thumbprint.\n<page title="Two">Two.</page><page number="9">Nine.</page><page>Ten.</page></book>');
+    assert.ok(book.startsWith('\n\n<div class="eye-book"><span class="eye-book-blank"></span><div class="eye eye-document eye-surface eye-in eye-k-page eye-typed eye-made"><span class="eye-title">Of Chalk</span>'), 'a book of pages is one object, and page 1 opens on the right');
+    assert.ok(book.includes('<span class="eye-note">A thumbprint.</span>') && book.includes('<span class="eye-title">Two</span><span class="eye-body">Two.</span><span class="eye-foot"><span class="eye-folio">2</span>'), 'text between pages is a note, and a page may have its own head');
+    assert.ok(book.includes('<span class="eye-folio">9</span>') && book.includes('<span class="eye-folio">10</span>'), 'pages are numbered on from the one before');
+    assert.ok(!renderArtifacts('<book><page number="47">x</page><page>y</page></book>').includes('eye-book-blank'), 'any other first page is on the left');
+    assert.ok(renderArtifacts('<book title="Of Chalk">Only prose.</book>').includes('eye-k-book'), 'a book of prose is one page');
+    assert.ok(handbook.includes('--title-align:center'), 'the paper carries its title\'s align for the subtitle');
+    assert.ok(renderArtifacts('<letter>Hi.<footer>Hartwell &amp; Co.</footer></letter>').includes('<span class="eye-run eye-footer">'), 'a footer in writing is a line, not HTML');
     assert.ok(!sealed.includes('eye-sw-cell'), 'never packed into boxes beside short values');
     assert.ok(renderArtifacts('<screen><header><name>X</name></header></screen>').includes('eye-sw-heading">Header'), 'a header that holds tags is still a section');
 }
@@ -1111,7 +1154,7 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
 // ---- buttons and rules ----
 {
     const sw = renderArtifacts('<screen title="Purge"><prompt>Delete all logs?</prompt><hr><warning>This cannot be undone.</warning><actions><button color="red">Delete</button><button>Cancel</button><button disabled>Archive</button></actions></screen>');
-    assert.ok(sw.includes('</span><span class="eye-sw-rule"></span><span class="eye-sw-row"><span class="eye-sw-label">Warning</span>'), 'an hr is a rule, and leaves nothing after it inside it');
+    assert.ok(sw.includes('</span><span class="eye-sw-rule"></span><span class="eye-callout eye-callout-warning">'), 'an hr is a rule, and leaves nothing after it inside it');
     assert.ok(sw.includes('<span class="eye-sw-buttons"><span class="eye-sw-button" style="color:'), 'buttons next to each other are a row');
     assert.ok(sw.includes('>Delete</span><span class="eye-sw-button">Cancel</span><span class="eye-sw-button eye-sw-disabled">Archive</span></span>'), 'each its words, and disabled is greyed');
     assert.ok(!sw.includes('eye-sw-cell'), 'buttons are not cells');
@@ -1160,7 +1203,7 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
     assert.ok(body.includes('<span class="eye-sw-inline"><span class="eye-sw-field"><span class="eye-sw-label">AGE</span><span class="eye-sw-value">41</span></span><span class="eye-sw-field"><span class="eye-sw-label">Build</span><span class="eye-sw-value">Dadbod</span><span class="eye-sw-chip eye-sw-badge">soft</span></span></span>'), 'an inline group\'s fields are one strip, labels and values, modifiers kept');
     assert.ok(body.includes('</span><span class="eye-sw-rows"><span class="eye-sw-bar"') && body.includes('<span class="eye-sw-note">Quiet.</span>'), 'a bar among them is drawn as usual, and text is a note');
     assert.ok(!structuredBody('<body><age>41</age><build>Dadbod</build></body>').includes('eye-sw-inline'), 'without the class, fields are boxes as before');
-    assert.ok(instructionFor(['screen']).includes('caps, inline, stacked'), 'the model is told of them among the looks');
+    assert.ok(instructionFor(['screen']).includes('caps, uppercase, inline, stacked'), 'the model is told of them among the looks');
     assert.ok(structuredBody('<body class="inline stacked"><age>41</age></body>').includes('eye-sw-cell eye-sw-boxed eye-x-inline eye-x-stacked"><span class="eye-sw-heading">Body</span><span class="eye-sw-inline">'), 'stacked rides on the inline strip');
 }
 
@@ -1208,6 +1251,93 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.equal(icons('<i class="note"></i> <i>so</i> at 13:17Z'), '<i class="note"></i> <i>so</i> at 13:17Z', 'other <i>s and times are left alone');
     const drawn = structuredBody('<t><path class="breadcrumb">:fa-instagram: / @username</path><post by=":fa-user: Bob">Hi <i class="fa-solid fa-heart"></i></post></t>');
     assert.deepEqual(iconsDrawn(drawn).sort(), ['fa-heart', 'fa-instagram', 'fa-user'], 'in a level, a lozenge and a value');
+}
+
+// ---- faces: picked by the reader, or named by a style, and fetched from Google ----
+{
+    const { LIBRARY, FAMILIES, SLOTS, facesIn, faceRules, facesNamed, isWebFace, sizedFaces, asPreview, previewName, cleanName } = await import('./fonts.js');
+    assert.equal(new Set(LIBRARY.map(face => face.name)).size, LIBRARY.length, 'each face is listed once');
+    for (const slot of SLOTS) assert.ok(slot.families.every(family => FAMILIES.includes(family)) && facesIn(slot.families).length, `${slot.label} opens on faces`);
+    assert.deepEqual(facesIn(['Handwriting', 'Script']).filter(face => face.name === 'Mrs Saint Delafield').length, 1, 'a face in two families is suggested once');
+
+    assert.equal(faceRules({ hand: 'Mrs Saint Delafield', printed: 'EB Garamond', till: '' }),
+        ':root { --eye-face-hand: "Mrs Saint Delafield", var(--eye-default-hand); --eye-leading-hand: 2.1; --eye-face-printed: "EB Garamond", var(--eye-default-printed); }',
+        'a pick goes before its default, with its own line spacing; an empty one is no pick');
+    assert.equal(faceRules({ hand: '"}; body { display: none' }), ':root { --eye-face-hand: "body display none", var(--eye-default-hand); }', 'a typed name cannot end the rule');
+    assert.equal(faceRules({}), '');
+    const letter = renderArtifacts('<letter from="Anne" class="script">Yours ever</letter>');
+    assert.ok(letter.includes(' eye-x-cursive ') && letter.includes(' eye-hand"'), 'script is cursive: a joined hand, on top of the letter\'s own');
+    assert.ok(renderArtifacts('<note from="J">Back at six.\n<ps class="cursive">P.S. burn this</ps></note>').includes('<span class="eye-run eye-x-cursive">P.S. burn this'), 'and on one line in a note');
+    assert.ok(renderArtifacts('<note from="J">Back <span class="cursive">soon</span></note>').includes('<span class="cursive">soon'), 'HTML keeps its class, which the stylesheet reads in an object');
+    assert.ok(instructionFor(['document']).includes('stacked, cursive'), 'the model is told of it');
+    setChatStyles(stylesInChat([{ mes: '<styles><ladyx>font-family:"Mrs Saint Delafield"</ladyx></styles>' }]));
+    const hers = renderArtifacts('<letter from="Lady X" class="ladyx">Dearest</letter>');
+    assert.ok(hers.includes('style="font-family:&quot;Mrs Saint Delafield&quot;"'), 'a character\'s style reaches a letter with no structure in it');
+    assert.deepEqual(facesNamed(hers), ['Mrs Saint Delafield'], 'and its face is fetched');
+    assert.equal(cleanName('  Grenze   Gotisch '), 'Grenze Gotisch');
+
+    assert.ok(isWebFace('Grenze Gotisch') && isWebFace('Caveat'));
+    assert.ok(!isWebFace('Georgia') && !isWebFace('helvetica neue') && !isWebFace('serif') && !isWebFace(''), 'system faces and generics are never fetched: Google answers some with its own');
+
+    setChatStyles(stylesInChat([{ mes: '<styles><brimstone>--element-label-font:"Grenze Gotisch",Georgia,serif;--element-font:\'IM Fell English\',Georgia</brimstone></styles>' }]));
+    const drawn = renderArtifacts('<screen title="Hull" class="brimstone"><hull>82%</hull><crew style="font-family: Georgia, serif">4</crew></screen>');
+    assert.deepEqual(facesNamed(drawn).sort(), ['Grenze Gotisch', 'IM Fell English'], 'the first face of each list a style names, not its fallbacks or a system face');
+    assert.deepEqual(facesNamed('<p style="color: red">x</p>'), []);
+    setChatStyles(new Map());
+
+    const sheet = "@font-face {\n  font-family: 'Grenze Gotisch';\n  src: url(a);\n}\n@font-face {\n  font-family: 'Caveat';\n  src: url(b);\n}";
+    assert.ok(sizedFaces(sheet).includes("size-adjust: 120%;\n  font-family: 'Grenze Gotisch'"), 'a face the library sizes is sized wherever it is used');
+    assert.ok(sizedFaces(sheet).includes("@font-face {\n  font-family: 'Caveat'"), 'one it does not is left as Google sends it');
+    assert.ok(asPreview(sheet).includes(`font-family: '${previewName('Caveat')}'`), 'preview letters load under a name of their own');
+}
+
+// ---- the reader's colours: the built-in looks, and their own bubble ----
+{
+    const css = (await import('node:fs')).readFileSync(new URL('./style.css', import.meta.url), 'utf8');
+    for (const { colours } of LOOK_COLOURS) for (const [key, , start] of colours) {
+        assert.ok(css.includes(start ? `var(--eye-${key}, ${start})` : `var(--eye-${key}, var(--SmartTheme`), `style.css reads --eye-${key} ahead of ${start ?? 'the theme'}`);
+    }
+    assert.equal(lookRules({}), '');
+    assert.equal(lookRules({ 'hud-shell': '#ff0000', 'paper': '#00ff00', 'hud-base': 'red; } body { x' }), ':root { --eye-hud-shell: #ff0000; }', 'only known looks, and only hex: a saved value cannot end the rule');
+    assert.equal(youRule('#f5e04a'), ':root { --eye-out-bg: #f5e04a; --eye-out-fg: #000000; --eye-out-name: #000000; }', 'black on a light bubble');
+    assert.ok(youRule('#202020').includes('--eye-out-fg: #ffffff'), 'white on a dark one');
+    assert.equal(youRule(undefined), '', 'no pick, the built-in blue');
+    assert.equal(mergeStores(emptyStore(), { ...emptyStore(), you: '#123456' }).you, '#123456', 'a merge carries your colour');
+    assert.equal(mergeStores({ ...emptyStore(), you: '#123456' }, emptyStore()).you, '#123456', 'and keeps it when the other set has none');
+}
+
+// ---- the reader's faces and colours for each kind: the kind, then its way of writing, then the default ----
+{
+    for (const row of KIND_ROWS) for (const word of row.words) {
+        const drawn = renderArtifacts(`<${row.tag} class="${word}">x</${row.tag}>`);
+        assert.ok(drawn.includes(`eye-k-${word}`) && (!row.maker || drawn.includes(`eye-${row.maker}"`)), `a ${word} is drawn as its row says`);
+    }
+    assert.deepEqual(KIND_ROWS.find(row => row.key === 'gravestone').words, ['gravestone', 'headstone', 'tombstone'], 'words for one thing share a row');
+    assert.ok(!KIND_ROWS.some(row => ['doc', 'paper', 'journal', 'blackboard'].includes(row.key)), 'and the plain words for paper have none');
+    const [face, colours] = kindRules({ letter: { face: 'Mrs Saint Delafield', paper: '#ffffff' } });
+    assert.equal(face, '.mes_text .custom-eye-document.custom-eye-k-letter:not(.custom-eye-made) { --eye-face-hand: "Mrs Saint Delafield", var(--eye-default-hand); --eye-leading-hand: 2.1; }', 'a letter\'s face replaces its hand, unless the message names a way of writing');
+    assert.equal(colours, '.mes_text .custom-eye-document.custom-eye-k-letter { --eye-paper: #ffffff; }');
+    assert.ok(kindRules({ memo: { face: 'Caveat' } })[0].includes('--eye-face-printed: "Caveat", var(--eye-default-printed); --eye-leading-printed: initial;'), 'a memo\'s replaces its print, at the usual spacing');
+    assert.deepEqual(kindRules({ gravestone: { face: 'Caveat', ink: '#000000' } }), ['.mes_text .custom-eye-sign.custom-eye-k-gravestone, .mes_text .custom-eye-sign.custom-eye-k-headstone, .mes_text .custom-eye-sign.custom-eye-k-tombstone { --eye-ink: #000000; }'], 'a sign takes colours only');
+    assert.deepEqual(kindRules({ letter: { paper: 'red; } body {', face: '"; } x {' }, nope: { paper: '#000000' } }),
+        ['.mes_text .custom-eye-document.custom-eye-k-letter:not(.custom-eye-made) { --eye-face-hand: "x", var(--eye-default-hand); --eye-leading-hand: initial; }'],
+        'only hex colours and a cleaned name, which cannot end the rule, for known kinds');
+}
+
+// ---- this chat's faces and colours over the reader's for every chat ----
+{
+    const every = { fonts: { hand: 'Caveat', printed: 'EB Garamond' }, looks: { 'hud-shell': '#ff0000' }, kinds: { letter: { face: 'Mrs Saint Delafield', paper: '#ffffff' } } };
+    const chat = { fonts: { hand: 'Indie Flower' }, kinds: { letter: { ink: '#000000' }, note: { paper: '#cfe8ff' } } };
+    assert.deepEqual(layerPicks(every, chat), {
+        fonts: { hand: 'Indie Flower', printed: 'EB Garamond' },
+        looks: { 'hud-shell': '#ff0000' },
+        kinds: { letter: { face: 'Mrs Saint Delafield', paper: '#ffffff', ink: '#000000' }, note: { paper: '#cfe8ff' } },
+    }, 'the chat wins field by field, a kind\'s fields included, and the rest comes from every chat');
+    assert.deepEqual(layerPicks(every, {}), { fonts: every.fonts, looks: every.looks, kinds: every.kinds }, 'a chat with none draws every chat\'s');
+    assert.deepEqual(layerPicks(undefined, undefined), { fonts: {}, looks: {}, kinds: {} });
+    const shared = mergeStores({ ...emptyStore(), fonts: { hand: 'Caveat' }, kinds: { letter: { face: 'Inspiration' } } }, { ...emptyStore(), ...chat });
+    assert.deepEqual([shared.fonts.hand, shared.kinds.letter], ['Indie Flower', { face: 'Inspiration', ink: '#000000' }], 'sharing merges the chat\'s into the character\'s, the chat\'s winning');
+    assert.equal(copyStore({ ...emptyStore(), ...chat }).kinds.note.paper, '#cfe8ff', 'and unsharing copies them');
 }
 
 console.log('ok: all checks passed');

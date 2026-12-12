@@ -1,6 +1,7 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
 import { escapeHtml, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
-import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames, LINES } from './structure.js';
+import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead } from './structure.js';
+import { cleanName, libraryFace } from './fonts.js';
 
 /**
  * The tags, each with the form shown to the model and what it is for.
@@ -92,7 +93,7 @@ export function instructionFor(tags = TAGS, { hud = false, styles = [] } = {}) {
 When someone in the scene reads or looks at a written or on-screen thing, give its words inside one of these tags, where a blockquote would otherwise go. Inside the tag go only the object's own words, in its writer's voice; narration stays outside. A turn in which nobody reads anything uses none.`,
         [...taught.map(tag => `- \`${TAG_GUIDE[tag][0]}\` ${TAG_GUIDE[tag][1]}`), kinds].filter(Boolean).join('\n'),
         [threads, messages && `{{user}}'s own messages appear in the history as \`<sms to="…">\` or \`<dm to="…">\`.`].filter(Boolean).join(' '),
-        surfaces.length && `${objects} nested tags of your own naming, one fact to a tag, and \`color\`, \`bg\`, \`align\`, \`style\` and \`class\` on any tag. Charts: \`chart=ring\`, \`column\` or \`segments\`, else a bar. Looks for \`class\`: banner, glow, pulse, blink, flicker, cut, brackets, scanlines, ticks, runes, caps, inline, stacked${has('screen') ? '; on a screen, also the themes hud, dashboard and terminal' : ''}. \`<styles>\` names your own CSS for the whole chat: define each style once, and never repeat it.`,
+        surfaces.length && `${objects} nested tags of your own naming, one fact to a tag, and \`color\`, \`bg\`, \`align\`, \`style\` and \`class\` on any tag. Charts: \`chart=ring\`, \`column\` or \`segments\`, else a bar. Looks for \`class\`: banner, glow, pulse, blink, flicker, cut, brackets, scanlines, ticks, runes, caps, uppercase, inline, stacked, cursive${has('screen') ? '; on a screen, also the themes hud, dashboard and terminal' : ''}. \`<styles>\` names your own CSS for the whole chat: define each style once, and never repeat it.`,
         surfaces.length && defined && `Styles already defined in this chat, to use with \`class\`: ${defined}.`,
         messages && `Example, ${has('sms') && has('dm') ? 'two conversations' : 'a conversation'} in one turn:\n${has('sms') ? 'Two people answer' : 'A friend answers'} while the kettle is still filling.\n${[has('sms') && SMS_EXAMPLE, has('dm') && DM_EXAMPLE].filter(Boolean).join('\n')}`,
         has('email') && `Example, an email:\n${EMAIL_EXAMPLE}`,
@@ -113,7 +114,7 @@ export const HUES = 24;
  *  that older chats still hold (system_window) is among them. */
 export const KINDS = {
     document: ['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'parchment', 'scroll', 'memo', 'report', 'contract',
-        'newspaper', 'poster', 'telegram', 'receipt', 'invoice', 'bill', 'ticket', 'doc', 'paper'],
+        'newspaper', 'poster', 'telegram', 'receipt', 'invoice', 'bill', 'ticket', 'doc', 'paper', 'page', 'book', 'poem', 'verse'],
     sign: ['placard', 'plaque', 'billboard', 'nameplate', 'noticeboard', 'chalkboard', 'blackboard',
         'whiteboard', 'neon', 'graffiti', 'gravestone', 'headstone', 'tombstone'],
     screen: ['hud', 'dashboard', 'terminal', 'console', 'status', 'stats', 'statblock', 'card', 'window', 'panel', 'monitor',
@@ -142,7 +143,7 @@ const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand', till: '
 const makerOf = words => words.map(w => MAKER[w]).filter(Boolean).at(-1)
     ?? words.map(w => KIND_MAKER[w]).find(Boolean) ?? 'printed';
 // Kinds that are written on, by hand or as prose: a tag inside one is a run of the writing, not a row of a form.
-const WRITING = new Set(['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'whiteboard', 'chalkboard', 'blackboard']);
+const WRITING = new Set(['letter', 'note', 'postcard', 'diary', 'journal', 'invitation', 'page', 'book', 'poem', 'verse', 'whiteboard', 'chalkboard', 'blackboard']);
 
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
 // a built-in look, a maker or an HTML element. Such a style still works as a class.
@@ -257,7 +258,7 @@ const VERBATIM = new Set(['code', 'pre', 'kbd', 'samp', 'script', 'style', 'text
 /** Writing with tags in it: an HTML element is markup and stays inline, taking `color` as well, for a model that
  *  writes <span color="red">. Any other tag is a run of the writing on a line of its own, never labelled, which
  *  may take color, style, class and align. <title> is read as writing: in a message it could only be hidden, and
- *  <header> as a letterhead, as <signature> is a signature: lines made apart from the writing. */
+ *  <header> and <footer> as printed lines, as <signature> is a signature: lines made apart from the writing. */
 function runsIn(raw) {
     return raw.replace(RUN, (whole, name, rawAttrs, inside) => {
         const a = parseAttrs(rawAttrs);
@@ -270,6 +271,9 @@ function runsIn(raw) {
             const style = colour ? withStyle('<x>', `color:${colour}`, a.style).slice(2, -1) : '';
             return `<${name}${colour ? rawAttrs.replace(COLOUR_OR_STYLE, '') : rawAttrs}${style}>${runsIn(inside)}</${name}>`;
         }
+        // A callout is a box in the writing, as on paper that holds structure.
+        const callout = { name: lower, words: name, attrs: a };
+        if (calloutOf(callout)) return `\u0002${calloutHead(callout)}<span class="eye-callout-text">${runsIn(inside.trim())}</span></span>\u0003`;
         const align = safeAlign(a.align ?? a['text-align']);
         const run = withStyle(`<span class="${['eye-run', line && `eye-${line}`, ...builtIns(a)].filter(Boolean).join(' ')}">`, colour && `color:${colour}`, align && `text-align:${align}`, ownCss(a));
         return `\u0002${run}${runsIn(inside.trim())}</span>\u0003`;
@@ -280,6 +284,63 @@ function runsIn(raw) {
 const writingHtml = raw => `<span class="eye-body">${lines(inlineMarks(runsIn(raw.trim()))
     .replace(/(?:\r?\n[ \t]*){2,}\u0002<span class="eye-run/g, '\u0002<span class="eye-run eye-gap')
     .replace(/\r?\n[ \t]*\u0002/g, '').replace(/\u0003[ \t]*\r?\n/g, '').replace(/[\u0002\u0003]/g, ''))}</span>`;
+/** A line of writing apart from the body, such as a footnote or a footer: its runs, its HTML, its marks. */
+const proseHtml = raw => lines(inlineMarks(runsIn(raw.trim()))).replace(/[\u0002\u0003]/g, '');
+
+/* ---- The foot of a page: footnotes, then the footer, then the folio, drawn there wherever they were written. ---- */
+const ATTRS = '((?:[^>"\']|"[^"]*"|\'[^\']*\')*)';
+const FOOTNOTE = `<footnote\\b${ATTRS}>([\\s\\S]*?)</footnote>`;
+const MD_NOTE = /^[ \t]*\[\^([^\]\s]+)\]:[ \t]*(.*)\r?\n?/gm;
+const FOOTER = new RegExp(`<footer\\b${ATTRS}>([^<]*)</footer>`, 'gi');
+const FOLIO_TAG = new RegExp(`<(folio|page_?number|page_?no)\\b${ATTRS}>([^<]*)</\\1>`, 'gi');
+// A footnote that brings its own mark, as one written at the foot does: "* Some say 1823.", "2. Ibid."
+const OWN_MARK = /^\s*(?:\*+|[†‡§¶‖#]+|\[\d+\]|\(\d+\)|\d+[.):]|[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/;
+// Placeholders in the body while it is drawn: where a numbered note's mark goes, and where something was taken out.
+const MARK = n => String.fromCharCode(0xE100 + n);
+const GONE = '\uE0FF';
+/** A page number, as an attribute of a page or a book. */
+const FOLIO_KEYS = ['number', 'page', 'folio', 'page_number', 'page-number', 'pagenumber', 'n'];
+const folioOf = a => FOLIO_KEYS.map(key => a[key]?.trim()).find(Boolean) ?? '';
+
+/**
+ * Takes out of a surface's body what goes at its foot: footnotes, as <footnote> or Markdown's [^1] with its
+ * [^1]: line, a <footer> of plain text, and a page number. A footnote written where it applies leaves a mark there,
+ * numbered in order; one that brings its own mark, or is never referred to, is set at the foot as written.
+ * @returns {{text: string, foot: string, marks: (html: string) => string}} The body without them, the foot, and
+ *  what puts the marks into the drawn body.
+ */
+function takeFoot(raw, folio = '') {
+    const notes = [];
+    const footers = [];
+    let count = 0;
+    const note = (mark, text) => notes.push(span('eye-footnote', `${mark ? `<sup class="eye-fn-mark">${escapeHtml(mark)}</sup> ` : ''}${proseHtml(text)}`));
+    const numbered = text => (note(String(++count), text), MARK(count));
+    const defs = new Map();
+    const given = new Map();
+    let text = raw.replace(MD_NOTE, (_, key, line) => (defs.set(key, line), ''))
+        .replace(new RegExp(`${FOOTNOTE}|\\[\\^([^\\]\\s]+)\\]`, 'gi'), (whole, rawAttrs, inside, key) => {
+            if (key !== undefined) {
+                if (!defs.has(key)) return whole;
+                if (!given.has(key)) given.set(key, numbered(defs.get(key)));
+                return given.get(key);
+            }
+            const a = parseAttrs(rawAttrs);
+            const written = inside.match(OWN_MARK)?.[0] ?? '';
+            const mark = a.n ?? a.id ?? a.mark ?? written.trim().replace(/^[[(]|[.):\]]$/g, '');
+            if (!mark) return numbered(inside);
+            // The mark is set as a mark, so "* Smudged." is not read as a list.
+            note(mark, inside.slice(written.length));
+            return GONE;
+        })
+        .replace(FOOTER, whole => (footers.push(proseHtml(whole)), GONE))
+        .replace(FOLIO_TAG, (_, name, rawAttrs, number) => (folio ||= number.trim(), GONE));
+    for (const [key, line] of defs) if (!given.has(key)) note(key, line);
+    text = text.replace(/^[ \t]*\uE0FF[ \t]*\r?\n?/gm, '').replaceAll(GONE, '');
+    const foot = span('eye-foot', span('eye-footnotes', notes.join('')) + footers.join('') + span('eye-folio', escapeHtml(folio)));
+    const marks = html => html.replace(/[\uE101-\uE1FF]/g, c => `<sup class="eye-fn-ref">${c.charCodeAt(0) - 0xE100}</sup>`);
+    return { text, foot, marks };
+}
+
 const noteHtml = raw => span('eye-note', lines(inlineMarks(raw.trim())));
 
 // The name an account shows beside its handle. Models write the attribute several ways.
@@ -394,7 +455,9 @@ function boxOpen(tag, a, w, themed) {
     const classes = ['eye', `eye-${tag}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
         a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []),
         // A kind of paper or board may bring a look of its own, such as a receipt's narrow roll or a chalkboard's frame.
-        ...classNames(a).filter(word => tag !== 'screen' && KINDS[tag]?.includes(word)).map(word => `eye-k-${word}`), tag === 'document' && `eye-${makerOf(classNames(a))}`];
+        ...classNames(a).filter(word => tag !== 'screen' && KINDS[tag]?.includes(word)).map(word => `eye-k-${word}`), tag === 'document' && `eye-${makerOf(classNames(a))}`,
+        // A way of writing the message names is more particular than the reader's face for the kind, which then gives way.
+        tag === 'document' && classNames(a).some(word => MAKER[word]) && 'eye-made'];
     // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
     // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the
     // display's ground, the paper, the board). Both paint the box itself, so they are taken as given rather
@@ -403,8 +466,14 @@ function boxOpen(tag, a, w, themed) {
     const colour = tag === 'document' || tag === 'sign' ? exactColour : value => safeColour(value, surface);
     const accent = themed && colour(a.color ?? a.colour);
     const ground = surface && colour(a.bg ?? a.background);
+    const align = surface && safeAlign(a.align ?? a['text-align']);
+    // Writing is aligned whole, as text-align aligns all an element holds; on a form, only its title is.
+    const writing = surface && classNames(a).some(word => WRITING.has(word));
     return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, accent && `--element-accent:${accent}`,
         surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
+        // A subtitle is set as the title is.
+        // A title is one line, which justify would leave where it was: it keeps its own place.
+        align && align !== 'justify' && `--title-align:${align}`, writing && align && `text-align:${align}`,
         themed && (surface ? ownCss(a) : a.style));
 }
 
@@ -446,11 +515,43 @@ function objectHtml(tag, a, rawBody, w, own, group = '') {
     const writing = surface && classNames(a).some(word => WRITING.has(word));
     const structured = surface && !writing;
     const align = surface && safeAlign(a.align ?? a['text-align']);
-    const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && `text-align:${align}`, surface && a['title-style']);
-    const nested = structured ? structuredBody(rawBody, { sectionStyle: a['section-style'] }) : null;
+    const title = withStyle(span('eye-title', escapeHtml(subjectOf(a))), align && align !== 'justify' && `text-align:${align}`, surface && a['title-style']);
+    const kinds = classNames(a);
+    if (tag === 'document' && kinds.includes('book') && /<page\b/i.test(rawBody)) return bookHtml(a, rawBody, w, own);
+    // A page's number is its own attribute; on other paper a number is something else, such as a form's.
+    const { text: body, foot, marks } = surface ? takeFoot(rawBody, kinds.includes('page') || kinds.includes('book') ? folioOf(a) : '')
+        : { text: rawBody, foot: '', marks: html => html };
+    const nested = structured ? structuredBody(body, { sectionStyle: a['section-style'] }) : null;
     // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
-    const text = rawBody.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
-    return `\n\n${boxOpen(tag, a, w, surface)}${top}${w.head}${title}${nested ?? (writing ? writingHtml(text) : bodyHtml(text))}</div>\n\n`;
+    const text = body.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
+    return `\n\n${boxOpen(tag, a, w, surface)}${top}${w.head}${title}${marks(nested ?? (writing ? writingHtml(text) : bodyHtml(text)))}${foot}</div>\n\n`;
+}
+
+/**
+ * A <book> of <page>s: one object, its pages side by side two to a row where there is room, the first on the
+ * left, except page 1, which opens on the right as a book does. Each page is the book's paper, with the book's
+ * title as its running head unless it has its own, and is numbered on from the page before, from 1 if the first
+ * has no number. Text between pages is a note, as in a thread.
+ */
+const PAGE = /<page\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/page>/gi;
+function bookHtml(a, rawBody, w, own) {
+    const parts = [];
+    let last = 0;
+    let next = '1';
+    const note = text => { if (text.trim()) parts.push(noteHtml(text)); };
+    for (const m of rawBody.matchAll(PAGE)) {
+        note(rawBody.slice(last, m.index));
+        const p = parseAttrs(m[1]);
+        const number = folioOf(p) || (last ? next : folioOf(a) || next);
+        if (!last && number === '1') parts.push('<span class="eye-book-blank"></span>');
+        next = /^\d+$/.test(number) ? String(Number(number) + 1) : '';
+        last = m.index + m[0].length;
+        const page = { ...a, ...p, class: [...classNames(a).filter(word => word !== 'book'), 'page', p.class].filter(Boolean).join(' '),
+            subject: '', title: p.subject || p.title || subjectOf(a), number };
+        parts.push(objectHtml('document', page, m[2], w, own).trim());
+    }
+    note(rawBody.slice(last));
+    return `\n\n<div class="eye-book">${parts.join('')}</div>\n\n`;
 }
 
 /**
@@ -1083,9 +1184,12 @@ const CHAT_PANEL = [24, 24, 27];
  * black or white, whichever reads better; the name colour for the dark live chat panel is the pick,
  * lightened if it would be too dark to read there.
  */
+const inkOn = rgb => contrast(rgb, [255, 255, 255]) >= contrast(rgb, [0, 0, 0]) ? '#ffffff' : '#000000';
+const isHex = value => /^#[0-9a-f]{6}$/i.test(value ?? '');
+
 export function overrideRule(keys, hex) {
     const rgb = hexToRgb(hex);
-    const fg = contrast(rgb, [255, 255, 255]) >= contrast(rgb, [0, 0, 0]) ? '#ffffff' : '#000000';
+    const fg = inkOn(rgb);
     let nick = rgb;
     for (let i = 0; i < 20 && contrast(nick, CHAT_PANEL) < 4.5; i++) nick = nick.map(v => v + (255 - v) * 0.15);
     return `${fromSelector(keys)} { --element-bg: ${hex}; --element-fg: ${fg}; --element-name: ${fg}; --element-nick: ${rgbToHex(nick)}; }`;
@@ -1106,6 +1210,65 @@ export function pickRules({ colors, aliases }) {
         if (/^#[0-9a-f]{6}$/i.test(colors[main] ?? '')) return overrideRule([main, ...others], colors[main]);
         return others.length ? `${fromSelector(others)} { --element-hue: ${hueOf(main) * (360 / HUES)}; }` : '';
     }).filter(Boolean);
+}
+
+/** The reader's own bubble in a picked colour, with black or white on it. Empty for the built-in blue. */
+export function youRule(hex) {
+    if (!isHex(hex)) return '';
+    const fg = inkOn(hexToRgb(hex));
+    return `:root { --eye-out-bg: ${hex}; --eye-out-fg: ${fg}; --eye-out-name: ${fg}; }`;
+}
+
+/**
+ * The looks the reader may recolour, each colour a variable style.css reads ahead of its built-in value, which
+ * is listed here for the picker to start from. A screen's colours are the SillyTavern theme's, so they have none.
+ */
+export const LOOK_COLOURS = [
+    { label: 'Screens', reset: 'Use ST theme', colours: [['screen-ink', 'Text'], ['screen-accent', 'Accent']] },
+    { label: 'HUD', colours: [['hud-shell', 'Colour', '#00e5ff'], ['hud-base', 'Ground', '#020a0e']] },
+    { label: 'Dashboard', colours: [['dashboard-shell', 'Colour', '#4f93c8'], ['dashboard-base', 'Ground', '#07111c'], ['dashboard-accent', 'Accent', '#f29b4b']] },
+    { label: 'Terminal', colours: [['terminal-shell', 'Colour', '#39ff7a'], ['terminal-base', 'Ground', '#010802']] },
+    { label: 'Paper', colours: [['document-paper', 'Paper', '#f3ead8'], ['document-ink', 'Ink', '#2b2118']] },
+    { label: 'Signs', colours: [['sign-paper', 'Board', '#2a2f36'], ['sign-ink', 'Lettering', '#f0e9d6']] },
+];
+const LOOK_KEYS = new Set(LOOK_COLOURS.flatMap(look => look.colours.map(([key]) => key)));
+
+// ---- The reader's faces and colours for each kind of paper and board ----
+
+// Words for one thing, which share a row.
+const SAME_KIND = [['diary', 'journal'], ['parchment', 'scroll'], ['chalkboard', 'blackboard'], ['gravestone', 'headstone', 'tombstone']];
+/** A row per kind: its words, and for paper the way it is written unless the message says, whose face it replaces. */
+export const KIND_ROWS = ['document', 'sign'].flatMap(tag => KINDS[tag]
+    .filter(word => !['doc', 'paper'].includes(word) && !SAME_KIND.some(words => words.indexOf(word) > 0))
+    .map(word => ({ tag, key: word, label: word[0].toUpperCase() + word.slice(1),
+        words: SAME_KIND.find(words => words[0] === word) ?? [word],
+        maker: tag === 'document' ? KIND_MAKER[word] ?? 'printed' : null })));
+
+/**
+ * The reader's picks for kinds as CSS: a face replaces the kind's own way of writing, unless the message names
+ * one, with the face's line spacing or the usual; colours replace the paper and ink, the kind's own included.
+ * @param {Record<string, {face?: string, paper?: string, ink?: string}>} kinds By row key.
+ */
+export function kindRules(kinds = {}) {
+    return KIND_ROWS.flatMap((row) => {
+        const pick = kinds[row.key];
+        if (!pick) return [];
+        const boxes = row.words.map(word => `.mes_text .custom-eye-${row.tag}.custom-eye-k-${word}`);
+        const rules = [];
+        const face = row.maker && cleanName(pick.face);
+        if (face) {
+            rules.push(`${boxes.map(box => `${box}:not(.custom-eye-made)`).join(', ')} { --eye-face-${row.maker}: "${face}", var(--eye-default-${row.maker}); --eye-leading-${row.maker}: ${libraryFace(face)?.leading ?? 'initial'}; }`);
+        }
+        const colours = [isHex(pick.paper) && `--eye-paper: ${pick.paper};`, isHex(pick.ink) && `--eye-ink: ${pick.ink};`].filter(Boolean);
+        if (colours.length) rules.push(`${boxes.join(', ')} { ${colours.join(' ')} }`);
+        return rules;
+    });
+}
+
+/** The reader's look colours as one :root rule; empty when none is picked. Only known keys and hex colours. */
+export function lookRules(picks = {}) {
+    const set = Object.entries(picks).filter(([key, hex]) => LOOK_KEYS.has(key) && isHex(hex));
+    return set.length ? `:root { ${set.map(([key, hex]) => `--eye-${key}: ${hex};`).join(' ')} }` : '';
 }
 
 // ---- App icons ----
