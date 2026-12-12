@@ -106,11 +106,12 @@
     width: fit-content;
     max-width: min(82%, var(--eyemessage-w-phone));
     --eye-font: -apple-system, "Segoe UI", Roboto, sans-serif;
+    --element-ink: currentColor;
     font-family: var(--element-font, var(--eye-font));
     color: var(--element-fg, #f3f5f7);
     background: var(--element-bg, hsl(var(--element-hue) 32% 24%));
     /* --eye-radius and --eye-tail are the class's corners: the tail is the corner nearest the sender. */
-    border-radius: var(--eye-radius, 16px) var(--eye-radius, 16px) var(--eye-radius, 16px) var(--eye-tail, 4px);
+    border-radius: var(--eye-radius, 16px) var(--eye-radius, 16px) var(--eye-radius, 16px) var(--eye-tail, min(4px, var(--eye-radius, 16px)));
 }
 :is(.custom-eye-sms, .custom-eye-dm) .custom-eye-who { color: var(--element-name, hsl(var(--element-hue) 75% 80%)); }
 /* The reader's own bubble: blue, unless a colour is picked for You in the drawer (--eye-out-*). */
@@ -118,7 +119,7 @@
     margin-left: auto;
     color: var(--eye-out-fg, #ffffff);
     background: var(--eye-out-bg, hsl(212 72% 42%));
-    border-radius: var(--eye-radius, 16px) var(--eye-radius, 16px) var(--eye-tail, 4px) var(--eye-radius, 16px);
+    border-radius: var(--eye-radius, 16px) var(--eye-radius, 16px) var(--eye-tail, min(4px, var(--eye-radius, 16px))) var(--eye-radius, 16px);
 }
 :is(.custom-eye-sms, .custom-eye-dm).custom-eye-out .custom-eye-who { color: var(--eye-out-name, #d5e6ff); font-weight: 400; }
 
@@ -178,6 +179,7 @@
 
 /* ---- Live chat: a stream chat, a guild channel, a comment feed ---- */
 .custom-eye-chat {
+    --element-ink: currentColor;
     max-width: var(--eyemessage-w-panel);
     padding: 0.6em 0.8em;
     --eye-font: -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -415,8 +417,8 @@
    the object's own tint. A derived colour is defined only when the colour it comes from is, so with neither
    given the object's defaults (--eye-paper, --eye-ink) stand. */
 .custom-eye-document, .custom-eye-sign {
-    --eye-paper-for-ink: oklch(from var(--element-paint) clamp(0.27, (0.62 - l) * 1000, 0.94) 0.02 var(--eye-paper-hue));
-    --eye-ink-for-paper: oklch(from var(--element-ground) clamp(0.25, (0.62 - l) * 1000, 0.93) 0.02 var(--eye-ink-hue));
+    --eye-paper-for-ink: oklch(from var(--element-paint) clamp(0.27, (0.62 - l) * 1000, 0.94) 0.02 var(--eye-paper-hue) / 1);
+    --eye-ink-for-paper: oklch(from var(--element-ground) clamp(0.25, (0.62 - l) * 1000, 0.93) 0.02 var(--eye-ink-hue) / 1);
     --eye-sheet: var(--element-ground, var(--eye-paper-for-ink, var(--eye-paper)));
     color: var(--element-paint, var(--eye-ink-for-paper, var(--eye-ink)));
     background: var(--eye-sheet);

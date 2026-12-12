@@ -603,9 +603,11 @@ function messageOpen(open, cls, a) {
 const NAMED_AS = { color: '--element-paint', background: '--element-ground', 'background-color': '--element-ground', 'font-family': '--element-font' };
 const asVariables = (css, cls) => css.replace(/(^|;)(\s*)(color|background-color|background|font-family)(\s*):([^;]*)/gi, (whole, start, space, property, gap, value) => {
     const key = property.toLowerCase();
-    if (key === 'font-family') return `${start}${space}${NAMED_AS[key]}${gap}:${value}`;
-    if ((key === 'color' && cls === Screen) || !exactColour(value.replace(/!important/i, '').trim())) return whole;
-    return `${start}${space}${NAMED_AS[key]}${gap}:${value}`;
+    // !important would beat the tag's own; the variable is drawn below it, so it is dropped.
+    const plain = value.replace(/!\s*important/i, '').trim();
+    if (key === 'font-family') return /^(inherit|initial|unset|revert|revert-layer)$/i.test(plain) ? whole : `${start}${space}${NAMED_AS[key]}${gap}:${plain}`;
+    if ((key === 'color' && cls === Screen) || !exactColour(plain)) return whole;
+    return `${start}${space}${NAMED_AS[key]}${gap}:${plain}`;
 });
 
 function boxOpen(cls, a, w, themed) {
@@ -1432,7 +1434,7 @@ function faceVars(name, tag, tier) {
 /** The mixins with a face of their own, and the slot whose variables a reader's face for one sets. */
 const MIXIN_FACE = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive', signature: 'signature' };
 /** A bubble's corner radius a reader may give, in pixels. */
-const isRadius = value => value !== '' && value !== null && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 40;
+const isRadius = value => typeof value === 'number' && value >= 0 && value <= 40;
 /** A size multiplier a reader may give: a half to three times. */
 const isSize = value => Number.isFinite(Number(value)) && Number(value) >= 0.5 && Number(value) <= 3;
 
@@ -1469,7 +1471,7 @@ export function classRules(defaults = {}) {
             labelFace && `--eye-label-font: "${labelFace}", sans-serif;`,
             isSize(values.size) && `--eye-size: ${Number(values.size)};`,
             BUBBLES.has(tag) && isRadius(values.radius) && `--eye-radius: ${Number(values.radius)}px;`,
-            BUBBLES.has(tag) && typeof values.tail === 'boolean' && `--eye-tail: ${values.tail ? '4px' : 'var(--eye-radius, 16px)'};`,
+            BUBBLES.has(tag) && typeof values.tail === 'boolean' && `--eye-tail: ${values.tail ? 'min(4px, var(--eye-radius, 16px))' : 'var(--eye-radius, 16px)'};`,
             COLOURED.has(tag) && isHex(values.color) && `--eye-ink: ${values.color};`,
             COLOURED.has(tag) && isHex(values.bg) && `--eye-paper: ${values.bg};`,
             COLOURED.has(tag) && isHex(values.accent) && `--eye-accent: ${values.accent};`,

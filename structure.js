@@ -255,11 +255,13 @@ export const namedCss = attrs => classNames(attrs).map(name => named.get(name)).
  * Opens a box with its built-in classes: its named styles first, then the tag's colour for those classes and the
  * given CSS, its own attributes, then its own style, so a tag's own beats a style it names.
  */
-function look(open, node, ...css) {
+const look = (open, node, ...css) => lookOver('', open, node, ...css);
+/** As look, over a default its parent gives, such as section-style, which comes before all of the tag's own. */
+function lookOver(under, open, node, ...css) {
     // A blank line before it in the writing.
     const classes = [...builtIns(node.attrs), ...(node.gap ? ['eye-sw-gap'] : [])];
     const opened = classes.length ? open.replace(/class="([^"]*)"/, (_, c) => `class="${c} ${classes.join(' ')}"`) : open;
-    return withStyle(opened, namedCss(node.attrs), classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, ...css, node.attrs.style);
+    return withStyle(opened, under, namedCss(node.attrs), classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, ...css, node.attrs.style);
 }
 
 function bar(node) {
@@ -307,7 +309,7 @@ function draw(node, listed, sectionStyle, widths) {
         const tags = chips(node, !titled);
         // An inline group reads as one field drawn compactly, so it is framed as a box, like the fields beside it.
         const inline = classNames(node.attrs).includes('inline');
-        return look(`<span class="${inline ? 'eye-sw-cell eye-sw-boxed' : 'eye-sw-group'}">`, node, css('--element-accent', colourOf(node)), sectionStyle)
+        return lookOver(sectionStyle, `<span class="${inline ? 'eye-sw-cell eye-sw-boxed' : 'eye-sw-group'}">`, node, css('--element-accent', colourOf(node)))
             + `${withStyle(span(tagName ? 'eye-sw-heading eye-sw-tag' : 'eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', colourOf(node)))}`
             + `${(inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }

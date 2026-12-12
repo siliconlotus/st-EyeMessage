@@ -1317,6 +1317,10 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.ok(renderArtifacts('<letter>Hi\n<signature class="club" color="#ff0000" style="color:blue">x</signature></letter>').includes('style="color:gold;background:#080808;font-family:Lora;border:1px solid red;color:#ff0000;color:blue"'),
         'on a line, the named style, then its own colour, then its own style');
     assert.ok(renderArtifacts('<sms from="A" class="club" style="color:blue">x</sms>').includes('style="color:gold;background:#080808;font-family:Lora;border:1px solid red;color:blue"'), 'and on a bubble');
+    setChatStyles(stylesInChat([{ mes: '<styles><imp>color:red !important;font-family:inherit</imp><rnd>border-radius:12px</rnd></styles>' }]));
+    assert.equal(styleOf('<letter class="imp" color="maroon">x</letter>'), '--element-paint:red;font-family:inherit;--element-accent:maroon;--element-paint:maroon', 'a style\'s !important does not beat the tag\'s own, and a keyword is no face');
+    assert.ok(renderArtifacts('<screen section-style="border-radius:0"><vitals class="rnd"><hp>5</hp></vitals></screen>').includes('style="border-radius:0;border-radius:12px"'), 'a section\'s own named style comes after its parent\'s section-style');
+    assert.deepEqual(classRules({ sms: { radius: ' ' }, dm: { radius: true } }), [], 'a radius is a number');
     setChatStyles(stylesInChat([{ mes: '<styles><ladyx>font-family:"Mrs Saint Delafield"</ladyx></styles>' }]));
     assert.deepEqual(facesNamed(hers), ['Mrs Saint Delafield'], 'and its face is fetched');
     assert.equal(cleanName('  Grenze   Gotisch '), 'Grenze Gotisch');
@@ -1404,7 +1408,7 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
         'an object\'s values are on its own selector; a size out of range, a word that is no class, and colours a screen does not read are dropped');
     assert.deepEqual([classRules(null), classRules({ letter: null, sign: 'x' })], [[], []], 'a value that is no set of values is nothing');
     assert.deepEqual(classRules({ sms: { radius: 4, tail: false }, dm: { radius: '', tail: true }, email: { radius: 4, tail: false }, chat: { radius: 99 } }),
-        ['.custom-eye-sms { --eye-radius: 4px; --eye-tail: var(--eye-radius, 16px); }', '.custom-eye-dm { --eye-tail: 4px; }'],
+        ['.custom-eye-sms { --eye-radius: 4px; --eye-tail: var(--eye-radius, 16px); }', '.custom-eye-dm { --eye-tail: min(4px, var(--eye-radius, 16px)); }'],
         'a bubble\'s corners and tail are its class\'s; only bubbles have them, and only in range');
     assert.deepEqual(classRules({ book: { bg: '#000000' }, page: { bg: '#ffffff' } }),
         ['.custom-eye-document.custom-eye-k-page.custom-eye-k-book { --eye-paper: #000000; }', '.custom-eye-document.custom-eye-k-page { --eye-paper: #ffffff; }'],
