@@ -315,7 +315,7 @@ Theme one app's conversation panel the same way:
 .custom-eye-app-chatter { --element-app-accent: #c13584; background: #1a1016; color: #f5e9ef; }
 ```
 
-Screens take their colours from your SillyTavern theme: the main text colour, shades of it for cells and lines, and the quote colour as the accent, unless you pick others for Screen under **Styles**. To change them by hand:
+Screens take their colours from your SillyTavern theme: the main text colour, shades of it for cells and lines, and the quote colour as the accent, unless you pick others for Screens in **Edit styles…**. To change them by hand:
 
 ```css
 .custom-eye-screen { --element-ink: #dcdcd2; --element-accent: #58a6ff; }

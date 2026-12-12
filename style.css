@@ -1183,28 +1183,40 @@
 .eyemessage-scale { display: block; width: 6em; margin: 2px 0 8px; }
 .eyemessage-styles { display: block; width: 100%; margin: 2px 0 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; resize: vertical; }
 .eyemessage-empty { opacity: 0.7; font-style: italic; margin: 6px 0; }
-/* Faces: a fold for each kind of writing, its suggestions each in its own face. */
-.eyemessage-looks { margin: 2px 0 8px; }
-.eyemessage-looks > small { display: block; margin: 2px 0 4px; opacity: 0.7; }
 .eyemessage-level { justify-content: flex-start; margin-bottom: 6px; }
 .eyemessage-level > .menu_button.eyemessage-on { outline: 2px solid var(--SmartThemeQuoteColor); }
 .eyemessage-pick > .eyemessage-name { flex: 0 0 7.5em; }
 .eyemessage-select { flex: 1; min-width: 0; }
 .eyemessage-pick > select.text_pole { flex: 1; margin: 2px 0; }
-.eyemessage-style { cursor: pointer; gap: 0.6em; }
-.eyemessage-style:hover { background: var(--white20a, rgba(255, 255, 255, 0.08)); }
-.eyemessage-style > .eyemessage-name { flex: 0 0 9em; }
-.eyemessage-face { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.eyemessage-chips { display: inline-flex; gap: 2px; }
-.eyemessage-chip { display: inline-block; width: 1em; height: 1em; border-radius: 2px; border: 1px solid var(--SmartThemeBorderColor, #666); }
-.eyemessage-kinds > summary { opacity: 0.7; font-size: 0.9em; padding-left: 2em; cursor: pointer; }
 .eyemessage-editor { text-align: start; }
 .eyemessage-editor .eyemessage-note { flex-basis: 100%; opacity: 0.7; }
 .eyemessage-editor .eyemessage-pick { flex-wrap: wrap; }
+/* A reset keeps its place while there is nothing to reset, so the pickers stay in line. */
 .eyemessage-editor .eyemessage-row > .menu_button[hidden] { display: inline-block; visibility: hidden; }
 .eyemessage-sample { margin: 6px 0 10px; padding: 4px 8px; border: 1px dashed var(--SmartThemeBorderColor, #666); border-radius: 6px; max-height: 40vh; overflow: auto; }
 .eyemessage-editor .eyemessage-pick > input.text_pole { flex: 1; margin: 2px 0; }
-.eyemessage-swatch { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
-.eyemessage-swatch small { opacity: 0.7; }
-/* A reset keeps its place while there is nothing to reset, so the pickers stay in line. */
-.eyemessage-looks .eyemessage-row > .menu_button[hidden] { display: inline-block; visibility: hidden; }
+
+/* ---- The Styles popup: the tree beside the editor; on a narrow screen, one over the other. ---- */
+.popup:has(.eyemessage-popup) .popup-content { display: flex; flex-direction: column; text-align: start; }
+.eyemessage-popup { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.eyemessage-popup-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px solid var(--SmartThemeBorderColor, #666); }
+.eyemessage-popup-head > h3 { margin: 0; }
+.eyemessage-popup-head > .eyemessage-level { margin: 0; }
+.eyemessage-panes { display: grid; grid-template-columns: minmax(11em, 15em) 1fr; gap: 0; flex: 1; min-height: 0; }
+.eyemessage-tree { overflow-y: auto; padding: 4px 6px 8px 0; border-right: 1px solid var(--SmartThemeBorderColor, #666); }
+.eyemessage-tree > .eyemessage-group:first-child { margin-top: 4px; }
+.eyemessage-node { display: flex; align-items: center; gap: 0.35em; padding-block: 3px; padding-right: 6px; border-radius: 4px; cursor: pointer; }
+.eyemessage-node:hover { background: var(--white20a, rgba(255, 255, 255, 0.08)); }
+.eyemessage-node.eyemessage-chosen { background: var(--white30a, rgba(255, 255, 255, 0.16)); }
+.eyemessage-node:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor); outline-offset: -2px; }
+.eyemessage-twisty { flex: 0 0 1em; font-size: 0.7em; text-align: center; opacity: 0.7; }
+.eyemessage-folder { opacity: 0.85; }
+.eyemessage-dot { margin-left: auto; font-size: 0.6em; color: var(--SmartThemeQuoteColor); }
+.eyemessage-editor { overflow-y: auto; padding: 4px 4px 8px 14px; }
+.eyemessage-editor > h3 { margin: 4px 0 0; }
+.eyemessage-editor > .eyemessage-note { display: block; opacity: 0.7; }
+@media (max-width: 700px) {
+    .eyemessage-panes { grid-template-columns: 1fr; grid-template-rows: minmax(6em, 32%) 1fr; }
+    .eyemessage-tree { border-right: 0; border-bottom: 1px solid var(--SmartThemeBorderColor, #666); }
+    .eyemessage-editor { padding-left: 4px; }
+}

@@ -61,9 +61,9 @@ Under the contacts, the drawer lists the apps in the chat, each with a box for a
 
 ## Styles
 
-The **Styles** fold lists every kind of object, the way CSS would: Text, then paper (Document, with letters, notes, receipts and the rest under it), signs, screens and messages, then the ways of writing (printed, typed, till, handwritten, cursive) and the callouts. Each line shows the face it is drawn in, set in that face, and its colours; a dot marks one this chat has drawn.
+**Edit styles…** opens the Styles window. On the left is every kind of object, the way CSS would list them: All objects, then Paper (with letters, notes, receipts and the rest folded under it), Signs, Screens, Messages, the Ways of writing (printed, typed, till, handwritten, cursive) and Callouts. **In this chat**, at the top, lists the ones this chat has drawn. A dot marks one with values of its own. At the top right, **Every chat** or **This chat** says which you are setting; this chat's values come first.
 
-Click a line to open its editor. At the top is a sample, the newest one in this chat if there is one, redrawn as you change it. Under it are only the things that object uses: its font and size, its colours, a board's frame, a screen's label font, paper's signature face, and **Written**, which sets its fields as lines of writing or as a labelled form. A change shows at once; **Reset**, or the first entry in a font list, goes back to what it inherits.
+Choose a line to edit it on the right. At the top is a sample, the newest one in this chat if there is one, redrawn as you change it. Under it are only the things that object uses: its font and size, its colours, a board's frame, a screen's label font, paper's signature face, a bubble's corners and tail, and **Written**, which sets its fields as lines of writing or as a labelled form. A change shows at once; **Reset**, or the first entry in a font list, goes back to what it inherits.
 
 What you set for a kind beats what you set for the kind above it, as in CSS: a face for Document reaches letters and memos, but a paper colour for Document does not repaint a receipt, whose paper is its own. A way of writing the model names, such as a typed letter, still comes first, and so do a message's own colours and styles.
 

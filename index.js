@@ -670,7 +670,6 @@ function levelSwitch(onSwitch) {
 }
 // What an unset value shows: on this chat's level, the value for every chat if it is set.
 const fromEvery = (pick, what) => level === 'chat' && pick !== undefined ? `Same as every chat (${pick})` : what;
-let drawStyles = () => {};
 
 /**
  * A dropdown of faces, each drawn in itself: the default, then the faces of the usual families, then every other
@@ -734,7 +733,10 @@ function faceSelect({ value, families, evened, fallback, onPick, parent }) {
 
 const ROW = Object.fromEntries(STYLE_ROWS.map(row => [row.key, row]));
 const CALLOUT_ROW = { key: 'callout', label: 'Callouts', depth: 1, uses: [], selector: '.custom-eye-callout' };
-const LABEL = { hud: 'HUD', sms: 'Text message', dm: 'Direct message', chat: 'Live chat' };
+const LABEL = { text: 'All objects', document: 'Paper', sign: 'Signs', screen: 'Screens', hud: 'HUD', sms: 'Text message', dm: 'Direct message', chat: 'Live chat' };
+/** What one of a class is called in a sentence. */
+const NOUN = { document: 'paper', sign: 'sign', screen: 'screen' };
+const nounOf = row => NOUN[row.key] ?? labelOf(row).toLowerCase();
 const labelOf = row => LABEL[row.key] ?? row.label;
 const PROPERTY = { font: 'Font', size: 'Size', color: 'Colour', bg: 'Background', accent: 'Accent', labelFont: 'Label font', signature: 'Signature', written: 'Written', radius: 'Corners', tail: 'Tail' };
 /** The families a class's font list opens on. */
@@ -771,7 +773,7 @@ function sampleNode(row, fromChat) {
     return host;
 }
 
-const firstFace = family => family.split(',')[0].trim().replace(/^["']|["']$/g, '');
+const firstFace = family => family.split(',')[0].trim().replace(/^["']|["']$/g, '').replace(/^(-apple-system|system-ui|BlinkMacSystemFont)$/, 'system font');
 /** What each class draws now, read from hidden samples of all of them at once: its face and its colours. */
 function probeAll(rows) {
     const hosts = rows.map(row => sampleNode(row, false));
@@ -910,71 +912,116 @@ function calloutControls(redraw, { callouts: drawn }) {
     });
 }
 
-/** A SillyTavern popup for one class: its sample, drawn as it changes, and a control for each thing it reads. */
-async function styleEditor(row) {
+/** Whether the level being set has a value of its own for this line. */
+const isSet = row => row.key === 'callout'
+    ? Object.values(levelPicks().callout ?? {}).some(value => value !== undefined)
+    : [row.key, ...(row.uses.includes('signature') ? ['signature'] : [])].some(key => Object.values(levelPicks().defaults?.[key] ?? {}).some(value => value !== undefined));
+/** Whether this chat has drawn one of this class. */
+const inChat = row => !!document.querySelector(`#chat ${row.selector}`);
+/** The tree: a class's kinds fold under it; messages and the ways of writing fold under a name of their own. */
+const kindsOf = row => STYLE_ROWS.filter(kind => kind.parent === row.key && !kind.way);
+const FOLDERS = [
+    { key: 'messages', label: 'Messages', rows: ['sms', 'dm', 'email', 'chat'].map(key => ROW[key]) },
+    { key: 'ways', label: 'Ways of writing', rows: STYLE_ROWS.filter(row => row.way) },
+];
+const TREE = [ROW.text, ROW.document, ROW.sign, ROW.screen, ...FOLDERS, CALLOUT_ROW];
+/** Which objects a line's values reach, said plainly over its editor. */
+const reach = row => row.key === 'text' ? 'The size of every object; each class may set its own on top.'
+    : row.key === 'callout' ? 'The colour of each kind of callout, in any object.'
+        : row.way ? `Writing made this way, in any object: class="${row.key}".`
+            : kindsOf(row).length ? `Every ${nounOf(row)}, and each kind of it below that does not set its own.`
+                : row.parent && row.parent !== 'text' ? `Every ${nounOf(row)}: a kind of ${nounOf(ROW[row.parent])}, taking what it does not set from it.`
+                    : `Every ${nounOf(row)}.`;
+
+/**
+ * The Styles popup: the class tree on the left, the chosen line's sample and properties on the right, and which
+ * level they are set for above both. Every change is drawn at once, in the sample and in the chat.
+ */
+async function stylesPopup() {
     const { callGenericPopup, POPUP_TYPE } = SillyTavern.getContext();
-    const body = el('div', { className: 'eyemessage-editor' });
+    // What this chat draws, each by its own class: a memo, not also paper.
+    const drawnHere = [...STYLE_ROWS, CALLOUT_ROW].filter(row => !row.way && row.key !== 'text' && inChat(row));
+    const seen = drawnHere.filter(row => !drawnHere.some(other => other.parent === row.key));
+    let chosen = seen[0] ?? ROW.document;
+    const open = new Set();
+    const reveal = (row) => {
+        for (let at = ROW[row.parent]; at; at = ROW[at.parent]) open.add(at.key);
+        for (const folder of FOLDERS) if (folder.rows.includes(row)) open.add(folder.key);
+    };
+    reveal(chosen);
+
+    const tree = el('div', { className: 'eyemessage-tree', role: 'tree' });
+    const editor = el('div', { className: 'eyemessage-editor' });
+    const head = el('div', { className: 'eyemessage-popup-head' });
+    const body = el('div', { className: 'eyemessage-popup' }, head, el('div', { className: 'eyemessage-panes' }, tree, editor));
+
+    const flip = (key) => { if (!open.delete(key)) open.add(key); drawTree(); };
+    // A line of the tree: a class, which opens its editor, or a folder, which only folds. Below it, what it holds.
+    const line = (item, depth, folds = true) => {
+        const folder = !!item.rows;
+        const under = !folds ? [] : folder ? item.rows : item.key === 'text' || item.way ? [] : kindsOf(item);
+        const shut = !open.has(item.key);
+        const toggle = el('span', { className: `eyemessage-twisty${under.length ? ` fa-solid fa-chevron-${shut ? 'right' : 'down'}` : ''}` });
+        if (under.length) toggle.addEventListener('click', (event) => { event.stopPropagation(); flip(item.key); });
+        const set = !folder && isSet(item);
+        const node = el('div', { className: `eyemessage-node${folder ? ' eyemessage-folder' : ''}${item === chosen ? ' eyemessage-chosen' : ''}`, role: 'treeitem', tabIndex: 0,
+            title: set ? `${labelOf(item)}: has its own, for ${level === 'chat' ? 'this chat' : 'every chat'}` : folder ? '' : labelOf(item) },
+        toggle, el('span', { textContent: folder ? item.label : labelOf(item) }), set ? el('span', { className: 'eyemessage-dot', textContent: '●' }) : '');
+        if (under.length) node.setAttribute('aria-expanded', String(!shut));
+        if (item === chosen) node.setAttribute('aria-selected', 'true');
+        node.style.paddingLeft = `${0.3 + depth * 1.1}em`;
+        const act = () => { if (folder) flip(item.key); else { chosen = item; draw(); } };
+        node.addEventListener('click', act);
+        node.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); act(); }
+            else if ((event.key === 'ArrowRight' && shut) || (event.key === 'ArrowLeft' && !shut)) { if (under.length) { event.preventDefault(); flip(item.key); } }
+            else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                const nodes = [...tree.querySelectorAll('.eyemessage-node')];
+                nodes[nodes.indexOf(node) + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+            }
+        });
+        return [node, ...(shut ? [] : under.flatMap(kind => line(kind, depth + 1)))];
+    };
+    const heading = text => el('div', { className: 'eyemessage-group', textContent: text });
+    const drawTree = () => {
+        const top = tree.scrollTop;
+        const focused = [...tree.querySelectorAll('.eyemessage-node')].indexOf(document.activeElement);
+        tree.replaceChildren(
+            ...(seen.length ? [heading('In this chat'), ...seen.flatMap(row => line(row, 0, false)), heading('All')] : []),
+            ...TREE.flatMap(item => line(item, 0)));
+        tree.scrollTop = top;
+        // The keyboard keeps its place in the tree as it is drawn again.
+        if (focused >= 0) tree.querySelectorAll('.eyemessage-node')[focused]?.focus({ preventScroll: true });
+    };
+    // select2 keeps state on each list it draws; let it go before the lists are drawn again, and when it closes.
+    const release = () => { if (globalThis.jQuery?.fn?.select2) globalThis.jQuery(editor).find('select').filter((_, node) => globalThis.jQuery(node).data('select2')).select2('destroy'); };
+    const drawEditor = () => {
+        release();
+        const drawn = probeAll([chosen]).get(chosen.key);
+        editor.replaceChildren(
+            el('h3', { textContent: labelOf(chosen) }),
+            el('small', { className: 'eyemessage-note', textContent: reach(chosen) }),
+            sampleNode(chosen, true),
+            ...(chosen.key === 'callout' ? calloutControls(draw, drawn) : chosen.uses.map(use => control(chosen, use, draw, drawn, body))));
+    };
     const draw = () => {
-        // select2 keeps state on each list it draws; let it go before the lists are drawn again.
-        if (globalThis.jQuery?.fn?.select2) globalThis.jQuery(body).find('select').filter((_, node) => globalThis.jQuery(node).data('select2')).select2('destroy');
-        const drawn = probeAll([row]).get(row.key);
-        body.replaceChildren(
-            el('h3', { textContent: labelOf(row) }),
-            levelSwitch(draw),
-            sampleNode(row, true),
-            ...(row.key === 'callout' ? calloutControls(draw, drawn) : row.uses.map(use => control(row, use, draw, drawn, body))));
+        head.replaceChildren(el('h3', { textContent: 'Styles' }), levelSwitch(draw));
+        drawTree();
+        drawEditor();
     };
     draw();
-    await callGenericPopup(body, POPUP_TYPE.TEXT, '', { wide: true, allowVerticalScrolling: true, okButton: 'Done' });
-    drawStyles();
-}
-
-/** The Styles fold: the class tree, each line showing what it draws now, a dot where this chat has drawn it. */
-function stylesPanel() {
-    const fold = el('details', { className: 'eyemessage-more eyemessage-looks' }, el('summary', { textContent: 'Styles' }));
-    const fill = () => {
-        const rows = [...STYLE_ROWS, CALLOUT_ROW];
-        const drawn = probeAll(rows);
-        const line = (row) => {
-            const seen = !!document.querySelector(`#chat ${row.selector}`);
-            const now = drawn.get(row.key);
-            const face = el('span', { className: 'eyemessage-face', textContent: row.uses.includes('font') ? now.face ?? '' : '' });
-            face.style.fontFamily = now.family ?? '';
-            const swatches = (row.key === 'callout' ? CALLOUTS.map(level => now.callouts?.[level]) : ['bg', 'color', 'accent'].filter(use => row.uses.includes(use)).map(use => now[use]))
-                .map((hex) => { const swatch = el('span', { className: 'eyemessage-chip' }); swatch.style.background = hex; return swatch; });
-            const node = el('div', { className: 'eyemessage-row eyemessage-style', title: `Edit ${labelOf(row)}` },
-                el('span', { className: 'eyemessage-name', textContent: `${labelOf(row)}${seen ? ' •' : ''}` }), face, el('span', { className: 'eyemessage-chips' }, ...swatches),
-                el('span', { className: 'fa-solid fa-pen-to-square' }));
-            node.style.paddingLeft = `${row.depth}em`;
-            node.addEventListener('click', (event) => { event.preventDefault(); styleEditor(row); });
-            return node;
-        };
-        // An object's kinds fold under it, so the objects are a short list.
-        const tree = [];
-        for (const row of STYLE_ROWS.filter(r => r.depth <= 1 && !r.way)) {
-            const kinds = STYLE_ROWS.filter(r => r.depth > 1 && r.tag === row.tag && row.key === r.tag);
-            if (!kinds.length) { tree.push(line(row)); continue; }
-            const more = el('details', { className: 'eyemessage-kinds' }, el('summary', { textContent: `${kinds.length} kinds` }), ...kinds.map(line));
-            tree.push(line(row), more);
-        }
-        fold.replaceChildren(fold.firstChild,
-            el('small', { textContent: 'Each line opens its editor, for every chat or for this one over them. A dot marks one this chat has drawn. A message\'s own colours, faces and styles still come first; a face not on this computer is fetched from Google Fonts.' }),
-            ...tree,
-            el('div', { className: 'eyemessage-group', textContent: 'Ways of writing' }),
-            ...STYLE_ROWS.filter(r => r.way).map(line),
-            el('div', { className: 'eyemessage-group', textContent: 'In any object' }),
-            line(CALLOUT_ROW));
-    };
-    // The lines are read from the page, so only once the fold is open and the stylesheet has loaded.
-    fold.addEventListener('toggle', () => { if (fold.open) fill(); });
-    drawStyles = () => { if (fold.open) fill(); };
-    return fold;
+    await callGenericPopup(body, POPUP_TYPE.TEXT, '', { wide: true, large: true, okButton: 'Done' });
+    release();
 }
 
 function addPanel() {
     const host = document.getElementById('extensions_settings2') ?? document.getElementById('extensions_settings');
     if (!host) return () => {};
-    const looks = stylesPanel();
+    const looks = el('div', { className: 'eyemessage-row' },
+        el('div', { className: 'menu_button menu_button_icon', title: 'Fonts, sizes and colours for each kind of object, for every chat or this one.' },
+            el('i', { className: 'fa-solid fa-palette' }), el('span', { textContent: 'Edit styles…' })));
+    looks.firstChild.addEventListener('click', stylesPopup);
     const body = el('div');
     const where = el('small');
     const inject = el('input', { type: 'checkbox' });
@@ -1048,7 +1095,6 @@ function addPanel() {
             : s.kind === 'character' ? `Shared by all of ${s.title}'s chats.`
                 : 'Kept in this chat.';
         fillPanel(body);
-        drawStyles();
     };
     inject.addEventListener('change', () => { edit((s) => { s.inject = inject.checked; }); setInstruction(); refresh(); });
     share.addEventListener('change', () => { setShared(share.checked); collectNames(); onChatChanged(); });
