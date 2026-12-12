@@ -167,12 +167,12 @@ const isGauge = node => node && isBar(node) && gaugeOf(node);
 
 /** A bar; with chart="ring" (or "donut") drawn round, its count in the hole; with chart="column" (or "vertical") standing up. */
 // Classes the stylesheet draws, as eye-x-name: effects for any box, and themes for a screen.
-export const BUILT_INS = new Set(['banner', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'uppercase', 'cursive', 'inline', 'stacked', 'breadcrumb', 'hud', 'dashboard', 'terminal',
+export const BUILT_INS = new Set(['banner', 'hazard', 'glow', 'pulse', 'blink', 'flicker', 'cut', 'brackets', 'scanlines', 'ticks', 'runes', 'caps', 'uppercase', 'cursive', 'inline', 'stacked', 'breadcrumb', 'hud', 'dashboard', 'terminal',
     'text-start', 'text-center', 'text-end', 'text-justify']);
 export const classNames = attrs => (attrs.class ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 /** The built-in classes a tag asks for, as the classes to put on its box. */
 // A word a model may write for a look, never taught: in web code a console is a text terminal.
-const LOOK_ALIAS = { console: 'terminal', path: 'breadcrumb', trail: 'breadcrumb', script: 'cursive',
+const LOOK_ALIAS = { console: 'terminal', striped: 'hazard', stripes: 'hazard', 'hazard-stripes': 'hazard', path: 'breadcrumb', trail: 'breadcrumb', script: 'cursive',
     smallcaps: 'caps', 'small-caps': 'caps', 'text-uppercase': 'uppercase',
     // Bootstrap's and Tailwind's names for where text stands, and the plain words.
     'text-left': 'text-start', 'text-right': 'text-end', center: 'text-center', centered: 'text-center', justify: 'text-justify', justified: 'text-justify' };

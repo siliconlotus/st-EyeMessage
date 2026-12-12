@@ -415,7 +415,7 @@ assert.ok(screenGuide.includes('`segments`') && screenGuide.includes('title-styl
 assert.ok(screenGuide.includes(': banner,') && screenGuide.includes('themes hud,') && !screenGuide.includes('eye-pulse') && !screenGuide.includes('--element-ticks'), 'and of the built-in classes and themes, not the stylesheet hooks behind them');
 assert.ok(screenGuide.includes('whole chat'), 'it is told a <styles> lasts the whole chat');
 assert.equal(hud.trim().split('\n').length, 1, 'the HUD is one screen');
-assert.ok(hud.includes('eye-x-hud') && hud.includes('eye-x-banner eye-x-pulse') && hud.includes('eye-sw-gauges') && hud.includes('eye-sw-chip eye-sw-alert">Hull breach') && hud.includes('eye-sw-segments') && hud.includes('>Targeting<'), 'with its theme, classes, gauges, alert, segments and targeting');
+assert.ok(hud.includes('eye-x-hud') && hud.includes('eye-x-banner eye-x-hazard eye-x-glow eye-x-pulse') && hud.includes('eye-sw-gauges') && hud.includes('eye-sw-chip eye-sw-alert">Hull breach') && hud.includes('eye-sw-segments') && hud.includes('>Targeting<'), 'with its theme, classes, gauges, alert, segments and targeting');
 assert.ok(hudGuide.length - screenGuide.length < 1300, `and it is short: ${hudGuide.length - screenGuide.length}`);
 assert.ok(screenGuide.includes('Example, a screen with structure') && !onlySigns.includes('Example, a screen'), 'the example comes with the tag');
 assert.ok(screenGuide.includes('plain lines'));
@@ -546,6 +546,8 @@ assert.ok(structuredBody('<z class="p1" section-style="y:2"><b1><v1>1</v1></b1><
 // ---- built-in classes and themes: real classes from a fixed list, coloured by the tag's own color ----
 assert.ok(structuredBody('<condition class="banner pulse" color="#ff0000">Red alert</condition>').includes('<span class="eye-sw-row eye-x-banner eye-x-pulse" style="--element-tint:#ff0000">'), 'a built-in class is put on the box, with the tag\'s colour');
 assert.ok(structuredBody('<condition class="nope Banner x&quot;y">Red alert</condition>').includes('<span class="eye-sw-row eye-x-banner">'), 'only names from the list are used');
+assert.ok(structuredBody('<x class="striped">1</x><y class="hazard-stripes hazard">2</y>').match(/eye-x-hazard/g).length === 2, 'striped is hazard, named once however often it is said');
+assert.ok(INSTRUCTION.includes('banner, hazard, glow'), 'hazard is taught with the looks');
 assert.ok(structuredBody('<a1 color="#ff0000" class="p">1</a1>').includes('<span class="eye-sw-row">'), 'a colour alone adds no tint');
 assert.ok(structuredBody('<styles><banner>x:1</banner></styles><z class="banner"><v1>1</v1></z>').includes('<span class="eye-sw-group eye-x-banner" style="x:1">'), 'a style of the same name is put on top');
 assert.ok(structuredBody('<hp value=1 max=2 class="glow" color="#00ff00"/>').includes('<span class="eye-sw-bar eye-x-glow" data-name="hp" style="--element-tint:#00ff00;--element-bar:#00ff00">'), 'on bars too');

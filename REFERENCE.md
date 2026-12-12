@@ -90,8 +90,9 @@ Three kinds of name are kept apart:
 
 `class` takes built-in looks, on a screen or any tag in it, combined as `class="banner pulse"` and each coloured by the tag's own `color`, else the accent:
 
-- `banner`: big, spaced, boxed and striped, for an alert.
-- `glow`: glowing text, and glowing rings and columns inside.
+- `banner`: a strip across, as on a web page, in big, bold, spaced capitals. On a screen it is lit, its words in the colour on a tint of it; on paper or a board it is printed, a solid band of the colour with the words cut out in black or white.
+- `hazard` (or `striped`): diagonal hazard stripes in the colour. A red alert is `class="banner hazard glow"`. On a `<table>`, `striped` (or `table-striped`) shades every other row instead, as in Bootstrap.
+- `glow`: glowing text, and glowing rings and columns inside. A glowing banner glows as a whole, except on paper.
 - `pulse`, `blink` and `flicker`: motion, one to a tag. The extension stops them for a reader whose system asks for less motion, unless a style forces them with `!important`.
 - `cut`: two corners cut away, on the tag and the sections inside it. `brackets`: corner brackets. `scanlines`: lines across, as on an old screen. `ticks`: tick marks round the rings inside. `runes`: runes carved faintly under the words.
 - `inline`, on a section: its fields as one strip, each a small label and its value, `AGE 41 · HEIGHT 6'0"`, flowing like text, in place of rows or boxes. The fields stay tags, so a model fills in the same ones each time. A bar or a section among them is drawn as usual. `stacked` with it, `class="inline stacked"`, puts each label above its value, the fields side by side.
