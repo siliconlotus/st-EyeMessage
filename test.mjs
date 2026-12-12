@@ -1082,7 +1082,7 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(!renderArtifacts('<document number="66">Form</document>').includes('eye-folio'), 'on other paper a number is not a page number');
     assert.ok(renderArtifacts('<memo>Text<page_number>3</page_number></memo>').includes('<span class="eye-folio">3</span>'), 'but a page number tag is, on any paper');
     const book = renderArtifacts('<book title="Of Chalk" class="typed"><page>One.</page>\nA thumbprint.\n<page title="Two">Two.</page><page number="9">Nine.</page><page>Ten.</page></book>');
-    assert.ok(book.startsWith('\n\n<div class="eye-book"><span class="eye-book-blank"></span><div class="eye eye-document eye-surface eye-in eye-k-page eye-typed"><span class="eye-title">Of Chalk</span>'), 'a book of pages is one object, and page 1 opens on the right');
+    assert.ok(book.startsWith('\n\n<div class="eye-book"><span class="eye-book-blank"></span><div class="eye eye-document eye-surface eye-in eye-k-page eye-k-book eye-typed"><span class="eye-title">Of Chalk</span>'), 'a book of pages is one object, and page 1 opens on the right');
     assert.ok(book.includes('<span class="eye-note">A thumbprint.</span>') && book.includes('<span class="eye-title">Two</span><span class="eye-body">Two.</span><span class="eye-foot"><span class="eye-folio">2</span>'), 'text between pages is a note, and a page may have its own head');
     assert.ok(book.includes('<span class="eye-folio">9</span>') && book.includes('<span class="eye-folio">10</span>'), 'pages are numbered on from the one before');
     assert.ok(!renderArtifacts('<book><page number="47">x</page><page>y</page></book>').includes('eye-book-blank'), 'any other first page is on the left');
@@ -1316,6 +1316,9 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
         assert.ok(drawn.includes(row.kinds.map(kind => `eye-k-${kind}`).join(' ')) && (!row.maker || drawn.includes(`eye-${row.maker}"`)), `a ${word} is drawn as its row says`);
     }
     assert.ok(renderArtifacts('<journal>x</journal>').includes('eye-k-diary eye-printed"'), 'a synonym is the one class under another name');
+    for (const word of ['constructor', '__proto__', 'toString']) {
+        assert.ok(renderArtifacts(`<document class="${word}">x</document>`).includes('eye-k') === false, `a word of JavaScript's own (${word}) is no kind or way of writing`);
+    }
     assert.ok(renderArtifacts('<book>x</book>').includes('eye-k-page eye-k-book eye-printed"'), 'a kind of a kind carries the kinds above it');
     assert.deepEqual(KIND_ROWS.find(row => row.key === 'gravestone').words, ['gravestone', 'headstone', 'tombstone'], 'words for one thing share a row');
     assert.ok(!KIND_ROWS.some(row => ['doc', 'paper', 'journal', 'blackboard'].includes(row.key)), 'and the plain words for paper have none');

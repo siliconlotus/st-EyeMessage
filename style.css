@@ -454,16 +454,6 @@
     line-height: var(--eye-leading-signature, 1.3);
     margin-top: 0.3em;
 }
-/* Cursive: joined handwriting, for a note or a line in a hand other than print, on any tag. Evened out like a
-   hand, so a cursive line in a printed note stands as tall as the print. The first rule is for a tag that has
-   it, or HTML in an object, such as <span class="cursive">; the second for a document's writing, whose own hand
-   would otherwise set its line spacing. */
-.custom-eye-surface.custom-eye-x-cursive, .custom-eye-x-cursive, .custom-eye :is(.custom-cursive, .custom-script) {
-    font-family: var(--eye-face-cursive, var(--eye-default-cursive));
-    font-size-adjust: 0.5;
-    line-height: var(--eye-leading-cursive, 1.5);
-}
-.custom-eye-surface.custom-eye-x-cursive :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) { line-height: var(--eye-leading-cursive, 1.5); }
 /* A till roll: narrow, as wide as its widest line up to a cap, with a torn foot. */
 .custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill, .custom-eye-k-ticket) {
     --eye-paper: #fbfaf6; --eye-paper-hue: 95;
@@ -608,6 +598,17 @@
     font-size: 1.08em;
     line-height: var(--eye-leading-hand, 1.5);
 }
+/* Cursive comes after the ways of writing, as a look named on top of whatever made the paper. */
+/* Cursive: joined handwriting, for a note or a line in a hand other than print, on any tag. Evened out like a
+   hand, so a cursive line in a printed note stands as tall as the print. The first rule is for a tag that has
+   it, or HTML in an object, such as <span class="cursive">; the second for a document's writing, whose own hand
+   would otherwise set its line spacing. */
+.custom-eye-surface.custom-eye-x-cursive, .custom-eye-x-cursive, .custom-eye :is(.custom-cursive, .custom-script) {
+    font-family: var(--eye-face-cursive, var(--eye-default-cursive));
+    font-size-adjust: 0.5;
+    line-height: var(--eye-leading-cursive, 1.5);
+}
+.custom-eye-surface.custom-eye-x-cursive :is(.custom-eye-body, .custom-eye-title, .custom-eye-sw) { line-height: var(--eye-leading-cursive, 1.5); }
 
 
 /* ---- Screen: terminal, feed, app, record ----

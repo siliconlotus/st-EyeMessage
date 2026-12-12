@@ -234,7 +234,7 @@ const objectOf = cls => OBJECTS.includes(cls) ? cls : objectOf(parentOf(cls));
 /** The kinds from an object down to this one: a book's are page and book. */
 const kindChain = cls => OBJECTS.includes(cls) ? [] : [...kindChain(parentOf(cls)), wordOf(cls)];
 /** Each kind by every word for it. */
-const KIND = Object.fromEntries(KIND_CLASSES.flatMap(cls => [wordOf(cls), ...ownWords(cls)].map(word => [word, cls])));
+const KIND = Object.assign(Object.create(null), Object.fromEntries(KIND_CLASSES.flatMap(cls => [wordOf(cls), ...ownWords(cls)].map(word => [word, cls]))));
 /** Every word for each object: its kinds' and its own other names. */
 export const KINDS = Object.fromEntries(['document', 'sign', 'screen'].map(tag => [tag,
     [...Object.keys(KIND).filter(word => wordOf(objectOf(KIND[word])) === tag), ...ownWords(OBJECT[tag])]]));
@@ -253,7 +253,7 @@ export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article
 
 // What set it, and so its letterforms: the way of writing its class names, the last one if there are several,
 // else its class's own. A kind implies none.
-const MAKER = { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' };
+const MAKER = Object.assign(Object.create(null), { printed: 'printed', typed: 'typed', handwritten: 'hand', till: 'till' });
 const makerOf = (cls, words) => words.map(w => MAKER[w]).filter(Boolean).at(-1) ?? cls.maker;
 
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
@@ -634,7 +634,8 @@ function bookHtml(a, rawBody, w, own) {
         last = m.index + m[0].length;
         const page = { ...a, ...p, class: [...classNames(a).filter(word => word !== 'book'), 'page', p.class].filter(Boolean).join(' '),
             subject: '', title: p.subject || p.title || subjectOf(a), number };
-        parts.push(Page.draw(page, m[2], w, own).trim());
+        // Each is a page of this book, so the reader's values for Book reach it; a page holding no pages is a page.
+        parts.push(Book.draw(page, m[2], w, own).trim());
     }
     note(rawBody.slice(last));
     return `\n\n<div class="eye-book">${parts.join('')}</div>\n\n`;
