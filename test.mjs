@@ -548,6 +548,10 @@ assert.ok(structuredBody('<condition class="banner pulse" color="#ff0000">Red al
 assert.ok(structuredBody('<condition class="nope Banner x&quot;y">Red alert</condition>').includes('<span class="eye-sw-row eye-x-banner">'), 'only names from the list are used');
 assert.ok(structuredBody('<x class="striped">1</x><y class="hazard-stripes hazard">2</y>').match(/eye-x-hazard/g).length === 2, 'striped is hazard, named once however often it is said');
 assert.ok(INSTRUCTION.includes('banner, hazard, glow'), 'hazard is taught with the looks');
+{
+    const prose = structuredBody('<b2>Orbit</b2><why>Dreaming mortals let their own subconscious do most of the heavy lifting.</why>');
+    assert.ok(prose.includes('<span class="eye-sw-value">Orbit</span>') && prose.includes('<span class="eye-sw-value eye-sw-prose">Dreaming'), 'a value of sentences is prose; a readout is not');
+}
 assert.ok(structuredBody('<header class="banner" color="#ffcc00">Go</header>').includes('style="--element-tint:#ffcc00">Go<'), 'a banner\'s color is its band, its words left to read on it');
 assert.ok(structuredBody('<header class="banner" color="yellow" bg="black">Go</header>').includes('--element-band:black;color:yellow">Go<'), 'with a bg, bg is the band and color the words, as written');
 assert.ok(structuredBody('<header class="banner" color="#ffcc00" style="color:red">Go</header>').includes('--element-tint:#ffcc00;color:red">Go<'), 'its own style comes after');

@@ -138,7 +138,9 @@ const inkOf = node => !isBanner(node) ? colourOf(node) : bandOf(node) && exactCo
 const alignOf = ({ attrs }) => css('text-align', safeAlign(attrs.align ?? attrs['text-align']));
 /** The same, for a heading, whose name and lozenges are laid out side by side. */
 const justifyOf = ({ attrs }) => css('justify-content', safeAlign(attrs.align ?? attrs['text-align']).replace('justify', ''));
-const coloured = (node, value) => withStyle(span('eye-sw-value', value), css('color', inkOf(node)));
+/** A value longer than a box holds (about 60 characters, as isCell measures) is prose: sentences, not a readout. */
+const isProse = node => textOf(node).length > 60;
+const coloured = (node, value) => withStyle(span(isProse(node) ? 'eye-sw-value eye-sw-prose' : 'eye-sw-value', value), css('color', inkOf(node)));
 /** Attributes that are read as a look. A color or align that is only a fact about the thing (color="roan") is not one. */
 const lookKeys = ({ attrs }) => Object.keys(attrs).filter(key => key === 'style' || key === 'class'
     || (key === 'color' || key === 'colour') && safeColour(attrs[key])

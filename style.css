@@ -1168,8 +1168,8 @@
     letter-spacing: 0.08em;
 }
 /* A HUD's readouts are in capitals, but what is written as prose (a note, loose text, a plain body, a callout's
-   words) keeps the case it was written in, as on a game's own screens. */
-.custom-eye-x-hud :where(.custom-eye-sw-note, .custom-eye-body, .custom-eye-callout-text) { text-transform: none; letter-spacing: normal; }
+   words, a value of sentences) keeps the case it was written in, as on a game's own screens. */
+.custom-eye-x-hud :where(.custom-eye-sw-note, .custom-eye-body, .custom-eye-callout-text, .custom-eye-sw-prose) { text-transform: none; letter-spacing: normal; }
 .custom-eye-x-hud > .custom-eye-title {
     font-weight: 700;
     letter-spacing: 0.3em;
