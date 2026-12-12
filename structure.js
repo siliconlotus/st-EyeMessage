@@ -32,11 +32,19 @@ const closeQuotes = text => text.replace(/(<[A-Za-z][^<>]*="[^"<>]*)>(?=[^"<]*(?
  * @returns {XmlNode} The root; its children are the top-level text and elements.
  * @typedef {{name: string, words: string, attrs: Record<string, string>, children: (XmlNode|string)[]}} XmlNode
  */
+const isWebLink = attrs => /\bhref\s*=\s*["']?\s*(?:https?:|mailto:)/i.test(attrs);
+/** Whether words follow on the same line after the </a> that closes a link opened at `from`. */
+function wordsAfterLink(text, from) {
+    const close = /<\/a\s*>/i.exec(text.slice(from));
+    return !!close && text.slice(from + close.index + close[0].length).split(/[<\n]/)[0].trim() !== '';
+}
 export function parseTree(text) {
     const root = { name: '', words: '', attrs: {}, children: [] };
     const open = [root];
     const top = () => open[open.length - 1];
     let last = 0;
+    // Where the tag before this one ended, so the words right next to a tag can be read.
+    let edge = 0;
     let verbatim = '';
     const inHtml = { table: 0, list: 0, dl: 0 };
     // Text runs on in one string, a <br> included, so a blank line made of them is still one.
@@ -48,11 +56,13 @@ export function parseTree(text) {
     for (const m of text.matchAll(TAG)) {
         const [whole, closing, rawName, rawAttrs, selfClosing] = m;
         const name = rawName.toLowerCase();
+        const wordsBefore = text.slice(edge, m.index).split('\n').at(-1).trim();
+        edge = m.index + whole.length;
         // Inside code, a tag is text until the code closes.
         if (verbatim) { if (closing && name === verbatim) verbatim = ''; continue; }
-        // A link is HTML when it links somewhere on the web; an <a> that does not, such as a page of the story's own
-        // site, or closes one that did not, is a choice.
-        const field = name === 'a' && (closing ? open.some(node => node.name === 'a') : !/\bhref\s*=\s*["']?\s*(?:https?:|mailto:)/i.test(rawAttrs))
+        // A link is HTML when it links somewhere on the web, or sits in a sentence; an <a> on a line of its own that
+        // does not, such as a page of the story's own site, or closes one that did not, is a choice.
+        const field = name === 'a' && (closing ? open.some(node => node.name === 'a') : !isWebLink(rawAttrs) && !wordsBefore && !wordsAfterLink(text, edge))
             || CONTAINED[name] && !inHtml[CONTAINED[name]];
         if (INLINE.has(name) && !field) {
             if (CONTAINER[name] && !selfClosing) inHtml[CONTAINER[name]] += closing ? -1 : 1;
@@ -85,6 +95,8 @@ export function parseTree(text) {
 
 const elements = node => node.children.filter(c => typeof c !== 'string');
 const textOf = node => node.children.filter(c => typeof c === 'string').join('').trim();
+/** All the words in a tag and the tags inside it, one space between. */
+const allText = node => node.children.map(c => typeof c === 'string' ? c : allText(c)).join(' ').replace(/\s+/g, ' ').trim();
 const html = raw => lines(htmlColours(inlineMarks(raw.trim())));
 
 /** "quest_log" -> "Quest log", "active" -> "Active". */
@@ -109,7 +121,9 @@ const isBar = node => node.attrs.value !== undefined && node.attrs.max !== undef
  *  a labelled row or a box. */
 export const LINES = Object.assign(Object.create(null), { header: 'header', letterhead: 'header', footer: 'footer',
     signature: 'signature', subtitle: 'subtitle', subheading: 'subtitle', tagline: 'subtitle', note: 'sw-note' });
-const lineOf = node => !elements(node).length && LINES[node.name];
+// A note that says more than its words and its look, such as who wrote it or a badge, is a field that shows them.
+const lineOf = node => !elements(node).length
+    && (node.name !== 'note' || Object.keys(node.attrs).every(key => lookKeys(node).includes(key))) && LINES[node.name];
 const levelIn = (word = '') => Object.hasOwn(CALLOUTS, word.toLowerCase()) && CALLOUTS[word.toLowerCase()];
 /** A callout's level, or false for a tag that is not one. A class, type or level that names a level is more
  *  particular than the tag, as WordPress's notice notice-warning is: <notice class="important">. */
@@ -124,15 +138,20 @@ export function calloutHead(node) {
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 const isHeading = node => !elements(node).length && HEADINGS.includes(node.name);
 // Tags drawn on their own, never packed into boxes beside other values.
+// HTML's sections, which are one whatever they hold, and its parts of a page, which are never headed by their tag.
+const SECTIONS = new Set(['section', 'article', 'aside']);
+const STRUCTURE = new Set([...SECTIONS, 'header', 'footer', 'nav', 'main', 'div']);
 // A bulleted point, as a list item is in HTML: <li> outside a list, or the word a model writes for one.
 const BULLETS = new Set(['bullet', 'bullet_point', 'bulletpoint', 'bullet-point', 'li']);
-const SOLO = new Set([...BULLETS, 'button', 'a', 'link', 'hr', ...HEADINGS, ...Object.keys(LINES), ...Object.keys(CALLOUTS)]);
+const SOLO = new Set([...BULLETS, ...SECTIONS, 'button', 'a', 'link', 'hr', ...HEADINGS, ...Object.keys(LINES), ...Object.keys(CALLOUTS)]);
 
 const css = (property, value) => value && `${property}:${value}`;
 const colourOf = ({ attrs }) => safeColour(attrs.color ?? attrs.colour);
 const isBanner = ({ attrs }) => builtIns(attrs).includes('eye-x-banner');
+/** What a tag sits on, as its bg= gives it: painted, so taken as written. */
+const groundOf = ({ attrs }) => exactColour(attrs.bg ?? attrs.background ?? '');
 /** A banner's band, as its bg= gives it: painted, so taken as written, not tuned to the reader's theme. */
-const bandOf = node => isBanner(node) ? exactColour(node.attrs.bg ?? node.attrs.background) : '';
+const bandOf = node => isBanner(node) ? groundOf(node) : '';
 /** The colour of a tag's words. On a banner color= is the band, and its words are chosen to read on it, unless bg=
  *  gives the band: then color= is the words, as in CSS, taken as written as the band is. */
 const inkOf = node => !isBanner(node) ? colourOf(node) : bandOf(node) && exactColour(node.attrs.color ?? node.attrs.colour);
@@ -147,7 +166,7 @@ const coloured = (node, value) => withStyle(span(isProse(node) ? 'eye-sw-value e
 const lookKeys = ({ attrs }) => Object.keys(attrs).filter(key => key === 'style' || key === 'class'
     || (key === 'color' || key === 'colour') && safeColour(attrs[key])
     || (key === 'align' || key === 'text-align') && safeAlign(attrs[key])
-    || (key === 'bg' || key === 'background') && bandOf({ attrs }));
+    || (key === 'bg' || key === 'background') && exactColour(attrs[key]));
 
 // An attribute that modifies the value it is on: grade Fraction, badge "Platinum +40%".
 const MODIFIERS = new Set(['badge', 'alert']);
@@ -279,7 +298,7 @@ function lookOver(under, open, node, ...css) {
     const way = makerOf(classNames(node.attrs));
     const classes = [...builtIns(node.attrs), ...(way ? [`eye-w-${way}`] : []), ...(node.gap ? ['eye-sw-gap'] : [])];
     const opened = classes.length ? open.replace(/class="([^"]*)"/, (_, c) => `class="${c} ${classes.join(' ')}"`) : open;
-    return withStyle(opened, under, namedCss(node.attrs), classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, bandOf(node) && `--element-band:${bandOf(node)}`, ...css, node.attrs.style);
+    return withStyle(opened, under, namedCss(node.attrs), classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, bandOf(node) ? `--element-band:${bandOf(node)}` : groundOf(node) && `background-color:${groundOf(node)}`, ...css, node.attrs.style);
 }
 
 /** A <title> written as the object's first part, drawn as its title: under is what the object gives its title. */
@@ -314,7 +333,7 @@ function bar(node) {
  */
 /** Whether `draw` makes a row of a node: a label or key, a value and lozenges. */
 const isBullet = node => node && BULLETS.has(node.name) && isRow(node);
-const isRow = node => !isBar(node) && node.name !== 'hr' && !isHeading(node) && !lineOf(node) && !calloutOf(node) && !elements(node).length;
+const isRow = node => !SECTIONS.has(node.name) && !isBar(node) && node.name !== 'hr' && !isHeading(node) && !lineOf(node) && !calloutOf(node) && !elements(node).length;
 function draw(node, listed, sectionStyle, widths) {
     if (isBar(node)) return bar(node);
     if (node.name === 'hr') return `${look('<span class="eye-sw-rule">', node, css('border-color', colourOf(node)))}</span>`;
@@ -323,11 +342,12 @@ function draw(node, listed, sectionStyle, widths) {
     const inside = elements(node);
     const text = textOf(node);
     if (calloutOf(node)) return `${calloutHead(node)}${span('eye-callout-text', inside.length ? drawMixed(node.children, sectionStyle, widths) : html(text))}</span>`;
-    if (inside.length) {
-        const first = node.children.indexOf(inside[0]);
+    if (inside.length || SECTIONS.has(node.name)) {
+        const first = inside.length ? node.children.indexOf(inside[0]) : 0;
         const before = node.children.slice(0, first).join('').trim();
         const titled = before.length <= 40 && !before.includes('\n') && before;
-        const heading = titled ? html(before) : escapeHtml(naming(node) || label(node.words));
+        // HTML's own parts are not named on the page, so they are headed only by what names them.
+        const heading = titled ? html(before) : escapeHtml(naming(node) || (STRUCTURE.has(node.name) ? '' : label(node.words)));
         // A heading that is only the tag's name, which writing does not show.
         const tagName = !titled && !naming(node);
         const within = [sectionStyle, node.attrs['section-style']].filter(Boolean).join(';');
@@ -335,7 +355,7 @@ function draw(node, listed, sectionStyle, widths) {
         // An inline group reads as one field drawn compactly, so it is framed as a box, like the fields beside it.
         const inline = classNames(node.attrs).includes('inline');
         return lookOver(sectionStyle, `<span class="${inline ? 'eye-sw-cell eye-sw-boxed' : 'eye-sw-group'}">`, node, css('--element-accent', colourOf(node)))
-            + `${withStyle(span(tagName ? 'eye-sw-heading eye-sw-tag' : 'eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', inkOf(node)))}`
+            + `${heading || tags ? withStyle(span(tagName ? 'eye-sw-heading eye-sw-tag' : 'eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', inkOf(node))) : ''}`
             + `${(inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809". Before a value it is a key in
@@ -356,9 +376,11 @@ const off = ({ attrs }) => attrs.disabled !== undefined && !/^(false|no|0)$/i.te
 const isChoice = node => node?.name === 'button' || ['a', 'link'].includes(node?.name) && !elements(node).length;
 const choice = node => {
     const kind = node.name === 'button' ? 'button' : 'link';
-    const value = node.attrs.value?.trim() ? ` value="${escapeHtml(node.attrs.value.trim())}"` : '';
+    // What it puts in the reply, shown when it is pointed at, as it differs from the words on it.
+    const said = node.attrs.value?.trim();
+    const value = said ? ` value="${escapeHtml(said)}" title="${escapeHtml(said)}"` : '';
     return `${look(`<button type="button" class="eye-sw-${kind} eye-sw-choice${off(node) ? ' eye-sw-disabled' : ''}"${value}${off(node) ? ' disabled' : ''}>`, node, css('color', inkOf(node)))}`
-        + `${html(textOf(node)) || escapeHtml(naming(node))}</button>`;
+        + `${html(textOf(node)) || escapeHtml(naming(node) || allText(node))}</button>`;
 };
 
 /**
@@ -459,19 +481,24 @@ const isField = node => !elements(node).length && !isBar(node) && !SOLO.has(node
 function strip(children, sectionStyle) {
     const parts = [];
     let run = [];
+    // What is not a field, such as a bar or a row of buttons, is drawn as anywhere else, those next to each other together.
+    let rest = [];
+    const flushRest = () => { if (rest.length) { parts.push(drawAll({ name: '', attrs: {}, children: rest }, sectionStyle)); rest = []; } };
     const flush = () => { if (run.length) { parts.push(`<span class="eye-sw-inline">${run.join('')}</span>`); run = []; } };
     for (const child of withPaths(children)) {
         if (typeof child === 'string') {
-            if (child.trim()) { flush(); parts.push(span('eye-sw-note', html(child))); }
+            if (child.trim()) { flush(); flushRest(); parts.push(span('eye-sw-note', html(child))); }
         } else if (isField(child)) {
+            flushRest();
             run.push(`${look('<span class="eye-sw-field">', child)}${span('eye-sw-label', escapeHtml(naming(child) || label(child.words)))}`
                 + `${coloured(child, valueOf(child))}${chips(child)}</span>`);
         } else {
             flush();
-            parts.push(drawAll({ name: '', attrs: {}, children: [child] }, sectionStyle));
+            rest.push(child);
         }
     }
     flush();
+    flushRest();
     return parts.join('');
 }
 
@@ -499,7 +526,7 @@ function drawMixed(children, sectionStyle, widths) {
  * attributes, as in a terminal's `cp <from> <to>`.
  */
 const isStructured = text => [...text.matchAll(TAG)].some(([, closing, name, attrs, selfClosing]) =>
-    (closing || selfClosing || attrs.includes('=')) && !INLINE.has(name.toLowerCase()) && name.toLowerCase() !== 'br');
+    (closing || selfClosing || attrs.includes('=')) && (!INLINE.has(name.toLowerCase()) || name.toLowerCase() === 'a' && !isWebLink(attrs)) && name.toLowerCase() !== 'br');
 
 /**
  * The body of a screen that uses nested tags, or null when it is plain lines.

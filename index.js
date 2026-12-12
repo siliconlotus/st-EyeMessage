@@ -191,13 +191,27 @@ function addToReply(text) {
     box.focus();
 }
 // A button or link in the latest message is a choice: pressed, its value, else its words, go in the reply. An older
-// menu is one the story has moved past, so its choices do nothing.
+// menu is one the story has moved past, so its choices do nothing. Heard before SillyTavern's own click on a
+// message, which would open the editor when Click to Edit is on.
 document.addEventListener('click', (event) => {
-    const choice = /** @type {HTMLButtonElement|null} */ (/** @type {Element} */ (event.target).closest?.('#chat .last_mes .custom-eye-sw-choice'));
-    if (!choice || choice.disabled) return;
+    const choice = /** @type {HTMLButtonElement|null} */ (/** @type {Element} */ (event.target).closest?.('#chat .custom-eye-sw-choice'));
+    if (!choice) return;
+    event.stopPropagation();
+    if (choice.disabled || !choice.closest('.last_mes')) return;
     const said = choice.value.trim() || choice.textContent?.trim();
     if (said) addToReply(said);
-});
+}, true);
+// An older menu's choices are out of reach of the keyboard too, and say so; the latest message's come back into it.
+const quietOldChoices = () => {
+    for (const choice of document.querySelectorAll('#chat .custom-eye-sw-choice:not(:disabled)')) {
+        if (choice.closest('.last_mes')) { choice.removeAttribute('aria-disabled'); choice.removeAttribute('tabindex'); }
+        else { choice.setAttribute('aria-disabled', 'true'); choice.setAttribute('tabindex', '-1'); }
+    }
+};
+let quieting = 0;
+const chatBox = document.getElementById('chat');
+if (chatBox) new MutationObserver(() => { cancelAnimationFrame(quieting); quieting = requestAnimationFrame(quietOldChoices); })
+    .observe(chatBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 
 // Typed shorthand ("text Bob: running late") becomes a tag before the message is drawn or sent to the model.
 eventSource.on(eventTypes.MESSAGE_SENT, async (id) => {

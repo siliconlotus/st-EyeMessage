@@ -134,8 +134,13 @@ class Text {
     static colour(value) { return safeColour(value, this.surface); }
 }
 
-// A <title> holding only text, before anything else in the object.
-const TITLE_FIRST = /^\s*<title\b((?:[^>"']|"[^"]*"|'[^']*')*)>([^<]*)<\/title>/i;
+// A <title> holding only text, before anything else in the object but the <styles> it may name.
+const TITLE_FIRST = /^((?:\s*<styles>[\s\S]*?<\/styles>)*)\s*<title\b((?:[^>"']|"[^"]*"|'[^']*')*)>([^<]*)<\/title>/i;
+/** An object's leading <title>, and its body without it. */
+const titleFirst = rawBody => {
+    const m = TITLE_FIRST.exec(rawBody);
+    return m && { attrs: parseAttrs(m[2]), text: m[3], body: m[1] + rawBody.slice(m[0].length) };
+};
 /** A screen, a document and a sign are built alike; they change only its defaults. */
 class Surface extends Text {
     static surface = true;
@@ -146,11 +151,11 @@ class Surface extends Text {
         const align = safeAlign(a.align ?? a['text-align']);
         const placed = align && align !== 'justify' && `text-align:${align}`;
         // A <title> written first is the object's title, as <title> is a page's in HTML, unless it has one already.
-        const given = !subjectOf(a) && TITLE_FIRST.exec(rawBody);
-        const title = given ? titleLine(parseAttrs(given[1]), given[2], [placed, a['title-style']].filter(Boolean).join(';'))
+        const given = !subjectOf(a) && titleFirst(rawBody);
+        const title = given ? titleLine(given.attrs, given.text, [placed, a['title-style']].filter(Boolean).join(';'))
             : withStyle(span('eye-title', escapeHtml(subjectOf(a))), placed, a['title-style']);
         // A page's number is its own attribute; on other paper a number is something else, such as a form's.
-        const { text: body, foot, marks } = takeFoot(given ? rawBody.slice(given[0].length) : rawBody, this.folio ? folioOf(a) : '');
+        const { text: body, foot, marks } = takeFoot(given ? given.body : rawBody, this.folio ? folioOf(a) : '');
         // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
         const text = body.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
         const inside = structuredBody(body, { sectionStyle: a['section-style'] }) ?? bodyHtml(text, htmlColours);
@@ -680,6 +685,9 @@ const objectHtml = (tag, a, rawBody, w, own, group = '') => classOf(tag, a).draw
  */
 const PAGE = /<page\b((?:[^>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/page>/gi;
 function bookHtml(a, rawBody, w, own) {
+    // A <title> before the pages is the book's, its running head.
+    const given = !subjectOf(a) && titleFirst(rawBody);
+    if (given) ({ body: rawBody } = given), a = { ...a, title: given.text };
     const parts = [];
     let last = 0;
     let next = '1';

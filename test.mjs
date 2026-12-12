@@ -554,6 +554,24 @@ assert.ok(INSTRUCTION.includes('banner, hazard, glow'), 'hazard is taught with t
     assert.ok(structuredBody('<x>1</x><bullet>Solo</bullet>').includes('eye-sw-bullets'), 'one point is bulleted too');
 }
 {
+    const menu = renderArtifacts('<document title="Menu"><a href="/stew" value="I order stew">Stew</a><a href="#ale">Ale</a></document>');
+    assert.ok(menu.includes('<span class="eye-sw-buttons"><button type="button" class="eye-sw-link eye-sw-choice" value="I order stew" title="I order stew">Stew</button>'), 'a menu of nothing but links is choices');
+    const told = renderArtifacts('<document><intro>Read <a href="#terms">the terms</a> first.</intro><x>1</x></document>');
+    assert.ok(told.includes('Read <a href="#terms">the terms</a> first.') && !told.includes('eye-sw-choice'), 'a link inside a sentence stays a link in it');
+    assert.ok(renderArtifacts('<letter>See <a href="/x">this</a> now.<ps>x</ps></letter>').includes('See <a href="/x">this</a> now.'), 'in writing too');
+    const noted = renderArtifacts('<document><note author="Bob" badge="urgent">Call back</note><x>1</x></document>');
+    assert.ok(noted.includes('>Author: Bob<') || noted.includes('Author:'), 'a note with more to say is a field that says it');
+    assert.ok(noted.includes('eye-sw-badge'), 'and keeps its badge');
+    const sections = renderArtifacts('<screen><section title="Why">Because it is so.</section><section title="How">Like this.</section><footer class="inline"><link>Map</link><link>Close</link></footer></screen>');
+    assert.ok(sections.includes('<span class="eye-sw-heading">Why</span><span class="eye-sw-note">Because it is so.</span>') && sections.includes('<span class="eye-sw-heading">How</span>'), 'a section of prose is a section, headed by its title');
+    assert.ok(!sections.includes('>Footer<') && sections.includes('<span class="eye-sw-buttons"><button type="button" class="eye-sw-link eye-sw-choice">Map</button><button'), 'a footer is not headed by its tag, and its links are one row');
+    assert.ok(structuredBody('<x>1</x><state bg="#222">Open</state>').includes('style="background-color:#222"') && !structuredBody('<x>1</x><state bg="#222">Open</state>').includes('Bg'), 'bg on a tag paints what it sits on');
+    assert.ok(structuredBody('<x>1</x><button><icon>x</icon><label>Go</label></button>').includes('>x Go</button>'), 'a button holding tags shows their words');
+    assert.ok(renderArtifacts('<document><styles><ink>color:red</ink></styles><title class="ink">A</title><x>1</x></document>').includes('<span class="eye-title">A</span>'), 'a <title> after <styles> is still first');
+    const book = renderArtifacts('<book><title>Moby</title><page>one</page><page>two</page></book>');
+    assert.ok(book.includes('<span class="eye-title">Moby</span><span class="eye-body">one</span>') && !book.includes('<title>'), 'a book takes a leading <title> as its running head');
+}
+{
     const prose = structuredBody('<b2>Orbit</b2><why>Dreaming mortals let their own subconscious do most of the heavy lifting.</why>');
     assert.ok(prose.includes('<span class="eye-sw-value">Orbit</span>') && prose.includes('<span class="eye-sw-value eye-sw-prose">Dreaming'), 'a value of sentences is prose; a readout is not');
 }
@@ -1126,7 +1144,8 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(handbook.includes('--title-align:center'), 'the paper carries its title\'s align for the subtitle');
     assert.ok(renderArtifacts('<letter>Hi.<footer>Hartwell &amp; Co.</footer></letter>').includes('<span class="eye-run eye-footer">'), 'a footer in writing is a line, not HTML');
     assert.ok(!sealed.includes('eye-sw-cell'), 'never packed into boxes beside short values');
-    assert.ok(renderArtifacts('<screen><header><name>X</name></header></screen>').includes('eye-sw-heading eye-sw-tag">Header'), 'a header that holds tags is still a section');
+    const held = renderArtifacts('<screen><header><name>X</name></header></screen>');
+    assert.ok(held.includes('<span class="eye-sw-group"><span class="eye-sw-rows">') && !held.includes('>Header<'), 'a header that holds tags is still a section, not headed by its tag');
 }
 
 // ---- paper and boards take a colour name exactly as CSS has it; a screen takes the tuned one ----
@@ -1173,7 +1192,7 @@ assert.ok(renderArtifacts('<document title="T"><fee color="red">4</fee></documen
     assert.ok(open.includes('<span class="eye-sw-label">Name</span>') && open.includes('eye-sw-bar'), 'code left open does not swallow what follows');
     const menu = structuredBody('<menu><a>Home</a><a href="/settings">Settings</a><link value="open my inbox">Inbox</link></menu>');
     assert.ok(menu.includes('<span class="eye-sw-buttons"><button type="button" class="eye-sw-link eye-sw-choice">Home</button><button type="button" class="eye-sw-link eye-sw-choice">Settings</button>'), 'an <a> that links nowhere on the web is a choice, drawn as a link');
-    assert.ok(menu.includes('class="eye-sw-link eye-sw-choice" value="open my inbox">Inbox</button>'), 'so is a <link>, with its value');
+    assert.ok(menu.includes('class="eye-sw-link eye-sw-choice" value="open my inbox" title="open my inbox">Inbox</button>'), 'so is a <link>, with its value, shown when pointed at');
     assert.ok(renderArtifacts('<letter>See <a href="https://example.com">this</a>.<ps>x</ps></letter>').includes('<a href="https://example.com">this</a>'), 'one that links is a link');
     assert.ok(structuredBody('<photo><caption>Sunset</caption><dt>Term</dt></photo>').includes('<span class="eye-sw-label">Caption</span>'), 'table and list parts outside their HTML are fields');
     assert.ok(!renderArtifacts('<letter><font color="red">x</font> and `<font color="red">`<ps>y</ps></letter>').includes('<code>&lt;font style'), 'a tag quoted as code keeps its colour as written');
@@ -1225,7 +1244,7 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
     assert.ok(sw.includes('</span><span class="eye-sw-rule"></span><span class="eye-callout eye-callout-warning">'), 'an hr is a rule, and leaves nothing after it inside it');
     assert.ok(sw.includes('<span class="eye-sw-buttons"><button type="button" class="eye-sw-button eye-sw-choice" style="color:'), 'buttons next to each other are a row, each a button to press');
     assert.ok(sw.includes('>Delete</button><button type="button" class="eye-sw-button eye-sw-choice">Cancel</button><button type="button" class="eye-sw-button eye-sw-choice eye-sw-disabled" disabled>Archive</button></span>'), 'each its words, and disabled is greyed and cannot be pressed');
-    assert.ok(renderArtifacts('<screen><button value=\'Say "hi" &gt; bye\'>Hi</button></screen>').includes('value="Say &quot;hi&quot; &gt; bye">Hi</button>'), 'a value is what it puts in the reply, escaped');
+    assert.ok(renderArtifacts('<screen><button value=\'Say "hi" &gt; bye\'>Hi</button></screen>').includes('value="Say &quot;hi&quot; &gt; bye" title="Say &quot;hi&quot; &gt; bye">Hi</button>'), 'a value is what it puts in the reply, escaped');
     assert.ok(!sw.includes('eye-sw-cell'), 'buttons are not cells');
     assert.ok(renderArtifacts('<screen><x>1</x><button title="disabled" label="Go"/></screen>').includes('<button type="button" class="eye-sw-button eye-sw-choice">Go</button>'), 'disabled in a quoted value is not the flag');
 }

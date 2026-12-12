@@ -630,9 +630,9 @@
 .custom-eye :is(.custom-eye-w-printed, .custom-printed) { --eye-part-face: var(--eye-face-printed, var(--eye-default-printed)); }
 .custom-eye :is(.custom-eye-w-typed, .custom-typed) { --eye-part-face: var(--eye-face-typed, var(--eye-default-typed)); }
 .custom-eye :is(.custom-eye-w-till, .custom-till) { --eye-part-face: var(--eye-face-till, var(--eye-default-till)); }
-.custom-eye :is(.custom-eye-w-hand, .custom-handwritten) { --eye-part-face: var(--eye-face-hand, var(--eye-default-hand)); font-size-adjust: 0.5; }
-.custom-eye :is(.custom-eye-w-printed, .custom-eye-w-typed, .custom-eye-w-till, .custom-eye-w-hand, .custom-printed, .custom-typed, .custom-till, .custom-handwritten):not(.custom-eye-sw-row, .custom-eye-sw-cell),
-.custom-eye :is(.custom-eye-sw-row, .custom-eye-sw-cell) > .custom-eye-sw-value { font-family: var(--eye-part-face, inherit); }
+.custom-eye :is(.custom-eye-w-hand, .custom-handwritten) { --eye-part-face: var(--eye-face-hand, var(--eye-default-hand)); --eye-part-adjust: 0.5; }
+.custom-eye :is(.custom-eye-w-printed, .custom-eye-w-typed, .custom-eye-w-till, .custom-eye-w-hand, .custom-printed, .custom-typed, .custom-till, .custom-handwritten):not(.custom-eye-sw-row, .custom-eye-sw-cell, .custom-eye-sw-field),
+.custom-eye :is(.custom-eye-sw-row, .custom-eye-sw-cell, .custom-eye-sw-field) > .custom-eye-sw-value { font-family: var(--eye-part-face, inherit); font-size-adjust: var(--eye-part-adjust, inherit); }
 /* Cursive comes after the ways of writing, as a look named on top of whatever made the paper. */
 /* Cursive: joined handwriting, for a note or a line in a hand other than print, on any tag. Evened out like a
    hand, so a cursive line in a printed note stands as tall as the print. The first rule is for a tag that has
@@ -841,11 +841,13 @@
 /* A button or a link is a choice the reader presses to put it in their reply. It is the object's writing, not
    SillyTavern's, so it keeps the object's face and colour. Only the latest message's choices can be pressed: an
    older menu is one the story has moved past, so it is greyed as a disabled one is. */
-.custom-eye-sw-choice { font: inherit; color: inherit; margin: 0; cursor: pointer; }
+/* A browser's own button resets what it inherits; these take the object's lettering back, but not the weight a
+   button sets for itself. */
+.custom-eye-sw-choice { font-family: inherit; font-size: inherit; line-height: inherit; text-transform: inherit; letter-spacing: inherit; text-shadow: inherit; color: inherit; margin: 0; cursor: pointer; }
 .custom-eye-sw-link { padding: 0.1em 0.3em; background: none; border: none; text-decoration: underline; text-underline-offset: 0.2em; color: var(--element-x, inherit); }
 .custom-eye-sw-choice:not(:disabled):hover { filter: brightness(1.2); text-decoration-thickness: 2px; }
 .custom-eye-sw-choice:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.custom-eye-sw-choice:disabled, #chat .mes:not(.last_mes) .custom-eye-sw-choice { opacity: 0.45; cursor: default; pointer-events: none; }
+.custom-eye-sw-choice:disabled, .custom-eye-sw-choice[aria-disabled="true"], #chat .mes:not(.last_mes) .custom-eye-sw-choice { opacity: 0.45; cursor: default; pointer-events: none; }
 
 /* A group as one strip, as class="inline" asks: small labels before their values, dots between, wrapping as text.
    The group is framed as a box, like the fields beside it, and headed as a section inside a section. */
@@ -1027,6 +1029,9 @@
     border: 1px solid var(--element-x);
 }
 :is(.custom-eye-document, .custom-eye-sign) .custom-eye-x-banner {
+    /* A named colour is mixed with the ink, which is the text's colour; on a band whose words are cut out it must
+       stay the paper's ink, or the band would be mixed with its own words. */
+    --element-ink: var(--element-paint, var(--eye-ink-for-paper, var(--eye-ink)));
     color: oklch(from var(--element-band, var(--element-x)) clamp(0.15, (0.62 - l) * 1000, 0.98) 0.02 h);
     background-color: var(--element-band, var(--element-x));
 }
@@ -1044,8 +1049,9 @@
     box-shadow: 0 0 16px color-mix(in srgb, var(--element-x) 40%, transparent), inset 0 0 18px color-mix(in srgb, var(--element-x) 25%, transparent);
 }
 .custom-eye-surface .custom-eye-x-banner, .custom-eye-surface .custom-eye-x-banner * { overflow-wrap: normal; }
-/* A printed banner's label is cut out of the band as its words are. */
-:is(.custom-eye-document, .custom-eye-sign) .custom-eye-x-banner > .custom-eye-sw-label { color: inherit; opacity: 0.75; }
+/* What a printed banner holds, its label, a section's heading and its keys, is cut out of the band as its words are. */
+:is(.custom-eye-document, .custom-eye-sign) .custom-eye-x-banner :is(.custom-eye-sw-label, .custom-eye-sw-heading, .custom-eye-sw-key) { color: inherit; }
+:is(.custom-eye-document, .custom-eye-sign) .custom-eye-x-banner .custom-eye-sw-label { opacity: 0.75; }
 .custom-eye-surface .custom-eye-x-banner > .custom-eye-sw-label { flex-basis: auto; align-self: center; font-size: calc(0.6em * var(--element-label-scale, 1)); letter-spacing: 0.15em; }
 :is(.custom-eye, .custom-eye *).custom-eye-x-glow { text-shadow: 0 0 6px var(--element-x); --element-glow: drop-shadow(0 0 4px var(--element-x)); }
 :is(.custom-eye, .custom-eye *).custom-eye-x-ticks { --element-ticks: color-mix(in srgb, var(--element-x) 55%, transparent); }
@@ -1172,6 +1178,8 @@
 /* A HUD's readouts are in capitals, but what is written as prose (a note, loose text, a plain body, a callout's
    words, a value of sentences) keeps the case it was written in, as on a game's own screens. */
 .custom-eye-x-hud :where(.custom-eye-sw-note, .custom-eye-body, .custom-eye-callout-text, .custom-eye-sw-prose) { text-transform: none; letter-spacing: normal; }
+/* Fields inside a callout are readouts again. */
+.custom-eye-x-hud .custom-eye-callout-text :where(.custom-eye-sw-rows, .custom-eye-sw-cells, .custom-eye-sw-list) { text-transform: uppercase; letter-spacing: 0.08em; }
 .custom-eye-x-hud > .custom-eye-title {
     font-weight: 700;
     letter-spacing: 0.3em;

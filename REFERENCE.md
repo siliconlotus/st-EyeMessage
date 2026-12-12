@@ -73,8 +73,9 @@ Three kinds of name are kept apart:
 </screen>
 ```
 
-- A tag with tags inside is a section, headed by its name (`visit_log` becomes "Visit log") or by its own words.
-- Text written between the tags, or in HTML such as `<p>` or `<span>`, is a note with no label, in its place. So is a `<note>`, as in `<note class="handwritten">Ask for Garrick</note>`.
+- A tag with tags inside is a section, headed by its name (`visit_log` becomes "Visit log") or by its own words. A `<section>`, `<article>` or `<aside>` is a section whatever it holds, so one of only prose is still headed by its `title`. HTML's own parts of a page, those three and `<header>`, `<footer>`, `<nav>`, `<main>` and `<div>`, are headed only by a `title` or `name`, never by their tag.
+- `bg` on a tag inside paints what it sits on, as `color` colours its words.
+- Text written between the tags, or in HTML such as `<p>` or `<span>`, is a note with no label, in its place. So is a `<note>` that gives nothing but its words and its look, as `<note class="handwritten">Ask for Garrick</note>`; one with more to say, such as `author` or `badge`, is a field that shows it.
 - A tag with `value` and `max` is a bar. Add `chart=ring` (or `donut`) to draw it as a ring instead, as in `<hp value=42 max=60 chart=ring/>`, `chart=column` (or `vertical`) to stand it up, or `chart=segments` to cut it into blocks: one for each unit up to a `max` of 20, otherwise ten.
 - Short values next to each other sit side by side. A long value written between short ones is drawn after them, so they sit together; the items of a list are never moved.
 - Repeated tags are a list, and any other attribute is shown beside the item.
@@ -82,7 +83,7 @@ Three kinds of name are kept apart:
 - A name of several words is kept whole when the closing tag repeats it: `<Donor ID>#12</Donor ID>`, or `<donor_id>`.
 - `badge` and `alert` modify the value they are on, and are drawn as a lozenge beside it: `<grade badge="Gold +10%">A</grade>`.
 - `<hr>` is a rule across. `<button>` is a button, its words in a box, and `<a>` or `<link>` a link; next to each other they make a row, as a dialog's or a menu's, and `disabled` greys one out. In a terminal a button is `[ OK ]`.
-- A button or a link is a choice the reader can press: its `value`, or its words if it has none, goes into their reply box, on a line after anything already there, for them to edit and send. `<button value="I'll take the stew">Stew · 4 silver</button>`. Only the latest message's choices can be pressed; an older menu is greyed, as the story has moved past it. An `<a>` whose `href` is a web address (`https:` or `mailto:`) stays a real link instead.
+- A button or a link is a choice the reader can press: its `value`, or its words if it has none, goes into their reply box, on a line after anything already there, for them to edit and send. `<button value="I'll take the stew">Stew · 4 silver</button>`. Pointing at a choice shows its `value`. Only the latest message's choices can be pressed; an older menu is greyed and out of the keyboard's reach, as the story has moved past it. An `<a>` whose `href` is a web address (`https:` or `mailto:`), or that sits inside a sentence, stays a link in the writing instead.
 - An `<h1>` to `<h6>` among the rows is a heading for what follows it, as a section's is.
 - A terminal or a feed is written as plain lines and keeps its spacing. Tag-like text that is never closed and carries no attributes, such as `cp <from> <to>`, is read as plain lines too.
 - `<system_window>`, as older chats have it, is drawn as a screen.
@@ -147,7 +148,7 @@ Some lines are made apart from the rest, as on real paper, whatever made the bod
 - `<title>`, written first and holding only text, is the title, as on a web page, unless the tag has a `title` of its own. It takes `title-style`, then its own `class`, `color` and `style`. Anywhere else `<title>` is a field like any other.
 - `<subtitle>` (or `<subheading>`, `<tagline>`) goes under the title and is aligned as it is.
 - `<signature>` is signed in a script.
-- `<note>` is jotted on the paper, in its place and with no label, as text between the tags is.
+- `<note>` is jotted on the paper, in its place and with no label, as text between the tags is, unless it has more to say than its words, such as an `author`.
 - `<footer>` is printed small at the foot of the paper, wherever it was written. A `<header>`, `<footer>` or `<note>` that holds other tags is a section instead.
 
 ```
