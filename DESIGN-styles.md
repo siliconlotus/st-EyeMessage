@@ -38,7 +38,9 @@ only for the properties it is about:
 
 These follow the vocabulary principle: tags are the words a model reaches for, and their web meanings win.
 
-- **object**: a tag and its class. An object has exactly one class, because a thing is one kind of thing.
+- **object**: a tag and its class. An object is drawn as one class, its tag's own kind or else the first named,
+  since a body is either prose or a form. Every kind it names is also a style on it, as every class on an element
+  is in CSS: `<letter class="parchment">` is an aged letter, and a parchment book's pages are aged.
 - **mixin**: a word in `class=`. An object takes any number of them.
 - **property**: a setting with the same name everywhere: `font`, `label-font`, `color`, `bg`, `accent`.
 - **attribute**: a property given on the tag, for this instance only.

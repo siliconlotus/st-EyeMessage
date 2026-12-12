@@ -239,7 +239,8 @@ const KIND = Object.assign(Object.create(null), Object.fromEntries(KIND_CLASSES.
 export const KINDS = Object.fromEntries(['document', 'sign', 'screen'].map(tag => [tag,
     [...Object.keys(KIND).filter(word => wordOf(objectOf(KIND[word])) === tag), ...ownWords(OBJECT[tag])]]));
 const ALIAS = Object.fromEntries(Object.entries(KINDS).flatMap(([tag, words]) => words.map(word => [word, [tag, word]])));
-/** What an object is: the tag's class, or the first kind of it its class names, the tag's own first. */
+/** What an object is drawn as: the tag's class, or the first kind of it its class names, the tag's own first.
+ *  What it is drawn as must be one class, since a body is prose or a form; its styles are all it names. */
 const classOf = (tag, a) => classNames(a).map(word => KIND[word]).find(cls => cls && objectOf(cls) === OBJECT[tag]) ?? OBJECT[tag];
 
 /** The names of HTML elements, which a message may hold as markup. No alias or style takes one as a tag. */
@@ -567,8 +568,10 @@ function boxOpen(cls, a, w, themed) {
     const maker = surface && makerOf(cls, classNames(a));
     const classes = ['eye', `eye-${wordOf(objectOf(cls))}`, surface && 'eye-surface', w.outgoing ? 'eye-out' : 'eye-in', w.sender.cls,
         a.app && `eye-app-${normaliseName(a.app)}`, ...(surface ? builtIns(a) : []),
-        // Its kind and the kinds above it, which may bring a look, such as a receipt's narrow roll or a chalkboard's frame.
-        ...kindChain(cls).map(word => `eye-k-${word}`), maker && `eye-${maker}`,
+        // Every kind it names, and the kinds above each, is a style, as every class on an element is in CSS: a
+        // receipt's narrow roll, a parchment's age. Only what it is drawn as is one class.
+        ...new Set([cls, ...classNames(a).map(word => KIND[word]).filter(Boolean)].flatMap(kindChain).map(word => `eye-k-${word}`)),
+        maker && `eye-${maker}`,
     ];
     // On a surface the two colours are a vocabulary of their own: --element-paint is the colour it is built from
     // (a screen's display, a document's ink, a sign's lettering) and --element-ground what it sits on (the

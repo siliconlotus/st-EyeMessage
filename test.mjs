@@ -984,7 +984,9 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(renderArtifacts('<invitation>x</invitation>').includes('eye-printed"'), 'nor does an invitation');
     assert.ok(renderArtifacts('<document from="A" class="letter handwritten">x</document>').includes('eye-k-letter eye-hand"'), 'the message gives one');
     assert.ok(renderArtifacts('<document from="A" class="typed handwritten">x</document>').includes('eye-hand"'), 'the last named wins');
-    assert.ok(renderArtifacts('<letter class="receipt">x</letter>').includes('eye-k-letter eye-printed"'), 'and a thing is one kind of thing: the tag\'s own');
+    const both = renderArtifacts('<letter class="parchment">Dear Ann,<greeting>Hi</greeting></letter>');
+    assert.ok(both.includes('eye-k-letter eye-k-parchment eye-printed"') && !both.includes('eye-sw'), 'every kind named is a style on it, but it is drawn as the tag\'s own: a letter is prose');
+    assert.ok(renderArtifacts('<book class="parchment"><page>One.</page></book>').includes('eye-k-page eye-k-book eye-k-parchment'), 'and a book\'s styles reach its pages');
     const form = renderArtifacts('<document title="Form 66-B"><applicant>Parsons</applicant><hp value="4" max="8"/></document>');
     assert.ok(form.includes('eye-sw-row') && form.includes('eye-sw-bar'), 'a document holds structure');
     const letter = renderArtifacts('<letter from="Bo"><greeting>Dear Ann,</greeting> I hope you are well.</letter>');
