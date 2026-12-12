@@ -1443,6 +1443,8 @@ const isSize = value => Number.isFinite(Number(value)) && Number(value) >= 0.5 &
  * values in style.css and comes after them, so it beats them, and never a deeper class's: a reader's Document paper
  * does not repaint a receipt. A face brings its line spacing and, for a hand or a cursive, its size correction. A
  * mixin's face is a :root variable its drawing reads before the class's.
+ * The whole order, weakest first: the class chain (built-in, then every chat, then this chat), mixins, named
+ * styles, the tag's own attributes (--element-*), then its own style=.
  * Only known classes, cleaned names, hex colours and sizes in range: nothing typed can end a rule.
  * @param {Record<string, import('./store.js').Defaults>} defaults By class, kind or mixin word.
  */
