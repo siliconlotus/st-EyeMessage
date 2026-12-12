@@ -405,7 +405,6 @@ const ATTRS = '((?:[^>"\']|"[^"]*"|\'[^\']*\')*)';
 const FOOTNOTE = `<footnote\\b${ATTRS}>([\\s\\S]*?)</footnote>`;
 const MD_NOTE = /^[ \t]*\[\^([^\]\s]+)\]:[ \t]*(.*)\r?\n?/gm;
 const FOOTER = new RegExp(`<footer\\b${ATTRS}>([^<]*)</footer>`, 'gi');
-const FOLIO_TAG = new RegExp(`<(folio|page_?number|page_?no)\\b${ATTRS}>([^<]*)</\\1>`, 'gi');
 // A footnote that brings its own mark, as one written at the foot does: "* Some say 1823.", "2. Ibid."
 const OWN_MARK = /^\s*(?:\*+|[†‡§¶‖#]+|\[\d+\]|\(\d+\)|\d+[.):]|[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/;
 // Placeholders in the body while it is drawn: where a numbered note's mark goes, and where something was taken out.
@@ -417,7 +416,8 @@ const folioOf = a => FOLIO_KEYS.map(key => a[key]?.trim()).find(Boolean) ?? '';
 
 /**
  * Takes out of a surface's body what goes at its foot: footnotes, as <footnote> or Markdown's [^1] with its
- * [^1]: line, a <footer> of plain text, and a page number. A footnote written where it applies leaves a mark there,
+ * [^1]: line, and a <footer> of plain text. A page number is the page's attribute, never a tag: it is not part of
+ * what is written on the page. A footnote written where it applies leaves a mark there,
  * numbered in order; one that brings its own mark, or is never referred to, is set at the foot as written.
  * @returns {{text: string, foot: string, marks: (html: string) => string}} The body without them, the foot, and
  *  what puts the marks into the drawn body.
@@ -445,8 +445,7 @@ function takeFoot(raw, folio = '') {
             note(mark, inside.slice(written.length));
             return GONE;
         })
-        .replace(FOOTER, whole => (footers.push(proseHtml(whole)), GONE))
-        .replace(FOLIO_TAG, (_, name, rawAttrs, number) => (folio ||= number.trim(), GONE));
+        .replace(FOOTER, whole => (footers.push(proseHtml(whole)), GONE));
     for (const [key, line] of defs) if (!given.has(key)) note(key, line);
     text = text.replace(/^[ \t]*\uE0FF[ \t]*\r?\n?/gm, '').replaceAll(GONE, '');
     const foot = span('eye-foot', span('eye-footnotes', notes.join('')) + footers.join('') + span('eye-folio', escapeHtml(folio)));
