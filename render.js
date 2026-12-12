@@ -1,6 +1,6 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
 import { escapeHtml, htmlColours, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
-import { structuredBody, builtIns, ownCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead } from './structure.js';
+import { structuredBody, builtIns, namedCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead } from './structure.js';
 import { cleanName, libraryFace, faceRules } from './fonts.js';
 
 /**
@@ -401,7 +401,8 @@ function runsIn(raw) {
         const callout = { name: lower, words: name, attrs: a };
         if (calloutOf(callout)) return `\u0002${calloutHead(callout)}<span class="eye-callout-text">${runsIn(inside.trim())}</span></span>\u0003`;
         const align = safeAlign(a.align ?? a['text-align']);
-        const run = withStyle(`<span class="${['eye-run', line && `eye-${line}`, ...builtIns(a)].filter(Boolean).join(' ')}">`, colour && `color:${colour}`, align && `text-align:${align}`, ownCss(a));
+        // A named style first, so the run's own colour and alignment come after it, then its own style.
+        const run = withStyle(`<span class="${['eye-run', line && `eye-${line}`, ...builtIns(a)].filter(Boolean).join(' ')}">`, namedCss(a), colour && `color:${colour}`, align && `text-align:${align}`, a.style);
         return `\u0002${run}${runsIn(inside.trim())}</span>\u0003`;
     });
 }
@@ -593,8 +594,19 @@ function messageOpen(open, cls, a) {
     // A theme is a whole screen's look, so it is drawn only on a screen.
     const classes = [...builtIns(a).filter(name => !THEME_LOOKS.has(name)), maker && `eye-${maker}`].filter(Boolean);
     const opened = classes.length ? open.replace(/class="([^"]*)"/, (_, names) => `class="${names} ${classes.join(' ')}"`) : open;
-    return withStyle(opened, ...ownVars(cls, a), ownCss(a));
+    return withStyle(opened, namedCss(a), ...ownVars(cls, a), a.style);
 }
+
+// A named style's colour, background and face on an object box, as the variables the drawing reads, so the
+// object's own color=, bg= and font= come after them. On a screen color= is the accent, so its text colour stays a
+// colour; a background that is no colour, such as an image, stays a background.
+const NAMED_AS = { color: '--element-paint', background: '--element-ground', 'background-color': '--element-ground', 'font-family': '--element-font' };
+const asVariables = (css, cls) => css.replace(/(^|;)(\s*)(color|background-color|background|font-family)(\s*):([^;]*)/gi, (whole, start, space, property, gap, value) => {
+    const key = property.toLowerCase();
+    if (key === 'font-family') return `${start}${space}${NAMED_AS[key]}${gap}:${value}`;
+    if ((key === 'color' && cls === Screen) || !exactColour(value.replace(/!important/i, '').trim())) return whole;
+    return `${start}${space}${NAMED_AS[key]}${gap}:${value}`;
+});
 
 function boxOpen(cls, a, w, themed) {
     const { surface } = cls;
@@ -620,13 +632,14 @@ function boxOpen(cls, a, w, themed) {
     const align = surface && safeAlign(a.align ?? a['text-align']);
     // Writing is aligned whole, as text-align aligns all an element holds; on a form, only its title is.
     const writing = written;
-    return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, accent && `--element-accent:${accent}`,
+    return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, themed && surface && asVariables(namedCss(a), objectOf(cls)),
+        accent && `--element-accent:${accent}`,
         surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
         ...ownVars(cls, a),
         // A subtitle is set as the title is.
         // A title is one line, which justify would leave where it was: it keeps its own place.
         align && align !== 'justify' && `--title-align:${align}`, writing && align && `text-align:${align}`,
-        themed && (surface ? ownCss(a) : a.style));
+        themed && a.style);
 }
 
 const subjectOf = a => a.subject || a.title || '';

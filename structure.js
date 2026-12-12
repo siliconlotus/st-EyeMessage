@@ -249,14 +249,17 @@ export function stylesForReply(chat, type, saved = '', notes = []) {
     return new Map([...[...stylesInChat([], saved)].filter(([name]) => used.has(name)), ...stylesInChat(kept)]);
 }
 /** The CSS an element is given: its classes' named styles, in order, then its own style. */
-export const ownCss = attrs => [...classNames(attrs).map(name => named.get(name)), attrs.style].filter(Boolean).join(';');
-const own = node => ownCss(node.attrs);
-/** Opens a box with its built-in classes, tinted by the tag's colour for them, then the given CSS, then its own. */
+/** The CSS of the named styles a tag's class names, in the order named. */
+export const namedCss = attrs => classNames(attrs).map(name => named.get(name)).filter(Boolean).join(';');
+/**
+ * Opens a box with its built-in classes: its named styles first, then the tag's colour for those classes and the
+ * given CSS, its own attributes, then its own style, so a tag's own beats a style it names.
+ */
 function look(open, node, ...css) {
     // A blank line before it in the writing.
     const classes = [...builtIns(node.attrs), ...(node.gap ? ['eye-sw-gap'] : [])];
     const opened = classes.length ? open.replace(/class="([^"]*)"/, (_, c) => `class="${c} ${classes.join(' ')}"`) : open;
-    return withStyle(opened, classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, ...css, own(node));
+    return withStyle(opened, namedCss(node.attrs), classes.length && colourOf(node) && `--element-tint:${colourOf(node)}`, ...css, node.attrs.style);
 }
 
 function bar(node) {

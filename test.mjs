@@ -1306,7 +1306,18 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.ok(instructionFor(['document']).includes('stacked, cursive'), 'the model is told of it');
     setChatStyles(stylesInChat([{ mes: '<styles><ladyx>font-family:"Mrs Saint Delafield"</ladyx></styles>' }]));
     const hers = renderArtifacts('<letter from="Lady X" class="ladyx">Dearest</letter>');
-    assert.ok(hers.includes('style="font-family:&quot;Mrs Saint Delafield&quot;"'), 'a character\'s style reaches a letter with no structure in it');
+    assert.ok(hers.includes('style="--element-font:&quot;Mrs Saint Delafield&quot;"'), 'a character\'s style reaches a letter with no structure in it, its face as the box\'s own');
+    setChatStyles(stylesInChat([{ mes: '<styles><club>color:gold;background:#080808;font-family:Lora;border:1px solid red</club><pic>background:url(/user/a.png)</pic></styles>' }]));
+    const styleOf = tag => renderArtifacts(tag).match(/style="([^"]*)"/)?.[1].replace(/&quot;/g, '"') ?? '';
+    assert.equal(styleOf('<sign class="club" color="#ff0000" bg="#000000" font="Georgia">x</sign>'),
+        '--element-paint:gold;--element-ground:#080808;--element-font:Lora;border:1px solid red;--element-accent:#ff0000;--element-paint:#ff0000;--element-ground:#000000;--element-font: "Georgia", sans-serif;--element-leading: initial;--element-adjust: none',
+        'a named style\'s colour, background and face are the box\'s variables, so color=, bg= and font= come after them; the rest stays as written');
+    assert.ok(styleOf('<screen class="club">x</screen>').startsWith('color:gold;--element-ground:#080808;--element-font:Lora'), 'on a screen, whose color= is its accent, a style\'s colour stays its text\'s');
+    assert.ok(styleOf('<letter class="pic">x</letter>').startsWith('background:url(/user/a.png)'), 'and a background that is an image stays a background');
+    assert.ok(renderArtifacts('<letter>Hi\n<signature class="club" color="#ff0000" style="color:blue">x</signature></letter>').includes('style="color:gold;background:#080808;font-family:Lora;border:1px solid red;color:#ff0000;color:blue"'),
+        'on a line, the named style, then its own colour, then its own style');
+    assert.ok(renderArtifacts('<sms from="A" class="club" style="color:blue">x</sms>').includes('style="color:gold;background:#080808;font-family:Lora;border:1px solid red;color:blue"'), 'and on a bubble');
+    setChatStyles(stylesInChat([{ mes: '<styles><ladyx>font-family:"Mrs Saint Delafield"</ladyx></styles>' }]));
     assert.deepEqual(facesNamed(hers), ['Mrs Saint Delafield'], 'and its face is fetched');
     assert.equal(cleanName('  Grenze   Gotisch '), 'Grenze Gotisch');
 
