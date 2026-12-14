@@ -116,8 +116,9 @@ export const CALLOUTS = { notice: 'note', info: 'note', tip: 'tip', hint: 'tip',
 // In Markdown, > [!NOTE] is GitHub's own word, and means nothing else there.
 const MD_CALLOUTS = { ...CALLOUTS, note: 'note' };
 
-// A Markdown list item: its indent, its bullet or number, and its text.
-const ITEM = /^([ \t]*)([-*+•]|\d{1,9}[.)])[ \t]+(.*)$/;
+// A Markdown list item: its indent, its bullet or number, and its text. A number may run straight into a word or an
+// emphasis mark, as a model writes 1.**Bold** (by then <b>), but never into a digit, so 3.5 kg stays text.
+const ITEM = /^([ \t]*)([-*+•](?=[ \t])|\d{1,9}[.)](?=[ \t*_<\p{L}]))[ \t]*(.*)$/u;
 const HEADING = /^[ \t]*(#{1,6})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
 const RULE = /^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const QUOTE = /^[ \t]*>[ \t]?(.*)$/;

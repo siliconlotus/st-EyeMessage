@@ -1275,6 +1275,9 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
         'Checklist:<ul><li>fuel <i>now</i></li><li>water<ul><li>fresh</li></ul></li></ul><ol start="3"><li>third</li><li>fourth</li></ol>Done.', 'lists, nested by indent, numbered from where they start');
     assert.ok(renderArtifacts('<letter>Bring:\n* eggs\n* milk</letter>').includes('Bring:<ul><li>eggs</li><li>milk</li></ul>'), 'in writing too, and a star bullet is not emphasis');
     assert.ok(renderArtifacts('<sms from="A">a *b* c</sms>').includes('a <i>b</i> c'), 'emphasis still is');
+    assert.equal(body(renderArtifacts('<screen title="P">1.**Bottling:** Sell it.\n2.Testing skins</screen>')),
+        '<ol><li><b>Bottling:</b> Sell it.</li><li>Testing skins</li></ol>', 'a number run straight into a word or a mark is still an item');
+    assert.equal(body(renderArtifacts('<screen title="P">3.5 kg left\n-x and *y*</screen>')), '3.5 kg left<br>-x and <i>y</i>', 'but not into a digit, and a bullet still needs its space');
     const sw = renderArtifacts('<screen><todo>Do:\n- fuel\n- water</todo><x>1</x></screen>');
     assert.ok(!sw.includes('eye-sw-cell') && sw.includes('<span class="eye-sw-value">Do:<ul><li>fuel</li><li>water</li></ul></span>'), 'a value of several lines is a row, never a box');
 }

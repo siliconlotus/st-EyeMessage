@@ -212,7 +212,7 @@ A class, `type` or `level` naming another of them sets its level, as `<notice cl
 
 ### Markdown
 
-Markdown works inside any object, as SillyTavern's own does not reach there: **bold**, *italic*, ~~struck~~, `` `code` `` (shown as written), links to the web (`[text](https://…)`), lists, `#` headings, `---` rules, `>` quotes, callouts, footnotes and tables, their columns aligned as the rule under the head says.
+Markdown works inside any object, as SillyTavern's own does not reach there: **bold**, *italic*, ~~struck~~, `` `code` `` (shown as written), links to the web (`[text](https://…)`), lists (a number may run straight into its item, as `1.**Bold**`), `#` headings, `---` rules, `>` quotes, callouts, footnotes and tables, their columns aligned as the rule under the head says.
 
 ### Your own styles
 
