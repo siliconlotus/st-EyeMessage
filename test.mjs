@@ -565,7 +565,7 @@ assert.ok(INSTRUCTION.includes('banner, hazard, glow'), 'hazard is taught with t
     const sections = renderArtifacts('<screen><section title="Why">Because it is so.</section><section title="How">Like this.</section><footer class="inline"><link>Map</link><link>Close</link></footer></screen>');
     assert.ok(sections.includes('<span class="eye-sw-heading">Why</span><span class="eye-sw-note">Because it is so.</span>') && sections.includes('<span class="eye-sw-heading">How</span>'), 'a section of prose is a section, headed by its title');
     assert.ok(!sections.includes('>Footer<') && sections.includes('<span class="eye-sw-buttons"><button type="button" class="eye-sw-link eye-sw-choice">Map</button><button'), 'a footer is not headed by its tag, and its links are one row');
-    assert.ok(structuredBody('<x>1</x><state bg="#222">Open</state>').includes('style="background-color:#222"') && !structuredBody('<x>1</x><state bg="#222">Open</state>').includes('Bg'), 'bg on a tag paints what it sits on');
+    assert.ok(structuredBody('<x>1</x><state bg="#222">Open</state>').includes('style="background-color:#222') && !structuredBody('<x>1</x><state bg="#222">Open</state>').includes('Bg'), 'bg on a tag paints what it sits on');
     assert.ok(structuredBody('<x>1</x><button><icon>x</icon><label>Go</label></button>').includes('>x Go</button>'), 'a button holding tags shows their words');
     assert.ok(renderArtifacts('<document><styles><ink>color:red</ink></styles><title class="ink">A</title><x>1</x></document>').includes('<span class="eye-title">A</span>'), 'a <title> after <styles> is still first');
     const book = renderArtifacts('<book><title>Moby</title><page>one</page><page>two</page></book>');
@@ -1264,8 +1264,8 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
     const roster = structuredBody(`<targets>${t('Boston Fire Dept. Ladder 14', 'Thursday, 01:15')}${t('Private Luxury Yacht moored off Bainbridge Island, Puget Sound', 'Saturday, 21:40')}</targets>`);
     assert.equal(roster.match(/eye-sw-row"><span class="eye-sw-label">Where/g)?.length, 2, 'a field too long in one record is a row in all of them');
     const short = structuredBody(`<targets>${t('Ladder 14', 'Thursday, 01:15')}${t('Puget Sound', 'Saturday, 21:40')}</targets>`);
-    assert.equal(short.match(/eye-sw-cells"/g)?.length, 2, 'and a field short in all of them is a box in all');
-    assert.equal(structuredBody(`<z>${t('Private Luxury Yacht moored off Bainbridge Island, Puget Sound', 'Sat')}</z><b><where>Ladder 14</where><when>Thu</when></b>`).match(/eye-sw-cells"/g)?.length, 2, 'records of other names are judged on their own');
+    assert.equal(short.match(/eye-sw-cells[ "]/g)?.length, 2, 'and a field short in all of them is a box in all');
+    assert.equal(structuredBody(`<z>${t('Private Luxury Yacht moored off Bainbridge Island, Puget Sound', 'Sat')}</z><b><where>Ladder 14</where><when>Thu</when></b>`).match(/eye-sw-cells[ "]/g)?.length, 2, 'records of other names are judged on their own');
 }
 
 // ---- Markdown lists ----
@@ -1283,6 +1283,19 @@ assert.ok(!renderArtifacts('<letter><styles><ink>color:red</ink></styles>Dear An
 {
     const six = structuredBody('<stats><str>7</str><dex>12</dex><con>9</con><int>14</int><wis>10</wis><cha>16</cha></stats>').match(/--basis:([^"]*)/)[1];
     assert.deepEqual([...six.matchAll(/\) \/ (\d+) - 0\.5px/g)].map(m => +m[1]), [6, 3, 2], 'six boxes go 6, 3 + 3 or 2 + 2 + 2, never 4 + 2');
+}
+
+// ---- boxes unlike in width ----
+{
+    const sized = html => [...html.matchAll(/eye-sw-cell" style="--len:(\d+);--grow:(\d+)"><span class="eye-sw-label">([^<]*)/g)].map(m => [m[3], +m[1], +m[2]]);
+    const one = structuredBody('<charge><sin>Misuse of state discretionary funds</sin><division>Greed</division><level>4</level></charge>');
+    assert.ok(one.includes('<span class="eye-sw-cells eye-sw-fit">') && !one.includes('--basis'), 'boxes unlike in width leave even columns');
+    assert.deepEqual(sized(one), [['SIN', 19, 17], ['Division', 8, 1], ['Level', 5, 1]], 'each starts at its own width, a long value on two lines, and the spare room goes to what has more to show');
+    const charge = (sin, division) => `<charge><sin>${sin}</sin><division>${division}</division><level>2</level></charge>`;
+    const all = structuredBody(`<charges>${charge('Solicitation in office', 'Lust')}${charge('Misuse of state discretionary funds', 'Lust, Deceit')}</charges>`);
+    assert.deepEqual(sized(all).slice(0, 3), sized(all).slice(3), 'records of one name share their boxes\' widths');
+    assert.deepEqual(sized(all).slice(0, 2), [['SIN', 19, 17], ['Division', 12, 1]], 'each field sized by its longest in any record');
+    assert.ok(structuredBody('<account><primary>Pearson, J. (OH-15)</primary><secondary>Collins, T. (#409-OH)</secondary></account>').includes('--basis'), 'boxes about alike keep even columns');
 }
 
 // ---- inline groups ----

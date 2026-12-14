@@ -77,7 +77,7 @@ Three kinds of name are kept apart:
 - `bg` on a tag inside paints what it sits on, as `color` colours its words.
 - Text written between the tags, or in HTML such as `<p>` or `<span>`, is a note with no label, in its place. So is a `<note>` that gives nothing but its words and its look, as `<note class="handwritten">Ask for Garrick</note>`; one with more to say, such as `author` or `badge`, is a field that shows it.
 - A tag with `value` and `max` is a bar. Add `chart=ring` (or `donut`) to draw it as a ring instead, as in `<hp value=42 max=60 chart=ring/>`, `chart=column` (or `vertical`) to stand it up, or `chart=segments` to cut it into blocks: one for each unit up to a `max` of 20, otherwise ten.
-- Short values next to each other sit side by side. A long value written between short ones is drawn after them, so they sit together; the items of a list are never moved.
+- Short values next to each other sit side by side as boxes: in even columns when they are about the same width, as a row of stats is, and otherwise each at its own width, a long value on up to two lines taking the room a short one does not need. Records of one name share each field's width, so their boxes line up. A long value written between short ones is drawn after them, so they sit together; the items of a list are never moved.
 - Repeated tags are a list, and any other attribute is shown beside the item.
 - `<bullet>` (or `<bullet_point>`, or an `<li>` outside a list) is a bulleted point, its words after a bullet; points next to each other make one bulleted list. A `<ul>` or `<ol>` stays HTML.
 - A name of several words is kept whole when the closing tag repeats it: `<Donor ID>#12</Donor ID>`, or `<donor_id>`.

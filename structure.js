@@ -394,10 +394,26 @@ function boxBasis(n) {
         + `calc((${c} * var(--w) + ${c - 1} * var(--gap) - 100%) * 999))`).join(', ')})`;
 }
 
+/** Boxes whose widest is at most this many times their narrowest are alike, and share even columns. A box is
+ *  measured with its padding, about three characters, so 5 and 8 characters are alike and 5 and 35 are not. */
+const ALIKE = 1.5;
+const PADDING = 3;
+/** A box's value of more characters than this starts on two lines, so it can share a row with smaller boxes. */
+const ONE_LINE = 24;
+
+/** The fewest characters a line can hold and still take the text in two lines, breaking only between words. */
+function twoLines(text) {
+    const words = text.trim().split(/\s+/);
+    let least = text.length;
+    for (let i = 1; i < words.length; i++) least = Math.min(least, Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length));
+    return least;
+}
+
 /**
  * The children of a node. Short plain values next to each other sit side by side; everything else is stacked. Loose text is a note.
- * @param {Map<string, number>} [widths] For a record among others like it, the longest value of each of its fields
- *   in any of them, so a field is laid out the same in all, as a column of a table is.
+ * @param {Map<string, {len: number, two: number}>} [widths] For a record among others like it, each of its fields'
+ *   longest value in any of them, and the widest line any of them needs on two lines, so a field is laid out the same
+ *   in all, as a column of a table is.
  */
 function drawAll(parent, sectionStyle, widths) {
     const inside = elements(parent);
@@ -408,14 +424,18 @@ function drawAll(parent, sectionStyle, widths) {
     const shared = new Map();
     for (const node of inside.filter(node => repeated(node) && elements(node).length)) {
         const fields = shared.get(node.words) ?? new Map();
-        for (const field of elements(node)) fields.set(field.words, Math.max(fields.get(field.words) ?? 0, textOf(field).length));
+        for (const field of elements(node)) {
+            const was = fields.get(field.words) ?? { len: 0, two: 0 };
+            fields.set(field.words, { len: Math.max(was.len, textOf(field).length), two: Math.max(was.two, twoLines(textOf(field))) });
+        }
         shared.set(node.words, fields);
     }
-    const length = node => widths?.get(node.words) ?? textOf(node).length;
+    const length = node => widths?.get(node.words)?.len ?? textOf(node).length;
+    const twoLine = node => widths?.get(node.words)?.two ?? twoLines(textOf(node));
     const allShort = inside.every(node => isCell(node, length(node)));
     const isShort = node => node && !SOLO.has(node.name) && isCell(node, length(node)) && (allShort || !repeated(node));
     const isLong = node => node && !isShort(node) && !elements(node).length && !isBar(node) && !SOLO.has(node.name) && !repeated(node);
-    const cell = node => look('<span class="eye-sw-cell">', node, alignOf(node)) + span('eye-sw-label', escapeHtml(label(node.words)))
+    const cell = (node, ...sized) => look('<span class="eye-sw-cell">', node, alignOf(node), ...sized) + span('eye-sw-label', escapeHtml(label(node.words)))
         + `${coloured(node, valueOf(node))}${span('eye-sw-chips', chips(node))}</span>`;
     let out = '';
     for (let i = 0; i < inside.length;) {
@@ -450,10 +470,21 @@ function drawAll(parent, sectionStyle, widths) {
         for (let j = i; isShort(inside[j]) || isLong(inside[j]); j++) if (isShort(inside[j])) end = j + 1;
         const shorts = inside.slice(i, end).filter(isShort);
         if (isShort(inside[i]) && shorts.length > 1) {
-            // The group knows its longest value or label, which sets the least width of each of its boxes.
-            const longest = Math.max(...shorts.flatMap(node => [length(node), label(node.words).length]));
-            out += `<span class="eye-sw-cells" style="--len:${longest};--basis:${boxBasis(shorts.length)}">`
-                + `${inside.slice(i, end).map(node => isShort(node) ? cell(node) : draw(node)).join('')}</span>`;
+            const size = node => Math.max(length(node), label(node.words).length);
+            const longest = Math.max(...shorts.map(size));
+            if (longest + PADDING <= ALIKE * (Math.min(...shorts.map(size)) + PADDING)) {
+                // Boxes alike share even columns, each as wide as the group's longest value or label.
+                out += `<span class="eye-sw-cells" style="--len:${longest};--basis:${boxBasis(shorts.length)}">`
+                    + `${inside.slice(i, end).map(node => isShort(node) ? cell(node) : draw(node)).join('')}</span>`;
+            } else {
+                // Boxes unlike each start at their own width, a long value's on two lines, and the spare room goes
+                // to those with more to show, so a sin takes it and a one-digit level stays small.
+                const own = node => {
+                    const least = Math.max(label(node.words).length, length(node) > ONE_LINE ? twoLine(node) : length(node));
+                    return cell(node, `--len:${least}`, `--grow:${size(node) - least + 1}`);
+                };
+                out += `<span class="eye-sw-cells eye-sw-fit">${inside.slice(i, end).map(node => isShort(node) ? own(node) : draw(node)).join('')}</span>`;
+            }
             i = end;
         } else if (repeated(inside[i]) && isRow(inside[i])) {
             // A run of list items of one tag shares its columns, so keys, words and lozenges line up whatever

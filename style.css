@@ -795,7 +795,7 @@
 .custom-eye-sw-heading .custom-eye-sw-chip { font-weight: 400; }
 .custom-eye-sw-heading .custom-eye-sw-chip:is(.custom-eye-sw-badge, .custom-eye-sw-alert) { font-size: 0.85em; font-weight: 700; }
 
-/* Short values, side by side, in as many even columns as fit: the renderer gives the width (--basis) from --w, a
+/* Short values alike in width, side by side, in as many even columns as fit: the renderer gives the width (--basis) from --w, a
    box's least width, which holds the group's longest value or label (--len characters). */
 .custom-eye-sw-cells { --gap: 0.4em; --w: max(2.4em, calc(var(--len, 0) * var(--element-char, 1ch) + 1.4em)); display: flex; flex-wrap: wrap; gap: var(--gap); }
 .custom-eye-sw-cell {
@@ -806,6 +806,10 @@
     font-weight: 600;
     border-radius: var(--element-radius, 5px);
 }
+/* Boxes unlike in width each start at their own (--len characters, a long value's on two lines) and wrap as the row
+   allows; the spare room goes by how much more each has to show (--grow), so a long value widens and a short one
+   stays near its size. */
+.custom-eye-sw-fit > .custom-eye-sw-cell { --w: max(2.4em, calc(var(--len, 0) * var(--element-char, 1ch) + 1.4em)); flex: var(--grow, 1) 1 var(--w); }
 .custom-eye-sw-cells + *,
 .custom-eye-sw-rows > * + .custom-eye-sw-cells { margin-top: 0.35em; }
 /* A Font Awesome icon a model wrote, as <i class="fa-solid fa-anchor"></i> or :fa-anchor:. The extension gives each
