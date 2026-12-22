@@ -663,7 +663,9 @@
        Screen a face of its own, which both then take. */
     font-family: var(--element-font, var(--eye-font, ui-monospace, "SF Mono", Menlo, Consolas, monospace));
     font-size: calc(0.86em * var(--eyemessage-scale, 1) * var(--eye-size, 1));
-    color: var(--eye-screen-ink, var(--SmartThemeBodyColor));
+    /* Given a ground, its ink is derived from it, as on paper, tinted with the ground's own hue; else the theme's. */
+    --eye-ink-for-paper: oklch(from var(--element-ground) clamp(0.25, (0.62 - l) * 1000, 0.93) min(c, 0.02) h / 1);
+    color: var(--eye-ink-for-paper, var(--eye-screen-ink, var(--SmartThemeBodyColor)));
     background: var(--element-ground, var(--element-layer));
     border: 1px solid var(--element-line);
     border-radius: 6px;
