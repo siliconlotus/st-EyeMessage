@@ -991,6 +991,59 @@
 }
 :root[data-eyemessage-motion="off"] :is(.custom-eye-surface, .custom-eye-surface *) { animation: none !important; }
 
+/* ---- Paper set in lines: a till's and a memo's ----
+   The renderer gives each value a line of its own (static columns) and marks what some are (.eye-is-*). A section
+   is only more lines. Written, any of them is writing like the rest. */
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill, .custom-eye-k-memo):not(.custom-eye-written) .custom-eye-sw-row { display: flex; flex-wrap: wrap; gap: 0 1em; border: 0; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill, .custom-eye-k-memo):not(.custom-eye-written) .custom-eye-sw-list { display: block; border: 0; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill, .custom-eye-k-memo):not(.custom-eye-written) .custom-eye-sw-group { margin: 0.3em 0; padding: 0; border: 0; background: none; box-shadow: none; }
+/* A till's: the thing on the left, its price on the right, and a rule over the total. */
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill) { min-width: min(100%, 17em); }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-tag { display: none; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-row > :is(.custom-eye-sw-label, .custom-eye-sw-value) { flex: 1; color: inherit; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-row > .custom-eye-sw-label + .custom-eye-sw-value { flex: none; max-width: 65%; text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-row > .custom-eye-sw-label + .custom-eye-sw-prose { flex: 0 0 100%; max-width: none; text-align: left; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-row > .custom-eye-sw-chips { display: contents; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-chip { padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: normal; text-transform: none; font-variant-numeric: tabular-nums lining-nums; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-chip-key { display: none; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) :is(.custom-eye-sw-chip, .custom-eye-sw-list > .custom-eye-sw-row).custom-eye-is-qty { order: -1; margin-right: -0.5em; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-chip.custom-eye-is-qty::after { content: " ×"; opacity: 0.7; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-rows > .custom-eye-sw-row.custom-eye-is-total { margin-top: 0.35em; padding-top: 0.35em; border-top: 1px solid currentColor; font-size: 1.1em; font-weight: 700; }
+.custom-eye-document.custom-eye-k-receipt .custom-eye-header { padding-bottom: 0.4em; border-bottom: 1px dashed var(--element-line); }
+/* An item written as tags of its own, a name and a price inside it, is one line too. */
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-group:has(> .custom-eye-sw-rows > .custom-eye-is-item) > .custom-eye-sw-rows:has(> :is(.custom-eye-is-price, .custom-eye-is-total)) { display: flex; flex-wrap: wrap; gap: 0 1em; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-group:has(> .custom-eye-sw-rows > .custom-eye-is-item) > .custom-eye-sw-rows:has(> :is(.custom-eye-is-price, .custom-eye-is-total)) > .custom-eye-sw-row { order: 1; flex: 0 0 100%; font-size: 0.9em; opacity: 0.85; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-group:has(> .custom-eye-sw-rows > .custom-eye-is-item) > .custom-eye-sw-rows:has(> :is(.custom-eye-is-price, .custom-eye-is-total)) > .custom-eye-sw-row:is(.custom-eye-is-item, .custom-eye-is-qty, .custom-eye-is-price, .custom-eye-is-total) { order: 0; flex: none; margin: 0; padding: 0.12em 0; border: 0; font-size: 1em; font-weight: inherit; opacity: 1; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-group:has(> .custom-eye-sw-rows > .custom-eye-is-item) > .custom-eye-sw-rows:has(> :is(.custom-eye-is-price, .custom-eye-is-total)) > .custom-eye-sw-row.custom-eye-is-item { flex: 1; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-group:has(> .custom-eye-sw-rows > .custom-eye-is-item) > .custom-eye-sw-rows:has(> :is(.custom-eye-is-price, .custom-eye-is-total)) > .custom-eye-sw-row.custom-eye-is-qty { order: -1; margin-right: -0.5em; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-group:has(> .custom-eye-sw-rows > .custom-eye-is-item) > .custom-eye-sw-rows:has(> :is(.custom-eye-is-price, .custom-eye-is-total)) > .custom-eye-sw-row.custom-eye-is-qty > .custom-eye-sw-value::after { content: " ×"; opacity: 0.7; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-group:has(> .custom-eye-sw-rows > .custom-eye-is-item) > .custom-eye-sw-rows:has(> :is(.custom-eye-is-price, .custom-eye-is-total)) > .custom-eye-sw-row:is(.custom-eye-is-item, .custom-eye-is-qty, .custom-eye-is-price, .custom-eye-is-total) > .custom-eye-sw-label { display: none; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-group:has(> .custom-eye-sw-rows > .custom-eye-is-item) > .custom-eye-sw-rows:has(> :is(.custom-eye-is-price, .custom-eye-is-total)) > .custom-eye-sw-row.custom-eye-is-item > .custom-eye-sw-value { flex: 1; max-width: none; text-align: left; }
+.custom-eye-document:is(.custom-eye-k-receipt, .custom-eye-k-invoice, .custom-eye-k-bill):not(.custom-eye-written) .custom-eye-sw-group:has(> .custom-eye-sw-rows > .custom-eye-is-item) > .custom-eye-sw-rows:has(> :is(.custom-eye-is-price, .custom-eye-is-total)) > .custom-eye-sw-row:is(.custom-eye-is-qty, .custom-eye-is-price, .custom-eye-is-total) > .custom-eye-sw-value { max-width: none; white-space: nowrap; }
+/* A memo's: its heading, whom it is to and from, a rule, and the message. */
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) > .custom-eye-title { display: block; margin-bottom: 0.5em; font-size: 1.5em; letter-spacing: 0.12em; text-transform: uppercase; }
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) .custom-eye-sw-row > .custom-eye-sw-label { flex: 0 0 6.5em; font-size: 0.85em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: inherit; }
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) .custom-eye-sw-row > .custom-eye-sw-label::after { content: ":"; }
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) .custom-eye-sw-row > .custom-eye-sw-value { flex: 1; }
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) > .custom-eye-sw > .custom-eye-sw-rows:first-child:has(> .custom-eye-sw-row) + .custom-eye-sw-note,
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) .custom-eye-sw-rows > .custom-eye-sw-row.custom-eye-is-body { margin-top: 0.6em; padding-top: 0.7em; border-top: 2px solid currentColor; }
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) .custom-eye-sw-note { opacity: 1; }
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) .custom-eye-is-body > .custom-eye-sw-label { display: none; }
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) .custom-eye-sw-list > .custom-eye-sw-row:not(:has(> .custom-eye-sw-key))::before { content: "•"; }
+.custom-eye-document.custom-eye-k-memo:not(.custom-eye-written) .custom-eye-sw-heading { margin-top: 0.5em; font-size: 1em; letter-spacing: normal; text-transform: none; }
+/* A telegram: a buff form, its blanks ruled, and its message in capitals on strips pasted to it, a shade lighter than
+   the paper whatever that is. */
+.custom-eye-document.custom-eye-k-telegram { --eye-paper: #efe0ae; --eye-paper-hue: 92; }
+.custom-eye-document.custom-eye-k-telegram :is(.custom-eye-title, .custom-eye-header) { display: block; margin-bottom: 0.5em; padding-bottom: 0.25em; border-bottom: 3px solid currentColor; font-size: 1.5em; font-weight: 700; letter-spacing: 0.22em; text-align: center; text-transform: uppercase; }
+.custom-eye-document.custom-eye-k-telegram:not(.custom-eye-written) .custom-eye-sw-cell { padding: 0.1em 0.2em; border: 0; border-bottom: 1px solid var(--element-line); border-radius: 0; background: none; box-shadow: none; }
+.custom-eye-document.custom-eye-k-telegram:not(.custom-eye-written) .custom-eye-sw-value { font-weight: 400; }
+.custom-eye-document.custom-eye-k-telegram:not(.custom-eye-written) .custom-eye-is-body { display: block; flex: 0 0 100%; margin-top: 0.5em; border: 0; }
+.custom-eye-document.custom-eye-k-telegram:not(.custom-eye-written) .custom-eye-is-body > .custom-eye-sw-label { display: none; }
+.custom-eye-document.custom-eye-k-telegram .custom-eye-sw-rows:has(+ .custom-eye-sw-note) { margin-bottom: 0.8em; }
+.custom-eye-document.custom-eye-k-telegram :is(.custom-eye-body, .custom-eye-sw-note, .custom-eye-is-body > .custom-eye-sw-value) { display: inline; padding: 0.2em 0.5em; font-size: 1em; line-height: 2; letter-spacing: 0.1em; text-transform: uppercase; opacity: 1; background: oklch(from var(--eye-sheet) calc(l + 0.06) calc(c * 0.35) h); box-shadow: 0 1px 1px #0003; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* A blank line would be an empty scrap of strip. */
+.custom-eye-document.custom-eye-k-telegram :is(.custom-eye-body, .custom-eye-sw-note, .custom-eye-is-body) br + br { display: none; }
+
 /* ---- Written: an object's fields set as lines of its writing, as on a letter or a board ----
    The same structure as a form, drawn as writing: each field a line of its own in the object's face, with no label,
    no lozenges, no rule or box, and no heading that only repeats a tag's name. Text between fields is the writing

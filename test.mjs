@@ -1137,6 +1137,16 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(!renderArtifacts('<document><masthead>Oak, 40 ft</masthead><keel>Elm</keel></document>').includes('eye-title'), 'elsewhere a masthead is a field, as a ship\'s is');
     assert.ok(!renderArtifacts('<newspaper><masthead>Times</title>x</newspaper>').includes('eye-title'), 'a masthead is closed by its own tag');
 
+    // Tills and memos are set in lines, never packed into boxes; a telegram's blanks are boxes still.
+    const till = renderArtifacts('<receipt><bread>1.80</bread><milk>1.20</milk><grand_total>3.00</grand_total></receipt>');
+    assert.ok(!till.includes('eye-sw-cell') && till.includes('<span class="eye-sw-row eye-is-total"><span class="eye-sw-label">Grand total</span>'), 'a receipt is lines, and its total is known by any of its names');
+    for (const tag of ['invoice', 'bill', 'memo']) assert.ok(!renderArtifacts(`<document class="${tag}"><a1>1</a1><s2><b1>2</b1><b2>3</b2></s2></document>`).includes('eye-sw-cell'), `so is a ${tag}, its sections included`);
+    for (const tag of ['telegram', 'report', 'screen']) assert.ok(renderArtifacts(`<${tag}><a1>1</a1><b1>2</b1></${tag}>`).includes('eye-sw-cell'), `a ${tag} drawn after one is not`);
+    assert.ok(renderArtifacts('<receipt><item qty="2" price="$2.40">Milk</item></receipt>').includes('<span class="eye-sw-chip eye-is-qty"><span class="eye-chip-key">Qty </span>2</span><span class="eye-sw-chip eye-is-price"><span class="eye-chip-key">Price: </span>$2.40</span>'), 'a price or a count on an item is known, and its name can be left off');
+    const cc = renderArtifacts('<memo><to>Ann</to><to>Bo</to><action>Go</action><action>Stay</action></memo>');
+    assert.ok((cc.match(/<span class="eye-sw-label">TO<\/span>/g) ?? []).length === 2 && !cc.includes('>Action<'), 'each of several people written to is named as one, where other lines of one tag are a list');
+    assert.ok(renderArtifacts('<telegram><to>Bo</to><message>Stop</message></telegram>').includes('eye-sw-cell eye-is-body'), 'a message is known by its name');
+
     // Pages and books: a running head, the writing, footnotes and a footer at the foot, and the folio under them.
     const page = renderArtifacts('<page number="47" title="Of Chalk">He died in 1822<footnote>Some say 1823.</footnote>, they say[^a], again[^a].\n<footer>Draft</footer>\n<footnote>* Smudged.</footnote>\n\n[^a]: Ibid.\n[^b]: Unread.</page>');
     assert.ok(page.includes('<span class="eye-body">He died in 1822<sup class="eye-fn-ref">1</sup>, they say<sup class="eye-fn-ref">2</sup>, again<sup class="eye-fn-ref">2</sup>.</span>'), 'a footnote leaves a numbered mark, and Markdown\'s are numbered with them');

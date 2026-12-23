@@ -793,7 +793,7 @@ const PAPERS = {
     poster: '<poster title="The Mill Lane Fair" align="center"><subtitle>Saturday, March 3</subtitle><headline>Music, Cider and a Prize Pig</headline><footer>All welcome</footer></poster>',
     telegram: '<telegram title="Telegram"><to>Tom Hale</to><from>Mara</from>\nKEY UNDER MAT STOP COME AT ONCE STOP</telegram>',
     parchment: '<parchment title="A Proclamation">Let it be known that the key to the mill is lost, and that whoever finds it shall be rewarded.\n<signature>Cassian</signature></parchment>',
-    receipt: '<receipt><header>Hale and Sons</header><bread>1.80</bread><milk>1.20</milk><total>3.00</total><footer>Thank you</footer></receipt>',
+    receipt: '<receipt><header>Hale and Sons</header><item price="1.80">Bread</item><item qty="2" price="2.40">Milk</item><total>4.20</total><footer>Thank you</footer></receipt>',
     invoice: '<invoice title="Invoice 0317"><to>Tom Hale</to><new_lock>24.00</new_lock><labour>30.00</labour><total>54.00</total><footer>Due in 30 days</footer></invoice>',
     bill: '<bill title="The Old Mill"><table_4>2 covers</table_4><soup>6.00</soup><cider>4.50</cider><total>10.50</total></bill>',
     ticket: '<ticket title="Admit One"><event>The Mill Lane Fair</event><date>March 3</date><seat>B 12</seat></ticket>',

@@ -130,6 +130,10 @@ class Text {
     static maker = null;
     /** Whether it has a page number of its own. */
     static folio = false;
+    /** The columns its short values are set in: 'auto' packs them into boxes side by side, 1 gives each a line. */
+    static columns = 'auto';
+    /** Whether it is laid out by what each value is: a price, a total, the message. */
+    static parts = false;
     /** A colour as given, tuned to the reader's theme. */
     static colour(value) { return safeColour(value, this.surface); }
 }
@@ -158,7 +162,7 @@ class Surface extends Text {
         const { text: body, foot, marks } = takeFoot(given ? given.body : rawBody, this.folio ? folioOf(a) : '');
         // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
         const text = body.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
-        const inside = structuredBody(body, { sectionStyle: a['section-style'] }) ?? bodyHtml(text, htmlColours);
+        const inside = structuredBody(body, { sectionStyle: a['section-style'], columns: this.columns, parts: this.parts }) ?? bodyHtml(text, htmlColours);
         return `\n\n${boxOpen(this, a, w, true)}${top}${w.head}${title}${marks(inside)}${foot}</div>\n\n`;
     }
 }
@@ -191,16 +195,16 @@ class Book extends Page {
     }
 }
 class Poem extends Document { static words = ['verse']; static written = true; }
-class Memo extends Document {}
+class Memo extends Document { static columns = 1; static parts = true; }
 class Report extends Document {}
 class Contract extends Document {}
 class Newspaper extends Document { static written = true; }
 class Poster extends Document {}
-class Telegram extends Document {}
+class Telegram extends Document { static parts = true; }
 class Parchment extends Document { static words = ['scroll']; }
-class Receipt extends Document {}
-class Invoice extends Document {}
-class Bill extends Document {}
+class Receipt extends Document { static columns = 1; static parts = true; }
+class Invoice extends Document { static columns = 1; static parts = true; }
+class Bill extends Document { static columns = 1; static parts = true; }
 class Ticket extends Document {}
 
 class Sign extends Surface {

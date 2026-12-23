@@ -170,6 +170,16 @@ const lookKeys = ({ attrs }) => Object.keys(attrs).filter(key => key === 'style'
     || (key === 'align' || key === 'text-align') && safeAlign(attrs[key])
     || (key === 'bg' || key === 'background') && exactColour(attrs[key]));
 
+// What a value is on paper that lays it out by what it is: a receipt's price and total, a telegram's message.
+const PARTS = Object.assign(Object.create(null), Object.fromEntries(Object.entries({
+    item: 'item name description desc product service', qty: 'qty quantity', price: 'price unit_price cost amount',
+    total: 'total grand_total total_due amount_due balance_due line_total', body: 'body message text content',
+}).flatMap(([part, names]) => names.split(' ').map(name => [name, part]))));
+// Only such paper marks them (byPart, set as each object is drawn); on any other, a name or a price is a field.
+let byPart = false;
+const partOf = name => byPart && PARTS[name.toLowerCase().replace(/[-.]/g, '_')];
+const partClass = name => partOf(name) ? ` eye-is-${partOf(name)}` : '';
+
 // An attribute that modifies the value it is on: grade Fraction, badge "Platinum +40%".
 const MODIFIERS = new Set(['badge', 'alert']);
 
@@ -184,7 +194,8 @@ function chips(node, named = true) {
         if (MODIFIERS.has(key) && value) return span(`eye-sw-chip eye-sw-${key}`, icons(escapeHtml(value)));
         if (/^(true|yes)$/i.test(value) || value === '') return span('eye-sw-chip', escapeHtml(words(key)));
         if (/^(date|time|status|state|type|kind|rank|tier|rarity)$/.test(key)) return span('eye-sw-chip', icons(escapeHtml(words(value))));
-        return span('eye-sw-chip', `${escapeHtml(words(key))}${/^[+\-−#]?\d/.test(value) ? '' : ':'} ${icons(escapeHtml(value))}`);
+        const name = `${escapeHtml(words(key))}${/^[+\-−#]?\d/.test(value) ? '' : ':'} `;
+        return span(`eye-sw-chip${partClass(key)}`, `${partOf(key) ? span('eye-chip-key', name) : name}${icons(escapeHtml(value))}`);
     }).join('');
 }
 
@@ -263,6 +274,10 @@ export const setChatStyles = styles => { chatStyles = named = styles; };
 /** The names of the chat's styles, lower-case. */
 export const chatStyleNames = () => [...chatStyles.keys()];
 let named = chatStyles;
+// How many columns the object being drawn sets its short values in: 'auto' packs them into boxes, 1 gives each a line.
+let columns = 'auto';
+// Whom a memo is to and from. In one column, each of several is named, where any other run of one tag is a list.
+const PEOPLE = new Set(['to', 'cc', 'bcc', 'from', 'attn']);
 const definitions = node => elements(node).map(def => [def.name.toLowerCase(), textOf(def)]);
 /**
  * Every style defined in a chat's messages, by lower-case name, the later definition winning.
@@ -380,7 +395,7 @@ function draw(node, listed, sectionStyle, widths) {
         ? title && value ? withStyle(span('eye-sw-key', escapeHtml(title)), css('color', inkOf(node))) + ` ${coloured(node, value)}`
             : coloured(node, escapeHtml(title) || value)
         : span('eye-sw-label', escapeHtml(title || label(node.words))) + coloured(node, value);
-    return `${look('<span class="eye-sw-row">', node, alignOf(node))}${shown}${span('eye-sw-chips', chips(node))}</span>`;
+    return `${look(`<span class="eye-sw-row${partClass(node.name)}">`, node, alignOf(node))}${shown}${span('eye-sw-chips', chips(node))}</span>`;
 }
 
 /** A choice the reader can make: a button, its words or its name in a box, or a link, as HTML has them. Pressed, it
@@ -432,7 +447,7 @@ function drawAll(parent, sectionStyle, widths) {
     const inside = elements(parent);
     const counts = new Map();
     for (const node of inside) counts.set(node.words, (counts.get(node.words) ?? 0) + 1);
-    const repeated = node => counts.get(node.words) > 1;
+    const repeated = node => counts.get(node.words) > 1 && !(columns === 1 && PEOPLE.has(node.name));
     // Records of one name share their fields' widths.
     const shared = new Map();
     for (const node of inside.filter(node => repeated(node) && elements(node).length)) {
@@ -446,9 +461,9 @@ function drawAll(parent, sectionStyle, widths) {
     const length = node => widths?.get(node.words)?.len ?? textOf(node).length;
     const twoLine = node => widths?.get(node.words)?.two ?? twoLines(textOf(node));
     const allShort = inside.every(node => isCell(node, length(node)));
-    const isShort = node => node && !SOLO.has(node.name) && isCell(node, length(node)) && (allShort || !repeated(node));
+    const isShort = node => columns !== 1 && node && !SOLO.has(node.name) && isCell(node, length(node)) && (allShort || !repeated(node));
     const isLong = node => node && !isShort(node) && !elements(node).length && !isBar(node) && !SOLO.has(node.name) && !repeated(node);
-    const cell = (node, ...sized) => look('<span class="eye-sw-cell">', node, alignOf(node), ...sized) + span('eye-sw-label', escapeHtml(label(node.words)))
+    const cell = (node, ...sized) => look(`<span class="eye-sw-cell${partClass(node.name)}">`, node, alignOf(node), ...sized) + span('eye-sw-label', escapeHtml(label(node.words)))
         + `${coloured(node, valueOf(node))}${span('eye-sw-chips', chips(node))}</span>`;
     let out = '';
     for (let i = 0; i < inside.length;) {
@@ -575,10 +590,14 @@ const isStructured = text => [...text.matchAll(TAG)].some(([, closing, name, att
 /**
  * The body of a screen that uses nested tags, or null when it is plain lines.
  * @param {string} rawBody What is between the opening and the closing tag.
+ * @param {{sectionStyle?: string, columns?: 'auto'|1, parts?: boolean}} [o] columns: whether short values are packed
+ *   into boxes or given a line each. parts: whether to mark what each value is, for paper laid out by it.
  * @returns {string|null}
  */
-export function structuredBody(rawBody, { sectionStyle } = {}) {
+export function structuredBody(rawBody, { sectionStyle, columns: across = 'auto', parts = false } = {}) {
     named = chatStyles;
+    columns = across;
+    byPart = parts;
     if (!isStructured(rawBody)) return null;
     const root = parseTree(closeQuotes(rawBody));
     // <styles> names some CSS once, for any tag to use with class="name". It is read, not drawn.
