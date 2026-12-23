@@ -423,6 +423,8 @@
     --eye-paper-for-ink: oklch(from var(--element-paint) clamp(0.27, (0.62 - l) * 1000, 0.94) 0.02 var(--eye-paper-hue) / 1);
     --eye-ink-for-paper: oklch(from var(--element-ground) clamp(0.25, (0.62 - l) * 1000, 0.93) 0.02 var(--eye-ink-hue) / 1);
     --eye-sheet: var(--element-ground, var(--eye-paper-for-ink, var(--eye-paper)));
+    /* The ink itself, not currentColor: a banner's words are cut out of a band of it, and there currentColor is theirs. */
+    --element-accent: var(--element-paint, var(--eye-ink-for-paper, var(--eye-ink)));
     color: var(--element-paint, var(--eye-ink-for-paper, var(--eye-ink)));
     background: var(--eye-sheet);
 }

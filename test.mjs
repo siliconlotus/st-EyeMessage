@@ -1484,6 +1484,7 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.equal(own('<letter font=\'x"; } body { y\' accent="red; } z {">x</letter>'), '--element-font: "x body y", serif;--element-leading: initial;--element-adjust: initial',
         'a face is cleaned and a colour must be one: neither can end the style');
     const css = (await import('node:fs')).readFileSync(new URL('./style.css', import.meta.url), 'utf8');
+    assert.ok(/\.custom-eye-document, \.custom-eye-sign \{[^}]*--element-accent: var\(--element-paint, var\(--eye-ink-for-paper, var\(--eye-ink\)\)\);/.test(css), 'paper\'s accent is its ink, not currentColor, which on a banner is the words cut out of it');
     assert.ok(css.includes('var(--eye-face-masthead, var(--eye-default-masthead))'), 'a masthead\'s picked face comes before its default');
     for (const way of ['printed', 'typed', 'till', 'hand']) assert.ok(css.includes(`.custom-eye.custom-eye-${way} { font-family: var(--element-font,`), `font= comes before ${way}`);
     setWritten({ letter: { written: false }, sign: { written: true }, page: { written: false } });
