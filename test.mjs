@@ -1124,6 +1124,19 @@ assert.equal(takeLegacy({ colors: {}, handles: {}, accounts: [], inject: false }
     assert.ok(handbook.includes('<span class="eye-sw-line eye-subtitle">Bylaws</span>'), 'a subtitle is a line, not a row');
     assert.ok(handbook.includes('<span class="eye-foot"><span class="eye-run eye-footer eye-x-caps">In Solidarity</span></span>'), 'a footer is a line at the foot, and smallcaps is caps');
 
+    // A newspaper's lines, on any object; its masthead, and articles in prose, on a newspaper alone.
+    const press = '<headline class="banner uppercase">LEHMAN FALLS</headline>\n<subhead>Reserves Exhausted</subhead><byline>By L. Vane</byline><dateline>DIS, Sept. 15</dateline>';
+    for (const tag of ['document', 'newspaper', 'sign', 'screen']) {
+        const drawn = renderArtifacts(`<${tag} title="THE ETERNAL TIMES">${press}</${tag}>`);
+        assert.ok(drawn.includes('<span class="eye-sw-line eye-headline eye-x-banner eye-x-uppercase">LEHMAN FALLS</span>') && drawn.includes('<span class="eye-sw-line eye-subhead">Reserves Exhausted</span>')
+            && drawn.includes('<span class="eye-sw-line eye-byline">By L. Vane</span>') && drawn.includes('<span class="eye-sw-line eye-dateline">DIS, Sept. 15</span>'), `on a ${tag} they are lines, not rows`);
+    }
+    const paper = renderArtifacts(`<newspaper><masthead color="navy">The Eternal Times</masthead>${press}\nThe house fell at dawn.</newspaper>`);
+    assert.ok(/<span class="eye-title"[^>]*>The Eternal Times<\/span>/.test(paper) && paper.includes('eye-k-newspaper eye-written'), 'a masthead written first is a newspaper\'s title, and its articles are writing');
+    assert.ok(renderArtifacts('<document class="newspaper"><masthead>Times</masthead>x</document>').includes('<span class="eye-title">Times</span>'), 'however it is named one');
+    assert.ok(!renderArtifacts('<document><masthead>Oak, 40 ft</masthead><keel>Elm</keel></document>').includes('eye-title'), 'elsewhere a masthead is a field, as a ship\'s is');
+    assert.ok(!renderArtifacts('<newspaper><masthead>Times</title>x</newspaper>').includes('eye-title'), 'a masthead is closed by its own tag');
+
     // Pages and books: a running head, the writing, footnotes and a footer at the foot, and the folio under them.
     const page = renderArtifacts('<page number="47" title="Of Chalk">He died in 1822<footnote>Some say 1823.</footnote>, they say[^a], again[^a].\n<footer>Draft</footer>\n<footnote>* Smudged.</footnote>\n\n[^a]: Ibid.\n[^b]: Unread.</page>');
     assert.ok(page.includes('<span class="eye-body">He died in 1822<sup class="eye-fn-ref">1</sup>, they say<sup class="eye-fn-ref">2</sup>, again<sup class="eye-fn-ref">2</sup>.</span>'), 'a footnote leaves a numbered mark, and Markdown\'s are numbered with them');

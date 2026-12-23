@@ -134,12 +134,12 @@ class Text {
     static colour(value) { return safeColour(value, this.surface); }
 }
 
-// A <title> holding only text, before anything else in the object but the <styles> it may name.
-const TITLE_FIRST = /^((?:\s*<styles>[\s\S]*?<\/styles>)*)\s*<title\b((?:[^>"']|"[^"]*"|'[^']*')*)>([^<]*)<\/title>/i;
-/** An object's leading <title>, and its body without it. */
-const titleFirst = rawBody => {
+// A <title>, or a <masthead>, holding only text, before anything else in the object but the <styles> it may name.
+const TITLE_FIRST = /^((?:\s*<styles>[\s\S]*?<\/styles>)*)\s*<(title|masthead)\b((?:[^>"']|"[^"]*"|'[^']*')*)>([^<]*)<\/\2>/i;
+/** An object's leading <title>, and its body without it. A newspaper's may be its <masthead>; a ship's is a field. */
+const titleFirst = (rawBody, cls) => {
     const m = TITLE_FIRST.exec(rawBody);
-    return m && { attrs: parseAttrs(m[2]), text: m[3], body: m[1] + rawBody.slice(m[0].length) };
+    return m && (cls === Newspaper || m[2].toLowerCase() === 'title') && { attrs: parseAttrs(m[3]), text: m[4], body: m[1] + rawBody.slice(m[0].length) };
 };
 /** A screen, a document and a sign are built alike; they change only its defaults. */
 class Surface extends Text {
@@ -151,7 +151,7 @@ class Surface extends Text {
         const align = safeAlign(a.align ?? a['text-align']);
         const placed = align && align !== 'justify' && `text-align:${align}`;
         // A <title> written first is the object's title, as <title> is a page's in HTML, unless it has one already.
-        const given = !subjectOf(a) && titleFirst(rawBody);
+        const given = !subjectOf(a) && titleFirst(rawBody, this);
         const title = given ? titleLine(given.attrs, given.text, [placed, a['title-style']].filter(Boolean).join(';'))
             : withStyle(span('eye-title', escapeHtml(subjectOf(a))), placed, a['title-style']);
         // A page's number is its own attribute; on other paper a number is something else, such as a form's.
@@ -194,7 +194,7 @@ class Poem extends Document { static words = ['verse']; static written = true; }
 class Memo extends Document {}
 class Report extends Document {}
 class Contract extends Document {}
-class Newspaper extends Document {}
+class Newspaper extends Document { static written = true; }
 class Poster extends Document {}
 class Telegram extends Document {}
 class Parchment extends Document { static words = ['scroll']; }

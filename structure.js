@@ -116,11 +116,13 @@ const isBar = node => node.attrs.value !== undefined && node.attrs.max !== undef
     && Number.isFinite(Number(node.attrs.value)) && Number(node.attrs.max) > 0;
 
 /** Lines made apart from the paper they are on, as on real paper: a letterhead and a footer are printed and a
- *  signature signed, whatever made the rest, and a subtitle goes with the title. A note on paper is jotted on it, as
- *  text written between its tags is, so it is drawn as that is. Each, holding only text, is a line of its own: never
- *  a labelled row or a box. */
+ *  signature signed, whatever made the rest, and a subtitle goes with the title. A news story has a headline, what
+ *  goes under it, who wrote it and where from; none of those words means anything else, so they are lines on any
+ *  object. A note on paper is jotted on it, as text written between its tags is, so it is drawn as that is. Each,
+ *  holding only text, is a line of its own: never a labelled row or a box. */
 export const LINES = Object.assign(Object.create(null), { header: 'header', letterhead: 'header', footer: 'footer',
-    signature: 'signature', subtitle: 'subtitle', subheading: 'subtitle', tagline: 'subtitle', note: 'sw-note' });
+    signature: 'signature', subtitle: 'subtitle', subheading: 'subtitle', tagline: 'subtitle',
+    headline: 'headline', subhead: 'subhead', byline: 'byline', dateline: 'dateline', note: 'sw-note' });
 // A note that says more than its words and its look, such as who wrote it or a badge, is a field that shows them.
 const lineOf = node => !elements(node).length
     && (node.name !== 'note' || Object.keys(node.attrs).every(key => lookKeys(node).includes(key))) && LINES[node.name];

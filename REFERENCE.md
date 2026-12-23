@@ -9,7 +9,7 @@ that meaning wins: a `card` is a panel on a screen, `banner` is a look, and `<fo
 
 - [Messages](#messages): texts, app messages, threads, live chats, emails
 - [Screens](#screens): structure, looks and themes
-- [Paper and signs](#paper-and-signs): kinds, faces, lines apart, pages and books, footnotes
+- [Paper and signs](#paper-and-signs): kinds, faces, lines apart, newspapers, footnotes, pages and books
 - [In any object](#in-any-object): colour, style, alignment, classes, callouts, Markdown
 - [Your own messages](#your-own-messages): typed lines and slash commands
 - [Styling](#styling): CSS
@@ -130,7 +130,7 @@ A document's letterforms come from what made it: printed in a serif, `typed` in 
 
 ### Written kinds
 
-Some kinds are written on rather than filled in: a letter, a note, a postcard, a diary, a journal, an invitation, a page, a book, a poem (or verse), a whiteboard and a chalkboard. A tag written in one is a line of the writing, not a labelled row, and may take `color`, `style`, `class` and `align`. What has no written form is drawn as on any paper: a bar, a callout, a table. A kind named in `class=` brings its look, so `<memo class="letter">` is a written memo:
+Some kinds are written on rather than filled in: a letter, a note, a postcard, a diary, a journal, an invitation, a page, a book, a poem (or verse), a newspaper, a whiteboard and a chalkboard. A tag written in one is a line of the writing, not a labelled row, and may take `color`, `style`, `class` and `align`. What has no written form is drawn as on any paper: a bar, a callout, a table. A kind named in `class=` brings its look, so `<memo class="letter">` is a written memo:
 
 ```
 <whiteboard><title color="red">Plan</title><step>Vault at 02:10</step></whiteboard>
@@ -147,6 +147,7 @@ Some lines are made apart from the rest, as on real paper, whatever made the bod
 - `<header>` (or `<letterhead>`) is printed, in the till's face on a till roll.
 - `<title>`, written first and holding only text, is the title, as on a web page, unless the tag has a `title` of its own. It takes `title-style`, then its own `class`, `color` and `style`. Anywhere else `<title>` is a field like any other.
 - `<subtitle>` (or `<subheading>`, `<tagline>`) goes under the title and is aligned as it is.
+- `<headline>`, `<subhead>`, `<byline>` and `<dateline>` are a news story's, aligned as the title is, on any object. See [Newspapers](#newspapers).
 - `<signature>` is signed in a script.
 - `<note>` is jotted on the paper, in its place and with no label, as text between the tags is, unless it has more to say than its words, such as an `author`.
 - `<footer>` is printed small at the foot of the paper, wherever it was written. A `<header>`, `<footer>` or `<note>` that holds other tags is a section instead.
@@ -157,6 +158,20 @@ Some lines are made apart from the rest, as on real paper, whatever made the bod
 <notice badge="MANDATORY">Read before third mark</notice>
 <footer class="caps">In Solidarity & Sin · Asmodeus, Pres.</footer>
 </document>
+```
+
+### Newspapers
+
+A `<newspaper>` has its name large across the top, over a double rule: its `title`, or a `<masthead>` (or `<title>`) written first. Its headlines are centred and its articles are writing, and another `<headline>` starts the next story. To make a newspaper of paper already in a message, give it the class: `<document class="newspaper">`.
+
+```
+<newspaper>
+<masthead>The Eternal Times</masthead>
+<headline>Mammon Declares Bank Holiday</headline>
+<subhead>Champagne Reserves Exhausted by Noon</subhead>
+<byline>By Lilith Vane, Financial Desk</byline>
+The house of Lehman fell at dawn on Monday.
+</newspaper>
 ```
 
 ### Footnotes
