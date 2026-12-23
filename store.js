@@ -20,7 +20,7 @@
 // @property {Record<string, string>} names     Names seen in a character's chats, by normalised name, as
 //                                              written. Only kept when a character's chats share a set.
 // @typedef {{defaults?: Record<string, Defaults>, callout?: Record<string, string>}} Picks
-//   defaults: the reader's values by class, field (signature) or mixin. callout: a colour by callout level.
+//   defaults: the reader's values by class, field (signature, masthead) or mixin. callout: a colour by callout level.
 // @typedef {{font?: string, labelFont?: string, color?: string, bg?: string, accent?: string, size?: number,
 //   radius?: string, tail?: boolean, written?: boolean}} Defaults
 // @typedef {{accounts: string[], handles: Record<string, string>}} Persona

@@ -1418,6 +1418,7 @@ export const STYLE_ROWS = (() => {
             ...(ACCENTED.has(key) ? ['accent'] : []),
             ...(tag === 'screen' && key !== 'terminal' ? ['labelFont'] : []),
             ...(cls === Document ? ['signature'] : []),
+            ...(cls === Newspaper ? ['masthead'] : []),
             ...(BUBBLES.has(key) ? ['radius', 'tail'] : []),
             ...(cls.surface ? ['written'] : [])];
         rows.push({ key, label: cls.name, depth, tag, words: [key, ...ownWords(cls)], kinds: kindChain(cls), uses, written: cls.written,
@@ -1448,7 +1449,7 @@ function faceVars(name, tag, tier) {
         `--${tier}-adjust: ${evened ? 0.5 : library ? 'none' : 'initial'}`];
 }
 /** The mixins with a face of their own, and the slot whose variables a reader's face for one sets. */
-const MIXIN_FACE = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive', signature: 'signature' };
+const MIXIN_FACE = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive', signature: 'signature', masthead: 'masthead' };
 /** A bubble's corner radius a reader may give, in pixels. */
 const isRadius = value => typeof value === 'number' && value >= 0 && value <= 40;
 /** A size multiplier a reader may give: a half to three times. */

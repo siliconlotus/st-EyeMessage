@@ -162,7 +162,7 @@ Some lines are made apart from the rest, as on real paper, whatever made the bod
 
 ### Newspapers
 
-A `<newspaper>` has its name large across the top, over a double rule: its `title`, or a `<masthead>` (or `<title>`) written first. Its headlines are centred and its articles are writing, and another `<headline>` starts the next story. To make a newspaper of paper already in a message, give it the class: `<document class="newspaper">`.
+A `<newspaper>` has its name large across the top, over a double rule: its `title`, or a `<masthead>` (or `<title>`) written first. The name is in a display serif, or the **Masthead** face you pick for Newspaper in **Edit styles…**, and `title-style` gives one paper's another, as `title-style="font-family:UnifrakturMaguntia"` does for blackletter. Its headlines are centred and its articles are writing, and another `<headline>` starts the next story. To make a newspaper of paper already in a message, give it the class: `<document class="newspaper">`.
 
 ```
 <newspaper>

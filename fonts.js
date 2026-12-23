@@ -90,6 +90,7 @@ export const SLOTS = [
     { key: 'hand', label: 'Handwriting', families: ['Handwriting'], fallback: 'Bradley Hand' },
     { key: 'cursive', label: 'Cursive', families: ['Cursive'], fallback: 'Segoe Script' },
     { key: 'signature', label: 'Signature', families: ['Script'], fallback: 'Snell Roundhand' },
+    { key: 'masthead', label: 'Masthead', families: ['Serif', 'Gothic', 'Classical', 'Period'], fallback: 'Didot' },
     { key: 'printed', label: 'Printed', families: ['Serif'], fallback: 'Georgia' },
     { key: 'typed', label: 'Typewriter', families: ['Typewriter'], fallback: 'American Typewriter' },
     { key: 'till', label: 'Till', families: ['Mono'], fallback: 'the system monospace' },

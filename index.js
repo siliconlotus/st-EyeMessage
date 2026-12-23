@@ -768,7 +768,7 @@ const LABEL = { text: 'All objects', document: 'Paper', sign: 'Signs', screen: '
 const NOUN = { document: 'paper', sign: 'sign', screen: 'screen' };
 const nounOf = row => NOUN[row.key] ?? labelOf(row).toLowerCase();
 const labelOf = row => LABEL[row.key] ?? row.label;
-const PROPERTY = { font: 'Font', size: 'Size', color: 'Colour', bg: 'Background', accent: 'Accent', labelFont: 'Label font', signature: 'Signature', written: 'Written', radius: 'Corners', tail: 'Tail' };
+const PROPERTY = { font: 'Font', size: 'Size', color: 'Colour', bg: 'Background', accent: 'Accent', labelFont: 'Label font', signature: 'Signature', masthead: 'Masthead', written: 'Written', radius: 'Corners', tail: 'Tail' };
 /** The families a class's font list opens on. */
 const FACE_FAMILIES = { document: ['Serif', 'Handwriting', 'Typewriter'], sign: ['Sans', 'Serif', 'Classical'], screen: ['Sans', 'Mono', 'Tech', 'Pixel'] };
 const WAY_SLOT = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive' };
@@ -777,11 +777,33 @@ const familiesOf = row => row.way ? slotOf(WAY_SLOT[row.key]).families : FACE_FA
 const THEMED = new Set(['hud', 'dashboard', 'terminal']);
 
 const LETTER = 'Dear Tom,\nThe spare key is under the mat, as it always was.\n<signature>Mara</signature>';
+/** What each kind of paper usually says, as its sample. None names a way of writing, which would hide the kind's own font. */
+const PAPERS = {
+    note: '<note>Gone to the shop.\nThe key is under the mat.\n<signature>M.</signature></note>',
+    postcard: '<postcard>The sea is freezing and the chips are good.\nBack on Sunday.\n<signature>Ann</signature></postcard>',
+    diary: '<diary><date>March 3</date>\nFound the key at last. It was under the mat all along.</diary>',
+    invitation: '<invitation align="center">Mara and Tom Hale\nrequest the pleasure of your company\n<date>Saturday, March 3, at eight</date><place>The Old Mill</place></invitation>',
+    page: '<page number="47" title="Of Keys">A key is safest where no one looks<footnote>Under the mat, as a rule.</footnote>, and so it is seldom safe for long.</page>',
+    book: '<book title="Of Keys" page="46"><page>A key is safest where no one looks.</page><page>It is therefore seldom safe for long.</page></book>',
+    poem: '<poem title="The Key" align="center">It lay all winter\nunder the mat.\n\nNo one had asked.</poem>',
+    memo: '<memo title="Memorandum"><to>All staff</to><from>M. Hartwell</from><subject>Spare keys</subject>\nKeys are to be signed for at the front desk.</memo>',
+    report: '<report title="Incident Report"><case>0317</case><officer>Sgt. Hale</officer><findings>No sign of forced entry. The spare key was found under the mat, where it always was.</findings></report>',
+    contract: '<contract title="Lease"><tenant>Tom Hale</tenant><term>12 months</term><clause>The tenant shall keep one key.</clause><clause>The spare stays under the mat.</clause><signature>Tom Hale</signature></contract>',
+    newspaper: '<newspaper><masthead>The Daily Post</masthead><headline>Spare Key Found Under Mat</headline><subhead>It Was There All Along, Says Owner</subhead><byline>By Mara Hartwell</byline><dateline>March 3</dateline>\nThe key was where it always was, neighbours said on Monday.</newspaper>',
+    poster: '<poster title="The Mill Lane Fair" align="center"><subtitle>Saturday, March 3</subtitle><headline>Music, Cider and a Prize Pig</headline><footer>All welcome</footer></poster>',
+    telegram: '<telegram title="Telegram"><to>Tom Hale</to><from>Mara</from>\nKEY UNDER MAT STOP COME AT ONCE STOP</telegram>',
+    parchment: '<parchment title="A Proclamation">Let it be known that the key to the mill is lost, and that whoever finds it shall be rewarded.\n<signature>Cassian</signature></parchment>',
+    receipt: '<receipt><header>Hale and Sons</header><bread>1.80</bread><milk>1.20</milk><total>3.00</total><footer>Thank you</footer></receipt>',
+    invoice: '<invoice title="Invoice 0317"><to>Tom Hale</to><new_lock>24.00</new_lock><labour>30.00</labour><total>54.00</total><footer>Due in 30 days</footer></invoice>',
+    bill: '<bill title="The Old Mill"><table_4>2 covers</table_4><soup>6.00</soup><cider>4.50</cider><total>10.50</total></bill>',
+    ticket: '<ticket title="Admit One"><event>The Mill Lane Fair</event><date>March 3</date><seat>B 12</seat></ticket>',
+};
 /** A built-in sample of each class, drawn by the renderer itself. */
 function sampleTags(row) {
     const named = row.key === row.tag ? '' : ` class="${row.key}"`;
     if (row.key === 'callout') return '<screen title="Callouts"><notice>Worth knowing.</notice><tip>Worth doing.</tip><important>Do not miss.</important><warning>Take care.</warning><caution>Stop.</caution></screen>';
     if (row.way || row.key === 'text') return `<letter${row.way ? ` class="${row.key}"` : ''}><date>March 3</date>\n${LETTER}</letter>`;
+    if (Object.hasOwn(PAPERS, row.key)) return PAPERS[row.key];
     return {
         document: `<document${named}><date>March 3</date>\n${LETTER}</document>`,
         sign: `<sign${named}>Open daily\nNine till five</sign>`,
@@ -850,7 +872,9 @@ function inheritedFrom(row, field) {
 
 /** One property's control in the editor, with its reset. */
 function control(row, use, redraw, drawn, parent) {
-    const [key, field] = use === 'signature' ? ['signature', 'font'] : [row.key, use];
+    // A part with a face of its own, such as a signature or a masthead, keeps it under its own name.
+    const part = slotOf(use);
+    const [key, field] = part ? [use, 'font'] : [row.key, use];
     const own = () => levelPicks().defaults?.[key]?.[field];
     const every = () => everyPicks().defaults?.[key]?.[field];
     const set = (value, again = true) => {
@@ -866,12 +890,12 @@ function control(row, use, redraw, drawn, parent) {
         ? [el('small', { className: 'eyemessage-note', textContent: 'This chat has its own, which it draws.' })] : [];
     const line = (...nodes) => el('div', { className: 'eyemessage-row eyemessage-pick' }, el('span', { className: 'eyemessage-name', textContent: PROPERTY[use] }), ...nodes, reset, ...chatsOwn);
     const from = inheritedFrom(row, field);
-    if (use === 'font' || use === 'labelFont' || use === 'signature') {
-        const fallback = use === 'signature' ? `Default (${slotOf('signature').fallback})`
+    if (use === 'font' || use === 'labelFont' || part) {
+        const fallback = part ? `Default (${part.fallback})`
             : use === 'labelFont' ? 'Same as its font'
                 : `${from ? `Same as ${labelOf(from)}` : 'Default'} (${drawn.face})`;
         const select = faceSelect({
-            value: own(), families: use === 'signature' ? slotOf('signature').families : use === 'labelFont' ? ['Gothic', 'Classical', 'Tech', 'Pixel', 'Period', 'Sans'] : familiesOf(row),
+            value: own(), families: part ? part.families : use === 'labelFont' ? ['Gothic', 'Classical', 'Tech', 'Pixel', 'Period', 'Sans'] : familiesOf(row),
             evened: row.key === 'handwritten' || row.key === 'cursive',
             fallback: () => fromEvery(every(), fallback),
             onPick: (name) => { loadFace(name); set(name || undefined); },
@@ -1115,7 +1139,7 @@ function styleEditor(item, { parent, release, choose, confirm }) {
 /** Whether the level being set has a value of its own for this line. */
 const isSet = row => row.key === 'callout'
     ? Object.values(levelPicks().callout ?? {}).some(value => value !== undefined)
-    : [row.key, ...(row.uses.includes('signature') ? ['signature'] : [])].some(key => Object.values(levelPicks().defaults?.[key] ?? {}).some(value => value !== undefined));
+    : [row.key, ...row.uses.filter(use => slotOf(use))].some(key => Object.values(levelPicks().defaults?.[key] ?? {}).some(value => value !== undefined));
 /** Whether this chat has drawn one of this class. */
 const inChat = row => !!document.querySelector(`#chat ${row.selector}`);
 /** The tree: a class's kinds fold under it; messages and the ways of writing fold under a name of their own. */

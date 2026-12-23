@@ -1463,6 +1463,8 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
         [['size'], ['font', 'size', 'radius', 'tail'], ['font', 'size', 'color', 'accent', 'labelFont', 'written'], ['font', 'size', 'color', 'bg', 'written'],
             ['font', 'size', 'color', 'bg', 'accent', 'written'], ['font', 'size', 'color', 'bg', 'signature', 'written'], ['font']],
         'each row offers only what its class\'s drawing reads');
+    assert.deepEqual([uses('newspaper'), uses('memo')], [['font', 'size', 'color', 'bg', 'masthead', 'written'], ['font', 'size', 'color', 'bg', 'written']], 'a newspaper\'s name has a face of its own');
+    assert.deepEqual(classRules({ masthead: { font: 'UnifrakturMaguntia' } }), [':root { --eye-face-masthead: "UnifrakturMaguntia", var(--eye-default-masthead); --eye-leading-masthead: initial; }'], 'set before its default, as a signature\'s is');
     assert.deepEqual(classRules({ letter: { font: 'Mrs Saint Delafield', bg: '#ffffff' } }),
         ['.custom-eye-document.custom-eye-k-letter { --eye-font: "Mrs Saint Delafield", serif; --eye-leading: 2.1; --eye-adjust: 0.5; --eye-paper: #ffffff; }'],
         'a letter\'s face is its class\'s, with the face\'s spacing and evening; a way of writing the message names still wins');
@@ -1482,6 +1484,7 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.equal(own('<letter font=\'x"; } body { y\' accent="red; } z {">x</letter>'), '--element-font: "x body y", serif;--element-leading: initial;--element-adjust: initial',
         'a face is cleaned and a colour must be one: neither can end the style');
     const css = (await import('node:fs')).readFileSync(new URL('./style.css', import.meta.url), 'utf8');
+    assert.ok(css.includes('var(--eye-face-masthead, var(--eye-default-masthead))'), 'a masthead\'s picked face comes before its default');
     for (const way of ['printed', 'typed', 'till', 'hand']) assert.ok(css.includes(`.custom-eye.custom-eye-${way} { font-family: var(--element-font,`), `font= comes before ${way}`);
     setWritten({ letter: { written: false }, sign: { written: true }, page: { written: false } });
     const written = tag => / eye-written"/.test(renderArtifacts(tag));

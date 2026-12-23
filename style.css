@@ -28,6 +28,7 @@
    own, as --eye-leading-<kind>. A style's --element-font and --element-label-font still come first in a screen. */
 :root {
     --eye-default-printed: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --eye-default-masthead: Didot, "Bodoni 72", "Bodoni MT", "Playfair Display", var(--eye-default-printed);
     --eye-default-typed: "American Typewriter", Rockwell, "Courier New", ui-monospace, monospace;
     --eye-default-till: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --eye-default-hand: "Bradley Hand", "Segoe Print", Noteworthy, "Ink Free", casual, cursive;
@@ -471,7 +472,10 @@
 .custom-eye-surface :is(.custom-eye-byline, .custom-eye-dateline) { font-size: 0.85em; letter-spacing: 0.04em; opacity: 0.8; margin-bottom: 0.6em; }
 /* A newspaper: its name large across the top, over a double rule, and its headlines centred. */
 .custom-eye-k-newspaper { --title-align: center; }
-.custom-eye-document.custom-eye-k-newspaper > .custom-eye-title { display: block; font-size: 2.1em; line-height: 1.1; text-align: center; text-wrap: balance; border-bottom: 3px double currentColor; padding-bottom: 0.2em; margin-bottom: 0.35em; }
+/* Its name is in a face for display, unless the paper has a font= or was typed or written by hand. Kept as weak as
+   one class, so a way of writing on the masthead itself still sets its face. */
+:where(.custom-eye-document.custom-eye-k-newspaper:not(.custom-eye-typed, .custom-eye-till, .custom-eye-hand, .custom-eye-x-cursive)) > .custom-eye-title { font-family: var(--element-font, var(--eye-face-masthead, var(--eye-default-masthead))); }
+.custom-eye.custom-eye-document.custom-eye-k-newspaper > .custom-eye-title { display: block; font-size: 2.4em; font-weight: 700; line-height: var(--eye-leading-masthead, 1.1); text-align: center; text-wrap: balance; border-bottom: 3px double currentColor; padding-bottom: 0.2em; margin-bottom: 0.35em; }
 .custom-eye-surface .custom-eye-footer { display: block; text-align: center; font-size: 0.85em; letter-spacing: 0.04em; opacity: 0.8; margin-top: 0.8em; }
 .custom-eye-document .custom-eye-signature {
     font-family: var(--eye-face-signature, var(--eye-default-signature));
