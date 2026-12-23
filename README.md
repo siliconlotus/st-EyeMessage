@@ -1,8 +1,24 @@
 # EyeMessage
 
-A SillyTavern extension that draws texts, app messages, emails, letters, signs, screens and live chats as styled objects in the chat.
+A SillyTavern extension that draws the things characters send and read as the things themselves: phone texts, app
+messages, emails, live chats, letters, receipts, books, signs and the screens of a game-like System.
 
-The model writes short plain tags. EyeMessage draws them at display time. The chat file and the prompt keep the plain tags, so the model spends no tokens on HTML or CSS, and the look is yours to change in one stylesheet.
+The model writes a few short tags, and EyeMessage draws them when the message is shown. The chat keeps the plain
+tags, so the model spends no tokens on HTML or CSS, and you can switch the extension off at any time and still read
+every message.
+
+## What it draws
+
+- **Texts and app messages**, as bubbles on a panel, one panel to a conversation. Each sender keeps a colour of their own, a group chat carries its name, and your own messages are drawn as sent.
+- **Emails**, with the sender, the subject, attachments with an icon for their kind, and a reply chain on one card.
+- **Live chats**: a stream's chat, a guild channel, a party's whispers.
+- **Paper**: letters and notes, handwritten, typed or printed, memos, receipts on a till roll, aged parchment, invitations, poems, and pages of a book with a running head, footnotes and page numbers, two pages side by side as an open book shows them. A letterhead is printed and a signature signed, whatever wrote the rest.
+- **Signs**: chalkboards, whiteboards, brass plaques, gravestones, neon.
+- **Screens**: a terminal, a ship's dashboard, a game's status window or HUD, with gauges, bars and rings, alerts that pulse, and sections laid out by what they hold.
+
+The model chooses what to draw and names it in its own words, so a model that writes `<receipt>` or `<notice>` gets a receipt or a notice. Inside any of these, Markdown works as you would expect: bold, italics, lists, headings, quotes, tables, and GitHub's callouts for a note, a tip or a warning.
+
+For the full list of tags and how to restyle them, see the [reference](REFERENCE.md).
 
 ## Install
 
@@ -10,194 +26,65 @@ In SillyTavern, open **Extensions → Install extension** and paste this reposit
 
 It needs a SillyTavern build that has the message formatter hook (`getContext().messageFormatter`, added in SillyTavern PR #5652).
 
-## The tags
-
-| Tag | Draws |
-| --- | --- |
-| `<sms from="Contact name">` | a phone text |
-| `<dm app="App name" from="@handle" display_name="Display name">` | a direct message inside an app |
-| `<thread>` | one conversation: the texts or app messages inside it share a panel. `app` names its app once; `title` names a group |
-| `<chat title="Channel or stream">` | a live text chat with many participants, one `Name: message` per line |
-| `<email from="Sender" subject="Subject line">` | an email |
-| `<letter from="Sender">` | anything on paper |
-| `<sign>` | anything posted or painted |
-| `<screen title="What it is">` | anything else on a display |
-| `<system_window title="What it shows">` | a status screen or notification from a game-like System |
-
-```
-<thread><sms from="Bob" time="9:41 PM">Running late.</sms>
-<sms from="Bob">Ten minutes, I swear.</sms>
-Seen 9:52 PM
-</thread>
-<thread app="Chatter"><dm from="@Dave_88" display_name="Dave R.">where are we meeting</dm>
-<dm from="@Erin">the cafe</dm>
-<dm from="@Dave_88">ten minutes</dm></thread>
-```
-
-Three kinds of name are kept apart:
-
-- A **handle** (`from` on a `<dm>`) is the account's unique name in the app. Colour and grouping go by it.
-- A **display name** (`display_name`) is the name that account chose to show. It is drawn beside the handle, and is only needed on the account's first message in a thread.
-- A **contact name** (`from` on an `<sms>`) is the sender as the reader's own phone names them.
-
-A system window can be plain lines, or nested tags of the model's own naming. Nothing in it is predefined; each tag is drawn by its shape:
-
-```
-<system_window title="Status">
-<vitals><hp value="42" max="60"/><mp value="18" max="18"/></vitals>
-<attributes><str>7</str><agi>11</agi><int>14</int></attributes>
-<skills><skill level="2">Appraisal</skill><skill level="1" new="true">Night Sight</skill></skills>
-<quest_log><quest status="active">Clear the cellar<reward>40 silver</reward></quest></quest_log>
-</system_window>
-```
-
-- A tag with tags inside is a section, headed by its name (`quest_log` becomes "Quest log") or by its own words.
-- A tag with `value` and `max` is a bar.
-- Short plain values next to each other sit side by side.
-- Repeated tags are a list, and any other attribute is shown beside the item.
-
-- Each `<thread>` is drawn on its own panel, so two conversations never read as one.
-- A group that has a name carries it on the thread, as `<thread title="Book Club">` or `<thread app="Chatter" title="Book Club">`, and the name is drawn at the top of the panel. `name` and `display_name` are read the same way.
-- `<thread app="sms">` is a thread of phone texts, the same as a thread with no app: it holds `<sms>` messages and shows no app name. A `<dm>` marked `app="sms"` is tolerated and drawn as a text.
-- Messages outside a `<thread>` are grouped by who is in them.
-- `time` is optional on any message.
-- A plain line between the messages of a thread is drawn as a note.
-- Each sender gets a stable colour from a hash of the name.
-
 ## Telling the model
 
-The instructions for writing messages as tags are injected into the system prompt. To stop that for a chat, open the **EyeMessage** drawer in the Extensions panel and untick **Inject message template instructions into system prompt**. It is on by default, and the choice belongs to the open chat (see [Where things are kept](#where-things-are-kept)).
+EyeMessage tells the model how to write these tags, in the system prompt. To stop that for a chat, open the **EyeMessage** drawer in the Extensions panel and untick **Instruct the model**. It is on by default.
 
-Under it is one box per kind of object. The instructions cover only the kinds that are ticked, and each kind brings its own example. System windows are unticked to begin with, since they suit only some worlds. Every kind is drawn whether or not it is ticked.
+Under it is one box per kind of object: texts, app messages, live chats, emails, letters and documents, signs and screens. The model is told only about the kinds that are ticked, so a fantasy chat need not hear about phones. All are ticked to begin with. Every kind is still drawn whether or not it is ticked.
 
-## Your own messages
+Beside **Screens** is a **HUD example** box, off by default. When it is on, the model is also shown a screen styled like a game's interface: a starship bridge with a red-alert banner. It makes the prompt about 1,100 characters longer, and the model tends to copy what it is shown, so turn it on for chats that want that look.
 
-Type a line in your message and it becomes a tag when you send:
+## Sending your own
+
+Type a line in your message and it becomes a text, an app message, an email or a line in a live chat when you send:
 
 ```
 text Bob: running late
-text bob 10:29PM: hey
-dm Dave on Chatter: on my way
 dm Dave on Chatter as @alice: on my way
 email Frank: Invoice | see attached
+chat party: ready when you are
 ```
 
-- `text` and `sms` mean the same thing.
-- The recipient must start with a capital letter or `@`, or be a name already used in the chat's messages. Anything else is left alone as prose.
-- A time may follow the recipient. `10:29PM` and `22:29` are the same; with no am or pm it is read as a 24-hour clock.
-- `as @handle` is remembered as one of your accounts and becomes the default for that app. Messages from any of your accounts are drawn as sent.
-- Lines to the same person, one after another, are put in one `<thread>` when you send, so a double text is one conversation.
+Leave the name out to answer the most recent conversation of that kind: `text: on my way`. Or use a slash command such as `/sms Bob hey`, which writes the tag into the message box for you to check before you send; type `/eye` to see them all. The [reference](REFERENCE.md#your-own-messages) has every form.
 
-Leave the recipient out to reply to the most recent conversation of that kind:
+## People's colours
 
-```
-email: thanks, got it
-text: on my way
-text 10:29PM: nearly there
-dm: the cafe
-```
+Each person in a conversation has a colour: their bubbles, their name in an email or a live chat. The EyeMessage drawer lists everyone in the current chat's texts, app messages, emails and live chats, with a colour picker for each. Names with a picked colour come first, then the most frequent; a long list is folded. **Auto** returns a contact to their usual colour.
 
-- A text or app message goes to everyone else in that thread, on the same app and from your account there. A thread that has a `title` is answered by that name: `to="Book Club"`.
-- An email goes to the sender of the last one, with its subject as `Re: …`. `email: New subject | message` sets your own.
-- A recipient named earlier in the same message is the one a bare line after it answers.
-- The word must be in lowercase, and there must be a conversation of that kind to answer. Otherwise the line is left alone as prose.
+The first row is your own bubbles, named for the persona you are playing, blue until you pick a colour.
 
-To post in a live chat yourself:
+Someone known by several names, such as a phone contact and a handle, can be one row. Press the link button on one of them and choose who they are the same person as. All of a person's names are then drawn in one colour, and **✕** separates one again.
 
-```
-chat: anyone on tonight?
-chat as Ace: anyone on tonight?
-chat Guild Hall as Ace: selling ore
-```
+## App icons
 
-With no channel named, the line goes into the live chat most recently seen. The name you post under is remembered. A channel you name must already be in the chat, or start with a capital letter or `#`.
+Under the contacts, the drawer lists the apps in the chat, each with a box for an icon to draw before its name: an emoji, such as 📸, or a [Font Awesome](https://fontawesome.com/search?ic=free) name, such as `fa-camera` or `fa-instagram`. The button beside the box opens SillyTavern's icon picker. Leave the box empty for a plain dot.
 
-A game's channels can be named by kind, with or without "in":
+## Styles
 
-```
-chat party as Ace: ready when you are
-chat in guild: anyone up for the cellar?
-chat whisper to Bob: hey
-```
+**Edit styles…** opens the Styles window. On the left is every kind of object, the way CSS would list them: All objects, then Paper (with letters, notes, receipts and the rest folded under it), Signs, Screens, Messages, the Ways of writing (printed, typed, till, handwritten, cursive) and Callouts. **In this chat**, at the top, lists the ones this chat has drawn, the most recent first, and the window opens on that one. A dot marks one with values of its own. At the top right, **Every chat** or **This chat** says which you are setting; this chat's values come first.
 
-The kind can also stand first: `party: …`, `guild as Ace: …`, `yell: …`, `whisper Bob: …`, `reply: …`.
+Choose a line to edit it on the right. At the top is a sample, the newest one in this chat if there is one, redrawn as you change it. Under it are only the things that object uses: its font and size, its colours, a board's frame, a screen's label font, paper's signature face, a newspaper's masthead face, a bubble's corners and tail, **Written**, which sets its fields as lines of writing or as a labelled form, and, on a form, **Columns**, which sets its short values in boxes sized to what they hold, one per line, or in 2, 3 or 4 even columns. A change shows at once; **Reset**, or the first entry in a font list, goes back to what it inherits.
 
-`chat` and these kind words must be typed in lowercase. A sentence that happens to start with one ("Party: four of us.") is left alone.
+What you set for a kind beats what you set for the kind above it, as in CSS: a face for Document reaches letters and memos, but a paper colour for Document does not repaint a receipt, whose paper is its own. A way of writing the model names, such as a typed letter, still comes first, and so do a message's own colours and styles.
 
-These write the kind of channel and no title, as `<chat channel="party">`, since the line cannot know what the scene calls it; the model works out which chat that is.
+**Your styles**, further down the list, holds looks you have made and named, for any tag to use with `class`. **New style…** starts one. Its controls set its font, colours and accent, and the **CSS** box under them holds all of it, for anything the controls do not cover. **Show on** draws the sample on a screen, a line in a screen, paper or a sign. **Duplicate** copies a style to change. **Styles from this chat** lists the ones the model has defined here; **Keep** saves one for every chat. The [reference](REFERENCE.md#your-own-styles) says how a message uses them.
 
-Or use a slash command, which writes the tag into the message box without sending it. Every command starts with `eye-`, so typing `/eye` lists them all. Short names work too where SillyTavern has no command of that name.
+Each font list shows its names in their own faces. Type to search, or type the name of any [Google Font](https://fonts.google.com) or face on your computer. Some suggested faces run small or large beside the rest, and are drawn at a matching size wherever they are used; a handwriting face brings its own line spacing.
 
-| Command | Short | Writes |
-| --- | --- | --- |
-| `/eye-sms` | `/sms`, `/text` | a phone text |
-| `/eye-dm` | `/dm` | a direct message inside an app |
-| `/eye-email` | `/email` | an email |
-| `/eye-chat` | | a line in a live chat |
-| `/eye-party`, `/eye-guild`, `/eye-yell` | `/p`, `/g`, `/y` | a line in a game's party, guild or yell chat |
-| `/eye-whisper`, `/eye-reply` | `/w`, `/r` | a whisper to one player, or a reply to the last one |
+**Privacy:** a face that is not on your computer is fetched from Google Fonts, and Google sees your IP address. Nothing is fetched for the defaults. Opening a list also asks Google for the faces its names are shown in. What Google sends is kept, so loading SillyTavern again does not ask again, and is refreshed after a month. To never contact Google, leave the lists closed, keep the defaults, and do not use styles that name web fonts.
 
-```
-/sms Bob I'm gonna be late
-/sms time=22:29 Bob hey
-/dm chatter @Dave_88,@Erin anyone free tonight
-/dm as=@alice chatter @Dave_88 on my way
-/email subject="Invoice" Frank see attached
-/eye-chat as=Ace anyone on tonight?
-/p ready when you are
-/w Bob hey
-```
+## Size
 
-Leave the recipient out to reply to the most recent conversation of that kind, as with a typed line:
+**Display element scale** makes everything EyeMessage draws larger or smaller, as a multiple of its usual size, without changing the chat around it: for a display where the objects come out small beside text that reads fine.
 
-```
-/sms on my way
-/dm the cafe
-/email thanks, got it
-```
+## Motion
 
-A command has no colon to mark where the recipient ends, so the first word is read as the recipient when it is in quotes or follows the rule for a typed line: a name already in the chat's messages, or one that starts with a capital letter or `@`. Anything else makes the whole text a reply. The tag lands in the message box, so a wrong guess is there to see before you send. `to=` settles it either way: `/sms to=bob hey` for someone new typed in lowercase, `/sms to=Bob Running late` for a reply that starts with a capital. With no conversation to answer, the first word is the recipient.
+A model may ask for text that blinks, pulses or flickers, as in `class="blink"`, whether or not it was told it can. **Motion** sets how much these move, in every chat: **Full**; **Gentle**, slower and shallower, so they hint rather than pull at the eye; or **Off**, so nothing moves. If your system asks for reduced motion, nothing moves whatever this says.
 
-Several commands, one per line, are converted together. Several recipients make a group thread. Quote a name that has spaces: `/sms "Carol Jones" see you at 9?`. The game-chat commands write the kind of channel and no title, as `<chat channel="party">`, since they cannot know what the scene calls it; the model works out which chat that is.
+## Every chat or this chat
 
-## Colours
+The Styles window has **Every chat** and **This chat** at the top: your choices for every chat, or this chat's own, which come first in this chat. Your own named styles are always for every chat; a chat has its own when a message defines one of the same name.
 
-The EyeMessage drawer lists everyone who appears in the current chat's messages, with a colour picker for each. **Auto** returns a contact to the hashed colour.
+Picked colours, aliases and app icons, this chat's styles, your accounts (for each persona you play), and the choices under **Instruct the model** belong to the chat. They are saved in the chat file, so a branch inherits them and a new chat starts blank. Tick **Share with character** to keep one set for every chat with that character instead; names used in any of those chats are then remembered in all of them.
 
-## Where things are kept
-
-Picked colours, your accounts, the injection choice and which kinds of object are ticked belong to a chat. They are saved in the chat file, so a branch inherits them and a new chat starts blank.
-
-Tick **Share with all of this character's chats** to keep one set for every chat of that character instead. While it is on, names used in any of those chats are also remembered, so a contact you have texted in one chat can be typed in lowercase in the next. Turning it on merges the open chat's set into the character's; turning it off gives the chat its own copy. The shared set is saved in SillyTavern's settings, not in the character card.
-
-Your accounts are kept under the persona you are playing. Nothing is kept for all chats at once.
-
-## Styling
-
-Everything is in `style.css`. SillyTavern prefixes message classes with `custom-`, so the bubble class `eye-sms` is `.custom-eye-sms`.
-
-Override one contact by hand, using the name in lowercase with only letters and digits:
-
-```css
-.mes_text [data-from="bob"] { --eye-bg: #7a2e4d; --eye-fg: #ffffff; --eye-name: #ffffff; --eye-nick: #e08fb0; }
-```
-
-Theme one app's conversation panel the same way:
-
-```css
-.custom-eye-app-chatter { --eye-app-accent: #c13584; background: #1a1016; color: #f5e9ef; }
-```
-
-Every object sets both its background and its text colour, so it reads the same on a light or a dark theme. Keep that pairing when you change one.
-
-## Adding a tag
-
-Add a row to `TAG_GUIDE` in `render.js` and a `.custom-eye-<tag>` rule in `style.css`. The renderer and the model's instructions both read that table.
-
-## Development
-
-`render.js` has no SillyTavern imports. Its checks run with plain Node:
-
-```bash
-node test.mjs
-```
+Your styles for every chat, saved styles, the display scale and motion are kept in SillyTavern's settings, for every chat.
