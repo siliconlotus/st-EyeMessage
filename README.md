@@ -67,6 +67,8 @@ Choose a line to edit it on the right. At the top is a sample, the newest one in
 
 What you set for a kind beats what you set for the kind above it, as in CSS: a face for Document reaches letters and memos, but a paper colour for Document does not repaint a receipt, whose paper is its own. A way of writing the model names, such as a typed letter, still comes first, and so do a message's own colours and styles.
 
+**Your styles**, further down the list, holds looks you have made and named, for any tag to use with `class`. **New style…** starts one. Its controls set its font, colours and accent, and the **CSS** box under them holds all of it, for anything the controls do not cover. **Show on** draws the sample on a screen, a line in a screen, paper or a sign. **Duplicate** copies a style to change. **Styles from this chat** lists the ones the model has defined here; **Keep** saves one for every chat. The [reference](REFERENCE.md#your-own-styles) says how a message uses them.
+
 Each font list shows its names in their own faces. Type to search, or type the name of any [Google Font](https://fonts.google.com) or face on your computer. Some suggested faces run small or large beside the rest, and are drawn at a matching size wherever they are used; a handwriting face brings its own line spacing.
 
 **Privacy:** a face that is not on your computer is fetched from Google Fonts, and Google sees your IP address. Nothing is fetched for the defaults. Opening a list also asks Google for the faces its names are shown in. What Google sends is kept, so loading SillyTavern again does not ask again, and is refreshed after a month. To never contact Google, leave the lists closed, keep the defaults, and do not use styles that name web fonts.
@@ -81,7 +83,7 @@ A model may ask for text that blinks, pulses or flickers, as in `class="blink"`,
 
 ## Every chat or this chat
 
-Each style editor has **Every chat** and **This chat** at the top: your choices for every chat, or this chat's own, which come first in this chat.
+The Styles window has **Every chat** and **This chat** at the top: your choices for every chat, or this chat's own, which come first in this chat. Your own named styles are always for every chat; a chat has its own when a message defines one of the same name.
 
 Picked colours, aliases and app icons, this chat's styles, your accounts (for each persona you play), and the choices under **Instruct the model** belong to the chat. They are saved in the chat file, so a branch inherits them and a new chat starts blank. Tick **Share with character** to keep one set for every chat with that character instead; names used in any of those chats are then remembered in all of them.
 

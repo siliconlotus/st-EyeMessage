@@ -1,6 +1,6 @@
 // The inside of a <screen>. The model may nest tags of its own naming; they are drawn by their
 // shape, not by a fixed vocabulary. Pure functions, no SillyTavern imports.
-import { CALLOUTS, escapeHtml, exactColour, htmlColours, icons, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
+import { CALLOUTS, declarations, escapeHtml, exactColour, htmlColours, icons, parseAttrs, inlineMarks, lines, safeAlign, safeColour, span, withStyle } from './html.js';
 
 // HTML that is text, not structure: what formats words, and blocks of text such as a paragraph, a list, a quote or a
 // table. It is kept in the text as written, so in a letter or on a screen a list is a list. HTML that holds things
@@ -269,6 +269,18 @@ const definitions = node => elements(node).map(def => [def.name.toLowerCase(), t
 export const stylesInChat = (chat, saved = '') => new Map([{ mes: `<styles>${saved.replace(/<\/?styles>/gi, '')}</styles>` }, ...chat].flatMap(message => [...(message?.mes ?? '').matchAll(/<styles>([\s\S]*?)<\/styles>/gi)]
     .flatMap(([, inside]) => definitions(parseTree(closeQuotes(inside))))));
 /**
+ * The saved styles' text with one style set, renamed or, with null for its CSS, deleted. The rest is left as typed.
+ * @param {string} [as] Its new name.
+ */
+export function savedWith(saved, name, css, as = name) {
+    const tag = name.replace(/\./g, '\\.');
+    // One left open ends where the next begins. A "<" in CSS is only ever inside a data: address, where %3C is the same.
+    const every = new RegExp(`<${tag}(?=[\\s>])[^>]*>(?:[\\s\\S]*?</${tag}\\s*>|[^<]*)`, 'gi');
+    let line = css === null ? '' : `<${as}>${declarations(css).join(';').replace(/\s*\n\s*/g, ' ').replace(/</g, '%3C')}</${as}>\n`;
+    const text = saved.replace(/<\/?styles>/gi, '').replace(every, () => { const put = line; line = ''; return put; });
+    return `${text}\n${line}`.replace(/\n\s*\n/g, '\n').trim();
+}
+/**
  * The styles a new reply can count on. A swipe or a regenerate replaces the last reply, so its styles are left out.
  * @param {{mes?: string, is_user?: boolean}[]} chat
  * Saved styles count only once a message or the Author's Note uses them, so other chats are not told of them.
@@ -283,9 +295,8 @@ export function stylesForReply(chat, type, saved = '', notes = []) {
         [...text.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)].flatMap(([, a, b, c]) => classNames({ class: a ?? b ?? c }))));
     return new Map([...[...stylesInChat([], saved)].filter(([name]) => used.has(name)), ...stylesInChat(kept)]);
 }
-/** The CSS an element is given: its classes' named styles, in order, then its own style. */
-/** The CSS of the named styles a tag's class names, in the order named. */
-export const namedCss = attrs => classNames(attrs).map(name => named.get(name)).filter(Boolean).join(';');
+/** The CSS of the named styles a tag's class names, in the order named, each read through `as`. */
+export const namedCss = (attrs, as = css => css) => classNames(attrs).map(name => named.get(name)).filter(Boolean).map(css => as(css)).join(';');
 /**
  * Opens a box with its built-in classes: its named styles first, then the tag's colour for those classes and the
  * given CSS, its own attributes, then its own style, so a tag's own beats a style it names.

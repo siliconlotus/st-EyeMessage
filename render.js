@@ -1,5 +1,5 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
-import { escapeHtml, htmlColours, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
+import { cssValue, escapeHtml, htmlColours, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
 import { structuredBody, builtIns, namedCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead, MAKER, makerOf, titleLine } from './structure.js';
 import { cleanName, libraryFace, faceRules } from './fonts.js';
 
@@ -285,6 +285,8 @@ const writtenOf = (cls) => {
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
 // a built-in look, a maker or an HTML element. Such a style still works as a class.
 const RESERVED = new Set([...TAGS, 'thread', 'styles', ...Object.keys(ALIAS), ...BUILT_INS, ...Object.keys(MAKER), ...HTML_ELEMENTS]);
+/** Whether a name is already a word of its own, so a style of that name is only a class. */
+export const isReserved = name => RESERVED.has(name);
 const styleTags = () => chatStyleNames().filter(name => /^[a-z][\w-]*$/.test(name) && !RESERVED.has(name));
 
 // The tags to find: the taught ones, their kinds, and the chat's styles. The attribute part allows ">" inside a
@@ -608,12 +610,14 @@ function messageOpen(open, cls, a) {
 
 // A named style's colour, background and face on an object box, as the variables the drawing reads, so the
 // object's own color=, bg= and font= come after them. On a screen color= is the accent, so its text colour stays a
-// colour; a background that is no colour, such as an image, stays a background.
+// colour; a background that is no colour, such as an image, stays a background. In a style that sets --element-font
+// itself, font-family is the box's own face, for its title and plain lines, unless the tag has a font= to beat both.
 const NAMED_AS = { color: '--element-paint', background: '--element-ground', 'background-color': '--element-ground', 'font-family': '--element-font' };
-const asVariables = (css, cls) => css.replace(/(^|;)(\s*)(color|background-color|background|font-family)(\s*):([^;]*)/gi, (whole, start, space, property, gap, value) => {
+const asVariables = (css, cls, font) => css.replace(/(^|;)(\s*)(color|background-color|background|font-family)(\s*):([^;]*)/gi, (whole, start, space, property, gap, value) => {
     const key = property.toLowerCase();
     // !important would beat the tag's own; the variable is drawn below it, so it is dropped.
     const plain = value.replace(/!\s*important/i, '').trim();
+    if (key === 'font-family' && !font && cssValue(css, '--element-font')) return whole;
     if (key === 'font-family') return /^(inherit|initial|unset|revert|revert-layer)$/i.test(plain) ? whole : `${start}${space}${NAMED_AS[key]}${gap}:${plain}`;
     if ((key === 'color' && cls === Screen) || !exactColour(plain)) return whole;
     return `${start}${space}${NAMED_AS[key]}${gap}:${plain}`;
@@ -643,7 +647,7 @@ function boxOpen(cls, a, w, themed) {
     const align = surface && safeAlign(a.align ?? a['text-align']);
     // Writing is aligned whole, as text-align aligns all an element holds; on a form, only its title is.
     const writing = written;
-    return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, themed && surface && asVariables(namedCss(a), objectOf(cls)),
+    return withStyle(`<div class="${classes.filter(Boolean).join(' ')}"${w.sender.data}>`, themed && surface && namedCss(a, css => asVariables(css, objectOf(cls), a.font)),
         accent && `--element-accent:${accent}`,
         surface && accent && `--element-paint:${accent}`, ground && `--element-ground:${ground}`,
         ...ownVars(cls, a),

@@ -1,8 +1,8 @@
 // Checks for render.js. Run with:  node test.mjs
 import assert from 'node:assert/strict';
 import { emptyStore, layerPicks, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy, personOf, linkAlias, unlinkAlias } from './store.js';
-import { parseTree, structuredBody, stylesInChat, stylesForReply, setChatStyles } from './structure.js';
-import { safeColour, allowOutsideImages } from './html.js';
+import { parseTree, structuredBody, stylesInChat, stylesForReply, setChatStyles, savedWith } from './structure.js';
+import { safeColour, allowOutsideImages, declarations, cssValue, withCss } from './html.js';
 import { channelsIn, channelKey, mergeChatBlocks, ANY_CHANNEL, conversationsIn, wrapThreads, youRule, STYLE_ROWS, classRules, calloutRules, setWritten } from './render.js';
 import { renderArtifacts, expandShorthand, typedHandles, commandToTag, splitCommands, clockTime, namesIn, collectContacts, hueOf, normaliseName, autoHex, overrideRule, pickRules, appsIn, readIcon, iconRule, HUES, TAGS, TAG_LABELS, instructionFor } from './render.js';
 const INSTRUCTION = instructionFor(TAGS); // everything switched on
@@ -1391,6 +1391,10 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.equal(styleOf('<letter class="imp" color="maroon">x</letter>'), '--element-paint:red;font-family:inherit;--element-accent:maroon;--element-paint:maroon', 'a style\'s !important does not beat the tag\'s own, and a keyword is no face');
     assert.ok(renderArtifacts('<screen section-style="border-radius:0"><vitals class="rnd"><hp>5</hp></vitals></screen>').includes('style="border-radius:0;border-radius:12px"'), 'a section\'s own named style comes after its parent\'s section-style');
     assert.deepEqual(classRules({ sms: { radius: ' ' }, dm: { radius: true } }), [], 'a radius is a number');
+    setChatStyles(new Map([['two', '--element-font:Lora;font-family:Rye'], ['one', 'font-family:Caveat']]));
+    assert.equal(styleOf('<screen class="two">x</screen>'), '--element-font:Lora;font-family:Rye', 'a style that sets the face inside keeps it, and its font-family is the box\'s');
+    assert.ok(styleOf('<screen class="two one">x</screen>').endsWith('--element-font:Caveat'), 'a style named after it still gives its own face');
+    assert.ok(!styleOf('<screen class="two" font="Georgia">x</screen>').includes('font-family'), 'and the tag\'s own font= beats both');
     setChatStyles(stylesInChat([{ mes: '<styles><ladyx>font-family:"Mrs Saint Delafield"</ladyx></styles>' }]));
     assert.deepEqual(facesNamed(hers), ['Mrs Saint Delafield'], 'and its face is fetched');
     assert.equal(cleanName('  Grenze   Gotisch '), 'Grenze Gotisch');
@@ -1498,6 +1502,27 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     const shared = mergeStores({ ...emptyStore(), defaults: { letter: { font: 'Inspiration' } } }, { ...emptyStore(), ...chat });
     assert.deepEqual([shared.defaults.letter, shared.callout.tip], [{ font: 'Inspiration', color: '#000000' }, '#00ff00'], 'sharing merges the chat\'s into the character\'s, the chat\'s winning');
     assert.equal(copyStore({ ...emptyStore(), ...chat }).defaults.note.bg, '#cfe8ff', 'and unsharing copies them');
+}
+
+// ---- saved styles, edited one at a time ----
+{
+    const css = 'color:red;background:url("data:image/png;base64,AA;B=");/* a;b */ font-family:"A;B",serif;color:blue';
+    assert.deepEqual(declarations(css), ['color:red', 'background:url("data:image/png;base64,AA;B=")', '/* a;b */ font-family:"A;B",serif', 'color:blue'], 'a semicolon in quotes, brackets or a comment ends nothing');
+    assert.equal(cssValue(css, 'color'), 'blue', 'the later declaration counts');
+    assert.equal(cssValue(css, 'font-family'), '"A;B",serif');
+    assert.equal(cssValue('--element-font:x', 'font'), undefined, 'a property is its whole name');
+    assert.equal(withCss('color:red;border:0', 'color', 'gold'), 'color:gold;border:0', 'a value is changed where it stands');
+    assert.equal(withCss('border:0;', 'color', 'gold'), 'border:0;color:gold');
+    assert.equal(withCss('color:red;border:0;color:blue', 'color'), 'border:0', 'cleared, it is gone however often it was set');
+    assert.equal(withCss('', 'color'), '');
+
+    const saved = '<!-- mine -->\n<club>color:gold</club>\n<Quiet>opacity:0.6</Quiet>\n<club>color:red</club>';
+    assert.equal(savedWith(saved, 'quiet', 'opacity:1'), '<!-- mine -->\n<club>color:gold</club>\n<quiet>opacity:1</quiet>\n<club>color:red</club>', 'one style is changed and the rest is left as typed');
+    assert.deepEqual([...stylesInChat([], savedWith(saved, 'club', 'color:$&red', 'inn'))], [['inn', 'color:$&red'], ['quiet', 'opacity:0.6']], 'renamed, no older definition of it comes back');
+    assert.deepEqual([...stylesInChat([], savedWith(saved, 'club', null)).keys()], ['quiet'], 'deleted, every definition of it is gone');
+    assert.deepEqual([...stylesInChat([], savedWith('<styles><club>x:1</club></styles>', 'new-style', '')).keys()], ['club', 'new-style'], 'a new one may be empty, and saved text may be in its <styles> tag');
+    assert.deepEqual([...stylesInChat([], savedWith('<open>x:1\n<club>y:2</club>', 'open', 'x:3'))], [['open', 'x:3'], ['club', 'y:2']], 'one left open is closed, and gives back what followed it');
+    assert.equal(stylesInChat([], savedWith('', 'pic', 'color:red;\n\nbackground:url("data:image/svg+xml,<svg></svg>");')).get('pic'), 'color:red;background:url("data:image/svg+xml,%3Csvg>%3C/svg>")', 'a "<" in the CSS cannot open or close a tag');
 }
 
 console.log('ok: all checks passed');

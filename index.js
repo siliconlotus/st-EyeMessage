@@ -2,11 +2,11 @@
 // as styled objects in chat. The tags themselves are listed in render.js.
 // The chat file and the prompt keep the plain tags; only the display changes. The look lives in style.css.
 import {
-    renderArtifacts, expandShorthand, typedHandles, conversationsIn, commandToTag, splitCommands, collectContacts, namesIn, channelsIn, channelKey, mergeChatBlocks, wrapThreads, ANY_CHANNEL, normaliseName, autoHex, pickRules, youRule, classRules, calloutRules, setWritten, STYLE_ROWS, CALLOUTS, appsIn, readIcon, iconRule,
+    renderArtifacts, expandShorthand, typedHandles, conversationsIn, commandToTag, splitCommands, collectContacts, namesIn, channelsIn, channelKey, mergeChatBlocks, wrapThreads, ANY_CHANNEL, normaliseName, autoHex, pickRules, youRule, classRules, calloutRules, setWritten, STYLE_ROWS, CALLOUTS, isReserved, appsIn, readIcon, iconRule,
     instructionFor, TAGS, TAG_LABELS,
 } from './render.js';
-import { allowOutsideImages, iconsDrawn } from './html.js';
-import { setChatStyles, stylesInChat, stylesForReply } from './structure.js';
+import { allowOutsideImages, cssValue, declarations, iconsDrawn, withCss } from './html.js';
+import { setChatStyles, stylesInChat, stylesForReply, savedWith } from './structure.js';
 import { SLOTS, FAMILIES, facesIn, libraryFace, cleanName, isWebFace, facesNamed, faceUrl, previewUrl, previewName, sizedFaces, asPreview } from './fonts.js';
 import { emptyStore, complete, layerPicks, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy, personOf, linkAlias, unlinkAlias } from './store.js';
 
@@ -942,6 +942,176 @@ function calloutControls(redraw, { callouts: drawn }) {
     });
 }
 
+// ---- Your styles ----
+// A saved style is CSS by name, for any tag to use with class. The controls each read and write a declaration or
+// two of it; the CSS box holds all of it. The CSS is the only record.
+
+/** The properties a control reads, the one that counts first; one not set yet is written as `fresh`. */
+const STYLE_CONTROLS = {
+    font: { from: ['--element-font', 'font-family'], fresh: 'font-family', families: FAMILIES },
+    labelFont: { from: ['--element-label-font'], fresh: '--element-label-font', families: ['Gothic', 'Classical', 'Tech', 'Pixel', 'Period', 'Sans'] },
+    color: { from: ['color'], fresh: 'color' },
+    bg: { from: ['background', 'background-color', '--element-ground'], fresh: 'background' },
+    accent: { from: ['--element-accent'], fresh: '--element-accent' },
+};
+/** What a style's sample may be drawn on: a style can be put on any of them. */
+const SAMPLE_ON = {
+    screen: { label: 'A screen', tags: name => `<screen class="${name}" title="Status"><hp>40/50</hp><location>Hull</location>\n<crew><captain>Vale</captain><mate>Orr</mate></crew></screen>` },
+    line: { label: 'A line in a screen', tags: name => `<screen title="Status"><hp>40/50</hp><location class="${name}">Hull</location></screen>` },
+    document: { label: 'Paper', tags: name => `<letter class="${name}"><date>March 3</date>\n${LETTER}</letter>` },
+    sign: { label: 'A sign', tags: name => `<sign class="${name}">Open daily\nNine till five</sign>` },
+};
+/** What a style is most likely for, from what it sets: a whole object's look, a hand, or a word's. */
+const likelyOn = css => /--element-|background|border/i.test(css) ? 'screen' : /font-family/i.test(css) ? 'document' : 'line';
+/** The saved styles, or those the chat's messages define, as CSS by lower-case name. */
+const stylesFrom = where => where === 'chat' ? stylesInChat(SillyTavern.getContext().chat ?? []) : stylesInChat([], savedStyles());
+const saveStyle = (name, css, as) => {
+    scope().ext.styles = savedWith(savedStyles(), name, css, as);
+    SillyTavern.getContext().saveSettingsDebounced();
+};
+/** A name not saved yet: the one given, else with the first free number after it. */
+function freeName(base) {
+    const taken = stylesFrom('saved');
+    if (!taken.has(base)) return base;
+    let n = 2;
+    while (taken.has(`${base}-${n}`)) n++;
+    return `${base}-${n}`;
+}
+/** Whether a style may have this name: a word a message can write in class, and that is not text's own HTML, such as b. */
+const canName = name => /^[a-z][\w-]{0,31}$/.test(name) && stylesInChat([], `<${name}></${name}>`).has(name);
+
+/** A sample of a style as its CSS stands, drawn by the renderer. */
+function styleSample(name, css, on) {
+    setChatStyles(new Map([[name, css]]));
+    const html = renderArtifacts(SAMPLE_ON[on].tags(name), new Set(), personaName());
+    stylesRead = ''; // the chat's own are read again before a message is drawn
+    facesNamed(html).forEach(loadFace);
+    return asShown(html);
+}
+
+/** A CSS colour as the picker takes it. */
+function hexOf(css) {
+    const probe = el('i');
+    probe.style.color = css;
+    document.body.append(probe);
+    const hex = pickerHex(getComputedStyle(probe).color);
+    probe.remove();
+    return hex;
+}
+
+/**
+ * The editor of a style: its name, a sample, controls for the usual properties, and all of its CSS. One a message
+ * defines is shown, and can be kept.
+ * @param {{name: string, where: 'saved'|'chat', on?: string}} item `on` is remembered while the window is open.
+ * @param {{parent: Element, release: (within: Element) => void, choose: (name: string) => void, confirm: (question: string) => Promise<boolean>}} popup
+ */
+function styleEditor(item, { parent, release, choose, confirm }) {
+    const { name, where } = item;
+    const mine = where === 'saved';
+    let css = stylesFrom(where).get(name) ?? '';
+    item.on ??= likelyOn(css);
+
+    const sample = el('div', { className: 'mes_text eyemessage-sample' });
+    const drawSample = () => { sample.innerHTML = styleSample(name, css, item.on); };
+    const on = el('select', { className: 'text_pole' }, ...Object.entries(SAMPLE_ON).map(([value, { label }]) => el('option', { value, textContent: label })));
+    on.value = item.on;
+    on.addEventListener('change', () => { item.on = on.value; drawSample(); drawControls(); });
+    const row = (label, ...nodes) => el('div', { className: 'eyemessage-row eyemessage-pick' }, el('span', { className: 'eyemessage-name', textContent: label }), ...nodes);
+    const button = (textContent, title, act) => {
+        const node = el('div', { className: 'menu_button', textContent, title, role: 'button', tabIndex: 0 });
+        node.addEventListener('click', act);
+        node.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); act(); } });
+        return node;
+    };
+
+    const box = el('textarea', { className: 'text_pole eyemessage-styles', rows: 10, spellcheck: false, readOnly: !mine, ariaLabel: `CSS of ${name}`,
+        placeholder: 'color: gold;\nbackground: #080808;' });
+    // One declaration to a line. It is not laid out again while it is typed in.
+    const fillBox = () => { box.value = declarations(css).map(one => `${one};`).join('\n'); };
+    const controls = el('div');
+    const change = (next) => { css = next; saveStyle(name, css); drawSample(); };
+    let typing;
+    box.addEventListener('input', () => {
+        change(box.value);
+        // The controls follow a moment after the last key, not at the end, when a click on one would miss it.
+        clearTimeout(typing);
+        typing = setTimeout(() => { if (box.isConnected) drawControls(); }, 300);
+    });
+    box.addEventListener('change', redrawChat);
+
+    const styleControl = (use) => {
+        const { from, fresh, families } = STYLE_CONTROLS[use];
+        const property = from.find(one => cssValue(css, one)) ?? fresh;
+        const value = () => cssValue(css, property);
+        const set = (next) => { change(withCss(css, property, next)); fillBox(); };
+        const clear = () => { change(from.reduce((left, one) => withCss(left, one), css)); fillBox(); redrawChat(); drawControls(); };
+        if (families) {
+            const [, ...rest] = (value() ?? '').split(',');
+            const select = faceSelect({
+                value: value() ? cleanName(firstFace(value())) : undefined, families, evened: false, parent,
+                fallback: () => use === 'labelFont' ? 'Same as its font' : 'Default',
+                // The faces it falls back to stay.
+                onPick: (face) => { if (!face) return clear(); set([`"${face}"`, ...rest].join(',')); redrawChat(); },
+            });
+            return row(PROPERTY[use], select.node);
+        }
+        if (value() && !CSS.supports('color', value())) return row(PROPERTY[use], el('small', { className: 'eyemessage-note', textContent: 'More than a colour: set in the CSS.' }));
+        const drawn = getComputedStyle(sample.querySelector(item.on === 'line' ? '.custom-eye-sw-cell[style], .custom-eye-sw [style]' : '.custom-eye') ?? sample);
+        const now = value() ?? { color: drawn.color, bg: drawn.backgroundColor, accent: drawn.getPropertyValue('--element-accent') }[use];
+        const picker = el('input', { type: 'color', value: hexOf(now), ariaLabel: PROPERTY[use] });
+        const reset = button('Reset', 'Takes it out of the CSS', clear);
+        reset.hidden = !value();
+        picker.addEventListener('input', () => { set(picker.value); reset.hidden = false; });
+        picker.addEventListener('change', redrawChat);
+        return row(PROPERTY[use], picker, reset);
+    };
+    function drawControls() {
+        release(controls);
+        controls.replaceChildren(...(mine ? Object.keys(STYLE_CONTROLS).map(styleControl) : []));
+    }
+
+    const notes = [
+        !mine && 'A message in this chat defines it, for this chat.',
+        mine && stylesFrom('chat').has(name) && 'This chat defines its own of this name, which it draws.',
+        `Used with class="${name}" on any tag${isReserved(name) ? '.' : `, or as <${name}>, a screen in this style.`}`,
+    ].filter(Boolean);
+    const title = mine
+        ? el('input', { type: 'text', className: 'text_pole eyemessage-style-name', value: name, maxLength: 32, spellcheck: false, ariaLabel: 'Name',
+            title: 'Letters, digits, - and _. Messages that use the old name lose the style.' })
+        : el('h3', { textContent: name });
+    if (mine) title.addEventListener('change', () => {
+        const as = title.value.trim().toLowerCase();
+        if (as === name) { title.value = name; return; }
+        const wrong = !canName(as) ? 'A style\'s name starts with a letter and has only letters, digits, - and _, and is not an HTML tag for text.'
+            : stylesFrom('saved').has(as) ? `There is already a style named ${as}.` : '';
+        if (wrong) { globalThis.toastr?.warning(wrong, 'EyeMessage'); title.value = name; return; }
+        saveStyle(name, css, as);
+        redrawChat();
+        choose(as);
+    });
+
+    const add = (as) => { saveStyle(as, css); redrawChat(); choose(as); };
+    const actions = mine
+        ? [button('Duplicate', 'Makes a copy to change', () => add(freeName(name.slice(0, 28)))),
+            button('Delete', 'Deletes this style', async () => {
+                if (!await confirm(`Delete the style ${name}? Messages that use it will be drawn without it.`)) return;
+                saveStyle(name, null);
+                redrawChat();
+                choose('');
+            })]
+        : canName(name) ? [button('Keep', 'Saves it, for every chat', async () => {
+            if (stylesFrom('saved').has(name) && !await confirm(`Replace your saved style ${name} with this chat's?`)) return;
+            add(name);
+        })] : [];
+
+    fillBox();
+    drawSample();
+    // The colours a picker shows unset are read from the sample, once it is in the page.
+    queueMicrotask(drawControls);
+    return [title, el('small', { className: 'eyemessage-note', textContent: notes.join(' ') }), row('Show on', on), sample, controls,
+        el('label', { className: 'eyemessage-css' }, el('span', { textContent: 'CSS' }), box), el('div', { className: 'eyemessage-row' }, ...actions)];
+}
+
 /** Whether the level being set has a value of its own for this line. */
 const isSet = row => row.key === 'callout'
     ? Object.values(levelPicks().callout ?? {}).some(value => value !== undefined)
@@ -970,14 +1140,38 @@ const reach = row => row.key === 'text' ? 'The size of every object; each class 
  * level they are set for above both. Every change is drawn at once, in the sample and in the chat.
  */
 async function stylesPopup() {
-    const { callGenericPopup, POPUP_TYPE } = SillyTavern.getContext();
+    const { callGenericPopup, POPUP_TYPE, POPUP_RESULT } = SillyTavern.getContext();
     // What this chat draws, each object by its own class: a memo, not also paper.
     const classes = STYLE_ROWS.filter(row => !row.way && row.key !== 'text');
     const seen = [...new Set([...document.querySelectorAll('#chat .custom-eye')].filter(node => !node.parentElement.closest('.custom-eye'))
         .map(node => classes.filter(row => node.matches(row.selector)).sort((a, b) => b.depth - a.depth)[0]).filter(Boolean))];
     if (inChat(CALLOUT_ROW)) seen.push(CALLOUT_ROW);
     let chosen = seen[0] ?? ROW.document;
-    const open = new Set();
+    const open = new Set(['styles']);
+    // Your styles and the ones this chat's messages define, each line kept by name so it stays the same one.
+    const styleItems = new Map();
+    const styleItem = (name, where) => {
+        const key = `style:${where}:${name}`;
+        if (!styleItems.has(key)) styleItems.set(key, { key, name, where, label: name, uses: [] });
+        return styleItems.get(key);
+    };
+    const itemsFrom = where => [...stylesFrom(where).keys()].map(name => styleItem(name, where));
+    const chooseStyle = (name) => {
+        chosen = name ? styleItem(name, 'saved') : itemsFrom('saved')[0] ?? ROW.document;
+        open.add('styles');
+        draw();
+    };
+    const NEW_STYLE = { key: 'new-style', label: 'New style…', uses: [], act: () => {
+        const name = freeName('new-style');
+        saveStyle(name, '');
+        chooseStyle(name);
+        editor.querySelector('.eyemessage-style-name').select();
+    } };
+    const styleFolders = () => {
+        const chats = itemsFrom('chat');
+        return [{ key: 'styles', label: 'Your styles', rows: [...itemsFrom('saved'), NEW_STYLE] },
+            ...(chats.length ? [{ key: 'chat-styles', label: 'Styles from this chat', rows: chats }] : [])];
+    };
     const reveal = (row) => {
         ancestors(row).forEach(key => open.add(key));
         for (const folder of FOLDERS) if (folder.rows.includes(row)) open.add(folder.key);
@@ -1008,7 +1202,7 @@ async function stylesPopup() {
         node.setAttribute('aria-level', String(depth + 1));
         node.dataset.depth = String(depth);
         node.style.paddingLeft = `${0.3 + depth * 1.1}em`;
-        const act = () => { if (folder) flip(item.key); else { chosen = item; draw(); } };
+        const act = () => { if (item.act) item.act(); else if (folder) flip(item.key); else { chosen = item; draw(); } };
         node.addEventListener('click', act);
         node.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); act(); }
@@ -1035,7 +1229,7 @@ async function stylesPopup() {
         const focused = [...tree.querySelectorAll('.eyemessage-node')].indexOf(document.activeElement);
         tree.replaceChildren(
             ...(seen.length ? [heading('In this chat'), ...seen.flatMap(row => line(row, 0, false)), heading('All')] : []),
-            ...TREE.flatMap(item => line(item, 0)));
+            ...[...TREE, ...styleFolders()].flatMap(item => line(item, 0)));
         tree.scrollTop = top;
         // One stop for Tab in the tree: the chosen line, else the one that holds it; arrows move within.
         const nodes = [...tree.querySelectorAll('.eyemessage-node')];
@@ -1044,12 +1238,14 @@ async function stylesPopup() {
         if (focused >= 0) tree.querySelectorAll('.eyemessage-node')[focused]?.focus({ preventScroll: true });
     };
     // select2 keeps state on each list it draws; let it go before the lists are drawn again, and when it closes.
-    const release = () => { if (globalThis.jQuery?.fn?.select2) globalThis.jQuery(editor).find('select').filter((_, node) => globalThis.jQuery(node).data('select2')).select2('destroy'); };
+    const release = (within = editor) => { if (globalThis.jQuery?.fn?.select2) globalThis.jQuery(within).find('select').filter((_, node) => globalThis.jQuery(node).data('select2')).select2('destroy'); };
+    const confirm = async question => await callGenericPopup(question, POPUP_TYPE.CONFIRM) === POPUP_RESULT.AFFIRMATIVE;
     const drawEditor = () => {
         // Where the keyboard was, counted before select2 lets go of its boxes.
-        const stops = () => [...editor.querySelectorAll('input, select, .select2-selection, .menu_button')];
+        const stops = () => [...editor.querySelectorAll('input, select, textarea, .select2-selection, .menu_button')];
         const focused = stops().indexOf(document.activeElement);
         release();
+        if (chosen.where) return editor.replaceChildren(...styleEditor(chosen, { parent: body, release, choose: chooseStyle, confirm }));
         const drawn = probeAll([chosen]).get(chosen.key);
         editor.replaceChildren(
             el('h3', { textContent: labelOf(chosen) }),
@@ -1060,20 +1256,23 @@ async function stylesPopup() {
         if (focused >= 0) { const all = stops(); (all.slice(0, focused + 1).reverse().find(node => !node.hidden && node.offsetParent) ?? all[0])?.focus({ preventScroll: true }); }
     };
     const draw = () => {
-        head.replaceChildren(el('h3', { textContent: 'Styles' }), levelSwitch(draw));
+        // A style of your own is for every chat; a chat has its own by defining it in a message.
+        head.replaceChildren(el('h3', { textContent: 'Styles' }), ...(chosen.where ? [] : [levelSwitch(draw)]));
         drawTree();
         drawEditor();
     };
     draw();
     await callGenericPopup(body, POPUP_TYPE.TEXT, '', { wide: true, large: true, okButton: 'Done' });
     release();
+    // Closed with the CSS box still in use, what was typed there is drawn now.
+    if (chosen.where) redrawChat();
 }
 
 function addPanel() {
     const host = document.getElementById('extensions_settings2') ?? document.getElementById('extensions_settings');
     if (!host) return () => {};
     const looks = el('div', { className: 'eyemessage-row' },
-        el('div', { className: 'menu_button menu_button_icon', title: 'Fonts, sizes and colours for each kind of object, for every chat or this one.' },
+        el('div', { className: 'menu_button menu_button_icon', title: 'Fonts, sizes and colours for each kind of object, for every chat or this one, and styles of your own.' },
             el('i', { className: 'fa-solid fa-palette' }), el('span', { textContent: 'Edit styles…' })));
     looks.firstChild.addEventListener('click', stylesPopup);
     const body = el('div');
@@ -1110,12 +1309,9 @@ function addPanel() {
         applyPicks();
         SillyTavern.getContext().saveSettingsDebounced();
     });
-    const styles = el('textarea', { className: 'text_pole eyemessage-styles', rows: 3, spellcheck: false,
-        placeholder: '<club>color:gold;background:#080808</club>' });
-    styles.addEventListener('change', () => { scope().ext.styles = styles.value.trim(); SillyTavern.getContext().saveSettingsDebounced(); });
     const share = el('input', { type: 'checkbox' });
     const header = el('div', { className: 'inline-drawer-toggle inline-drawer-header' },
-        el('b', { textContent: 'EyeMessage' }),
+        el('b', { textContent: '👁️‍🗨️ EyeMessage' }),
         el('div', { className: 'inline-drawer-icon fa-solid fa-circle-chevron-down down' }),
     );
     host.append(el('div', { className: 'eyemessage-settings' },
@@ -1129,8 +1325,6 @@ function addPanel() {
                 el('label', { title: 'How much blink, pulse and flicker move, in every chat. If your system asks for reduced motion, nothing moves either way.' },
                     el('span', { textContent: 'Motion' }), motionSelect),
                 looks,
-                el('label', { title: 'CSS by name, used with class="name" in any chat.' },
-                    el('span', { textContent: 'Saved styles' }), styles),
                 el('label', { className: 'checkbox_label', title: 'Off: this chat keeps its own colours, aliases, icons and accounts, and its branches inherit them. On: every chat of this character uses one set.' },
                     share, el('span', { textContent: 'Share with character' })),
                 where,
@@ -1153,7 +1347,6 @@ function addPanel() {
         hud.disabled = s.kind === 'none' || !inject.checked || !(store().tags.screen ?? true);
         scale.value = String(elementScale());
         motionSelect.value = motion();
-        styles.value = savedStyles();
         share.disabled = !s.key;
         where.textContent = s.kind === 'none' ? 'Open a chat.'
             : s.kind === 'character' ? `Shared by all of ${s.title}'s chats.`

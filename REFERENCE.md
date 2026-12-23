@@ -220,7 +220,7 @@ Markdown works inside any object, as SillyTavern's own does not reach there: **b
 
 A tag can take several names, as `class="warning big"`; built-in looks come first, then named styles, then the tag's own attributes (`color`, `bg`, `font`, `accent`, `align`), then its own `style`. On an object itself a style's `color`, `background` and `font-family` are taken as the object's own colours and face, so `<letter class="club" color="maroon">` is maroon on the club's paper; on a screen, where `color` is the accent, a style's `color` stays its text colour. A style is also a tag of its own, drawn as a screen in that style, so `<wanted>` is `<screen class="wanted">`, unless its name is already a word: a tag, a kind, a built-in look, or an HTML element. `type` is read as `class`. The CSS is copied onto each tag as it is drawn, so it never reaches the rest of the page.
 
-Saved styles, in the EyeMessage panel, hold the same definitions without the `<styles>` tag, one per line: `<club>color:gold;background:#080808</club>`. They are kept for every chat, so any message can use one. The model is told a saved style's name, never its CSS, once a message or the Author's Note uses it with `class`, so a house style costs a word a turn in the chats that use it and nothing elsewhere. A `<styles>` definition in the chat replaces a saved one of the same name.
+Saved styles are made and edited in **Edit styles…**, under **Your styles**, where the inside of `<club>…</club>` is the style's CSS. They are kept for every chat, so any message can use one, and **Keep** there saves one a message defined. The model is told a saved style's name, never its CSS, once a message or the Author's Note uses it with `class`, so a house style costs a word a turn in the chats that use it and nothing elsewhere. A `<styles>` definition in the chat replaces a saved one of the same name.
 
 To give one character a hand of their own, name a face in a style and put the style on their notes: `<styles><ladyx>font-family:"Mrs Saint Delafield"</ladyx></styles>`, then `<letter class="ladyx">`. A face a style names is fetched from Google Fonts like any other (see the README's [Styles](README.md#styles)).
 
@@ -333,7 +333,7 @@ A screen, a document or a sign also reads:
 - `--element-layer`: the shade behind sections.
 - `--element-line`: rules and borders.
 - `--element-muted`: labels.
-- `--element-font`: the font inside it. `--element-label-font`: its labels and section headings. In a screen, a style's own faces come before the reader's picks. `--element-label-scale`: how much larger or smaller those are drawn, `1.25` for a display face that runs small.
+- `--element-font`: the font inside it. `--element-label-font`: its labels and section headings. In a screen, a style's own faces come before the reader's picks. `--element-label-scale`: how much larger or smaller those are drawn, `1.25` for a display face that runs small. A style that sets both `--element-font` and `font-family` draws what is inside in the first, and an object's title and plain lines in the second.
 - `--element-radius`: the corners of its sections and cells.
 - `--element-ticks`: a colour for tick marks round every ring inside, as `style="--element-ticks:#7fe8ff77"`.
 - `--element-glow`: a filter for rings and columns, as `--element-glow:drop-shadow(0 0 4px #00e5ffaa)`.

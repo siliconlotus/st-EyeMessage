@@ -1272,6 +1272,9 @@
 .eyemessage-scale { display: block; width: 6em; margin: 2px 0 8px; }
 .eyemessage-motion { display: block; width: auto; margin: 2px 0 8px; }
 .eyemessage-styles { display: block; width: 100%; margin: 2px 0 8px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; resize: vertical; }
+.eyemessage-editor .eyemessage-styles { white-space: pre-wrap; }
+.eyemessage-css { display: block; margin-top: 8px; }
+.eyemessage-editor > .eyemessage-style-name { width: 100%; margin: 4px 0; font-size: 1.15em; font-weight: 600; }
 .eyemessage-empty { opacity: 0.7; font-style: italic; margin: 6px 0; }
 .eyemessage-level { justify-content: flex-start; margin-bottom: 6px; }
 .eyemessage-level > .menu_button.eyemessage-on { outline: 2px solid var(--SmartThemeQuoteColor); }

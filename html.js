@@ -224,6 +224,23 @@ const ownImages = css => outside ? css : unescapeCss(css)
     .replace(/url\(\s*(['"]?)(.*?)(?:\1\s*\)|$)/gi, (whole, quote, target) =>
         /^(?:data:|\/(?![/\\]))/i.test(target.trim()) ? whole : 'none');
 
+// A declaration runs to a semicolon that is not in quotes, brackets or a comment.
+const DECLARATION = /(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:"[^"]*"|'[^']*'|\([^()]*\)|[^()"'])*\)|\/\*[\s\S]*?\*\/|[^;])+/g;
+/** Inline CSS as its declarations, as written, in order. */
+export const declarations = css => (css.match(DECLARATION) ?? []).map(one => one.trim()).filter(Boolean);
+const splitDeclaration = one => one.replace(/\/\*[\s\S]*?\*\//g, '').match(/^\s*([\w-]+)\s*:\s*([\s\S]*?)\s*$/);
+const sets = property => one => splitDeclaration(one)?.[1].toLowerCase() === property;
+/** The value inline CSS gives a property, the later one winning, or undefined. */
+export const cssValue = (css, property) => splitDeclaration(declarations(css).findLast(sets(property)) ?? '')?.[2];
+/** Inline CSS with one property set where it stands, or at the end; without a value, cleared. The rest is as written. */
+export function withCss(css, property, value) {
+    const all = declarations(css);
+    if (!value) return all.filter(one => !sets(property)(one)).join(';');
+    const at = all.findLastIndex(sets(property));
+    all[at < 0 ? all.length : at] = `${property}:${value}`;
+    return all.join(';');
+}
+
 /** Puts CSS on the first tag of some drawn HTML. It is escaped, so CSS the model wrote cannot end the attribute, and kept on one line. */
 // The CSS is read once, as the browser would read the attribute, then every & is escaped, so what is checked is
 // what the browser sees.
