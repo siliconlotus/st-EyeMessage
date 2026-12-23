@@ -188,7 +188,8 @@ const MODIFIERS = new Set(['badge', 'alert']);
  * @param {boolean} [named] Whether the thing is called by its id when it has no name, so the id is not shown twice.
  */
 function chips(node, named = true) {
-    const used = new Set([...NAMING, ...(named && !givenName(node) ? ['id'] : []), ...lookKeys(node), 'section-style', ...(isBar(node) ? ['value', 'max', 'chart'] : [])]);
+    const laidOut = elements(node).length && columnsOf(node.attrs) !== undefined;
+    const used = new Set([...(laidOut ? ['columns'] : []), ...NAMING, ...(named && !givenName(node) ? ['id'] : []), ...lookKeys(node), 'section-style', ...(isBar(node) ? ['value', 'max', 'chart'] : [])]);
     return Object.entries(node.attrs).filter(([key]) => !used.has(key)).map(([key, value]) => {
         if (/^(false|no|0)$/i.test(value)) return '';
         if (MODIFIERS.has(key) && value) return span(`eye-sw-chip eye-sw-${key}`, icons(escapeHtml(value)));
@@ -274,8 +275,13 @@ export const setChatStyles = styles => { chatStyles = named = styles; };
 /** The names of the chat's styles, lower-case. */
 export const chatStyleNames = () => [...chatStyles.keys()];
 let named = chatStyles;
-// How many columns the object being drawn sets its short values in: 'auto' packs them into boxes, 1 gives each a line.
+// How many columns the object being drawn sets its short values in: 'auto' packs them into boxes, 1 gives each a line,
+// and more is even columns of boxes, at most that many.
 let columns = 'auto';
+/** Whether a value is a number of columns to lay out in, or 'auto'. */
+export const isColumns = value => value === 'auto' || Number.isInteger(value) && value >= 1 && value <= 6;
+/** The columns a tag that holds others asks for with columns=, or undefined: columns="38" is a temple's. */
+export const columnsOf = ({ columns: asked = '' }) => [asked.trim().toLowerCase(), Number(asked.trim() || NaN)].find(isColumns);
 // Whom a memo is to and from. In one column, each of several is named, where any other run of one tag is a list.
 const PEOPLE = new Set(['to', 'cc', 'bcc', 'from', 'attn']);
 const definitions = node => elements(node).map(def => [def.name.toLowerCase(), textOf(def)]);
@@ -382,9 +388,14 @@ function draw(node, listed, sectionStyle, widths) {
         const tags = chips(node, !titled);
         // An inline group reads as one field drawn compactly, so it is framed as a box, like the fields beside it.
         const inline = classNames(node.attrs).includes('inline');
+        // Its columns are its own and those of the sections in it; what comes after it has the object's again.
+        const outside = columns;
+        columns = columnsOf(node.attrs) ?? columns;
+        const body = (inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths);
+        columns = outside;
         return lookOver(sectionStyle, `<span class="${inline ? 'eye-sw-cell eye-sw-boxed' : 'eye-sw-group'}">`, node, css('--element-accent', colourOf(node)))
             + `${heading || tags ? withStyle(span(tagName ? 'eye-sw-heading eye-sw-tag' : 'eye-sw-heading', tags ? `<span>${heading}</span>${span('eye-sw-chips', tags)}` : heading), alignOf(node), tags && justifyOf(node), css('color', inkOf(node))) : ''}`
-            + `${(inline ? strip : drawMixed)(titled ? node.children.slice(first) : node.children, within, widths)}</span>`;
+            + `${body}</span>`;
     }
     // A list item shows no label, so its id stands alone: "INV-809", not "Item INV-809". Before a value it is a key in
     // a column of its own, as a list's marker is, so the words it leads wrap under themselves and not under it.
@@ -411,16 +422,17 @@ const choice = node => {
         + `${html(textOf(node)) || escapeHtml(naming(node) || allText(node))}</button>`;
 };
 
+/** The numbers of columns that split n boxes evenly, most first: six go 6, 3 + 3 or 2 + 2 + 2 and never 4 + 2. */
+const evenSplits = n => [...new Set(Array.from({ length: n }, (_, rows) => Math.ceil(n / (rows + 1))))].filter(c => c > 1);
+/** From n columns down to two. */
+const upTo = n => Array.from({ length: n - 1 }, (_, i) => n - i);
 /**
- * The width of each of n boxes, as CSS: the most columns that fit, among those that split the boxes evenly, so six go
- * 6, 3 + 3 or 2 + 2 + 2 and never 4 + 2. A count is ruled out by a basis too wide to use when its boxes, each at least
- * the stylesheet's --w, do not fit, and min() takes the narrowest left. A browser cannot balance boxes by itself.
+ * The width of each box, as CSS, in the most of these numbers of columns that fits. A number is ruled out by a basis
+ * too wide to use when its boxes, each at least the stylesheet's --w, do not fit, and min() takes the narrowest left.
+ * A browser cannot balance boxes by itself.
  */
-function boxBasis(n) {
-    const counts = [...new Set(Array.from({ length: n }, (_, rows) => Math.ceil(n / (rows + 1))))].filter(c => c > 1);
-    return `min(100%, ${counts.map(c => `max(calc((100% - ${c - 1} * var(--gap)) / ${c} - 0.5px), `
-        + `calc((${c} * var(--w) + ${c - 1} * var(--gap) - 100%) * 999))`).join(', ')})`;
-}
+const boxBasis = counts => `min(100%, ${counts.map(c => `max(calc((100% - ${c - 1} * var(--gap)) / ${c} - 0.5px), `
+    + `calc((${c} * var(--w) + ${c - 1} * var(--gap) - 100%) * 999))`).join(', ')})`;
 
 /** Boxes whose widest is at most this many times their narrowest are alike, and share even columns. A box is
  *  measured with its padding, about three characters, so 5 and 8 characters are alike and 5 and 35 are not. */
@@ -500,17 +512,21 @@ function drawAll(parent, sectionStyle, widths) {
         if (isShort(inside[i]) && shorts.length > 1) {
             const size = node => Math.max(length(node), label(node.words).length);
             const longest = Math.max(...shorts.map(size));
-            if (longest + PADDING <= ALIKE * (Math.min(...shorts.map(size)) + PADDING)) {
+            // The least a box can be: its label, or its value, a long one on two lines.
+            const least = node => Math.max(label(node.words).length, length(node) > ONE_LINE ? twoLine(node) : length(node));
+            if (columns !== 'auto') {
+                // The number asked for matters more than one line to a value, so any may take two before a column is lost.
+                const narrowest = Math.max(...shorts.map(node => Math.max(label(node.words).length, twoLine(node))));
+                out += `<span class="eye-sw-cells" style="--len:${narrowest};--basis:${boxBasis(upTo(Math.min(columns, shorts.length)))}">`
+                    + `${inside.slice(i, end).map(node => isShort(node) ? cell(node) : draw(node)).join('')}</span>`;
+            } else if (longest + PADDING <= ALIKE * (Math.min(...shorts.map(size)) + PADDING)) {
                 // Boxes alike share even columns, each as wide as the group's longest value or label.
-                out += `<span class="eye-sw-cells" style="--len:${longest};--basis:${boxBasis(shorts.length)}">`
+                out += `<span class="eye-sw-cells" style="--len:${longest};--basis:${boxBasis(evenSplits(shorts.length))}">`
                     + `${inside.slice(i, end).map(node => isShort(node) ? cell(node) : draw(node)).join('')}</span>`;
             } else {
                 // Boxes unlike each start at their own width, a long value's on two lines, and the spare room goes
                 // to those with more to show, so a sin takes it and a one-digit level stays small.
-                const own = node => {
-                    const least = Math.max(label(node.words).length, length(node) > ONE_LINE ? twoLine(node) : length(node));
-                    return cell(node, `--len:${least}`, `--grow:${size(node) - least + 1}`);
-                };
+                const own = node => cell(node, `--len:${least(node)}`, `--grow:${size(node) - least(node) + 1}`);
                 out += `<span class="eye-sw-cells eye-sw-fit">${inside.slice(i, end).map(node => isShort(node) ? own(node) : draw(node)).join('')}</span>`;
             }
             i = end;
@@ -590,8 +606,8 @@ const isStructured = text => [...text.matchAll(TAG)].some(([, closing, name, att
 /**
  * The body of a screen that uses nested tags, or null when it is plain lines.
  * @param {string} rawBody What is between the opening and the closing tag.
- * @param {{sectionStyle?: string, columns?: 'auto'|1, parts?: boolean}} [o] columns: whether short values are packed
- *   into boxes or given a line each. parts: whether to mark what each value is, for paper laid out by it.
+ * @param {{sectionStyle?: string, columns?: 'auto'|number, parts?: boolean}} [o] columns: 'auto' packs short values
+ *   into boxes, 1 gives each a line, and more is even columns, at most that many. parts: whether to mark what each value is, for paper laid out by it.
  * @returns {string|null}
  */
 export function structuredBody(rawBody, { sectionStyle, columns: across = 'auto', parts = false } = {}) {

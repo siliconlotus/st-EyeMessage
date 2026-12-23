@@ -22,7 +22,7 @@
 // @typedef {{defaults?: Record<string, Defaults>, callout?: Record<string, string>}} Picks
 //   defaults: the reader's values by class, field (signature, masthead) or mixin. callout: a colour by callout level.
 // @typedef {{font?: string, labelFont?: string, color?: string, bg?: string, accent?: string, size?: number,
-//   radius?: string, tail?: boolean, written?: boolean}} Defaults
+//   radius?: string, tail?: boolean, written?: boolean, columns?: 'auto'|number}} Defaults
 // @typedef {{accounts: string[], handles: Record<string, string>}} Persona
 //   accounts: every handle sent as. handles: the one last used on each app, by normalised app name.
 

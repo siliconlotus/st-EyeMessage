@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { emptyStore, layerPicks, personaIn, learnHandle, forgetHandle, rememberNames, mergeStores, copyStore, takeLegacy, personOf, linkAlias, unlinkAlias } from './store.js';
 import { parseTree, structuredBody, stylesInChat, stylesForReply, setChatStyles, savedWith } from './structure.js';
 import { safeColour, allowOutsideImages, declarations, cssValue, withCss } from './html.js';
-import { channelsIn, channelKey, mergeChatBlocks, ANY_CHANNEL, conversationsIn, wrapThreads, youRule, STYLE_ROWS, classRules, calloutRules, setWritten } from './render.js';
+import { channelsIn, channelKey, mergeChatBlocks, ANY_CHANNEL, conversationsIn, wrapThreads, youRule, STYLE_ROWS, classRules, calloutRules, setReaderValues, isWritten } from './render.js';
 import { renderArtifacts, expandShorthand, typedHandles, commandToTag, splitCommands, clockTime, namesIn, collectContacts, hueOf, normaliseName, autoHex, overrideRule, pickRules, appsIn, readIcon, iconRule, HUES, TAGS, TAG_LABELS, instructionFor } from './render.js';
 const INSTRUCTION = instructionFor(TAGS); // everything switched on
 
@@ -1470,10 +1470,10 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.deepEqual(STYLE_ROWS.find(row => row.key === 'book'), STYLE_ROWS.find(row => row.key === 'book') && { ...STYLE_ROWS.find(row => row.key === 'book'), depth: 3, parent: 'page', selector: '.custom-eye-document.custom-eye-k-page.custom-eye-k-book' }, 'a row sits under its class, and finds one drawn');
     const uses = key => STYLE_ROWS.find(row => row.key === key).uses;
     assert.deepEqual([uses('text'), uses('sms'), uses('screen'), uses('terminal'), uses('chalkboard'), uses('document'), uses('handwritten')],
-        [['size'], ['font', 'size', 'radius', 'tail'], ['font', 'size', 'color', 'accent', 'labelFont', 'written'], ['font', 'size', 'color', 'bg', 'written'],
-            ['font', 'size', 'color', 'bg', 'accent', 'written'], ['font', 'size', 'color', 'bg', 'signature', 'written'], ['font']],
+        [['size'], ['font', 'size', 'radius', 'tail'], ['font', 'size', 'color', 'accent', 'labelFont', 'written', 'columns'], ['font', 'size', 'color', 'bg', 'written', 'columns'],
+            ['font', 'size', 'color', 'bg', 'accent', 'written', 'columns'], ['font', 'size', 'color', 'bg', 'signature', 'written', 'columns'], ['font']],
         'each row offers only what its class\'s drawing reads');
-    assert.deepEqual([uses('newspaper'), uses('memo')], [['font', 'size', 'color', 'bg', 'masthead', 'written'], ['font', 'size', 'color', 'bg', 'written']], 'a newspaper\'s name has a face of its own');
+    assert.deepEqual([uses('newspaper'), uses('memo')], [['font', 'size', 'color', 'bg', 'masthead', 'written', 'columns'], ['font', 'size', 'color', 'bg', 'written', 'columns']], 'a newspaper\'s name has a face of its own');
     assert.deepEqual(classRules({ masthead: { font: 'UnifrakturMaguntia' } }), [':root { --eye-face-masthead: "UnifrakturMaguntia", var(--eye-default-masthead); --eye-leading-masthead: initial; }'], 'set before its default, as a signature\'s is');
     assert.deepEqual(classRules({ letter: { font: 'Mrs Saint Delafield', bg: '#ffffff' } }),
         ['.custom-eye-document.custom-eye-k-letter { --eye-font: "Mrs Saint Delafield", serif; --eye-leading: 2.1; --eye-adjust: 0.5; --eye-paper: #ffffff; }'],
@@ -1497,11 +1497,38 @@ assert.ok(structuredBody('<target name="Callahan, Rory" case="#519-BOS" badge="P
     assert.ok(/\.custom-eye-document, \.custom-eye-sign \{[^}]*--element-accent: var\(--element-paint, var\(--eye-ink-for-paper, var\(--eye-ink\)\)\);/.test(css), 'paper\'s accent is its ink, not currentColor, which on a banner is the words cut out of it');
     assert.ok(css.includes('var(--eye-face-masthead, var(--eye-default-masthead))'), 'a masthead\'s picked face comes before its default');
     for (const way of ['printed', 'typed', 'till', 'hand']) assert.ok(css.includes(`.custom-eye.custom-eye-${way} { font-family: var(--element-font,`), `font= comes before ${way}`);
-    setWritten({ letter: { written: false }, sign: { written: true }, page: { written: false } });
+    setReaderValues({ letter: { written: false }, sign: { written: true }, page: { written: false } });
     const written = tag => / eye-written"/.test(renderArtifacts(tag));
     assert.deepEqual([written('<letter>x</letter>'), written('<note>x</note>'), written('<sign>x</sign>'), written('<chalkboard>x</chalkboard>'), written('<book>x</book>'), written('<memo class="letter">x</memo>')],
         [false, true, true, true, false, false], 'the reader\'s Written for a class is its and the classes\' under it, before their own');
-    setWritten({});
+    assert.ok(!isWritten('letter') && isWritten('note') && isWritten('plaque') && !isWritten('book') && !isWritten('memo'), 'and the editor can ask');
+    setReaderValues({});
+
+    // Columns: how many a kind's short values are set in, by the same inheritance.
+    const five = '<a1>1</a1><b1>2</b1><c1>3</c1><d1>4</d1><e1>5</e1>';
+    const lines = tag => !renderArtifacts(`<${tag}>${five}</${tag}>`).includes('eye-sw-cell');
+    setReaderValues({ document: { columns: 1 }, screen: { columns: 1 }, hud: { columns: 'auto' }, receipt: { columns: 3 } });
+    assert.ok(lines('report') && lines('dashboard') && !lines('sign'), 'a choice for a class reaches the kinds under it');
+    assert.ok(!lines('hud') && !lines('receipt') && lines('memo'), 'a kind\'s own choice comes first, a receipt\'s included');
+    setReaderValues({ document: { columns: 2 } });
+    assert.ok(lines('receipt') && !lines('report'), 'and so does what a kind is by itself');
+    const across = n => { setReaderValues({ screen: { columns: n } }); return renderArtifacts(`<screen>${five}</screen>`).match(/--basis:min\(100%, (.*?)\)"/)?.[1].match(/\(100% - \d+ \* var\(--gap\)\) \/ \d/g).map(c => Number(c.at(-1))); };
+    assert.deepEqual([across(4), across(2)], [[4, 3, 2], [2]], 'even columns, at most as many as asked, and fewer where they do not fit');
+    setReaderValues({ screen: { columns: 4 } });
+    assert.ok(renderArtifacts('<screen><hp>5</hp><sin>a value of thirty-five characters..</sin></screen>').includes('eye-sw-cells" style='), 'boxes of unlike widths too');
+    assert.ok(renderArtifacts('<screen><hp>40/50</hp><location>Hull, third deck aft</location></screen>').includes('--len:11;'), 'a value goes on two lines before it costs a column');
+    for (const wrong of [0, 9, '2', 'x', true]) { setReaderValues({ receipt: { columns: wrong } }); assert.ok(lines('receipt'), `${wrong} is no number of columns`); }
+    // columns= on an object or a section, for that one: before the reader's, and what is inside it follows.
+    setReaderValues({ screen: { columns: 1 } });
+    const boxes = tags => (renderArtifacts(tags).match(/eye-sw-cell[ "]/g) ?? []).length;
+    assert.equal(boxes(`<screen columns="2">${five}</screen>`), 5, 'a tag\'s own comes before the reader\'s');
+    setReaderValues({});
+    assert.equal(boxes(`<receipt columns="auto">${five}</receipt>`), 5, 'a receipt can be packed after all');
+    assert.equal(boxes(`<screen>${five}<crew columns="1"><f1>1</f1><g1>2</g1><deck><h1x>1</h1x><i1>2</i1></deck></crew><hold><j1>1</j1><k1>2</k1></hold></screen>`), 7, 'a section\'s reaches the sections in it, and not the ones after it');
+    assert.ok(!renderArtifacts('<screen><crew columns="2"><f1>1</f1><g1>2</g1></crew></screen>').includes('eye-sw-chip'), 'it is a look, not a fact to show');
+    for (const temple of ['<temple columns="38"><f1>1</f1><g1>2</g1></temple>', '<temple columns="4">Doric</temple>']) assert.ok(renderArtifacts(`<screen>${temple}</screen>`).includes('Columns '), 'but a temple\'s columns are');
+    assert.deepEqual(STYLE_ROWS.filter(row => row.columns === 1).map(row => row.key), ['memo', 'receipt', 'invoice', 'bill'], 'what is set in lines unless the reader says otherwise');
+    assert.deepEqual(['letter', 'receipt', 'report'].map(key => STYLE_ROWS.find(row => row.key === key).sets), [['written'], ['columns'], []], 'a row says what its class sets itself, which no class above changes');
     assert.ok(written('<letter>x</letter>'), 'and without it each class is as it was');
     assert.deepEqual(classRules({ document: { font: 'EB Garamond', size: 1.2 }, sign: { size: 9, accent: '#123456' }, screen: { bg: '#ffffff' }, constructor: { font: 'x' }, __proto__: { size: 1 } }),
         ['.custom-eye-document { --eye-font: "EB Garamond", serif; --eye-leading: initial; --eye-adjust: none; --eye-size: 1.2; }',

@@ -2,7 +2,7 @@
 // as styled objects in chat. The tags themselves are listed in render.js.
 // The chat file and the prompt keep the plain tags; only the display changes. The look lives in style.css.
 import {
-    renderArtifacts, expandShorthand, typedHandles, conversationsIn, commandToTag, splitCommands, collectContacts, namesIn, channelsIn, channelKey, mergeChatBlocks, wrapThreads, ANY_CHANNEL, normaliseName, autoHex, pickRules, youRule, classRules, calloutRules, setWritten, STYLE_ROWS, CALLOUTS, isReserved, appsIn, readIcon, iconRule,
+    renderArtifacts, expandShorthand, typedHandles, conversationsIn, commandToTag, splitCommands, collectContacts, namesIn, channelsIn, channelKey, mergeChatBlocks, wrapThreads, ANY_CHANNEL, normaliseName, autoHex, pickRules, youRule, classRules, calloutRules, setReaderValues, isWritten, STYLE_ROWS, CALLOUTS, isReserved, appsIn, readIcon, iconRule,
     instructionFor, TAGS, TAG_LABELS,
 } from './render.js';
 import { allowOutsideImages, cssValue, declarations, iconsDrawn, withCss } from './html.js';
@@ -172,7 +172,7 @@ if (!messageFormatter) {
             if (ctx.isReasoning) return mes;
             allowOutsideImages(isExternalMediaAllowed());
             readChatStyles();
-            setWritten(drawnPicks().defaults);
+            setReaderValues(drawnPicks().defaults);
             const drawn = renderArtifacts(mes, ownNames(), personaName());
             addIcons(iconsDrawn(drawn));
             facesNamed(drawn).forEach(loadFace);
@@ -437,7 +437,7 @@ function applyPicks() {
     document.documentElement.dataset.eyemessageMotion = motion();
     sheet('eyemessage-colours').textContent = [
         `:root { --eyemessage-scale: ${elementScale()}; }`,
-        ...(({ defaults, callout }) => { setWritten(defaults); return [...classRules(defaults), ...calloutRules(callout)]; })(drawnPicks()),
+        ...(({ defaults, callout }) => { setReaderValues(defaults); return [...classRules(defaults), ...calloutRules(callout)]; })(drawnPicks()),
         youRule(store().you),
         ...pickRules(store()),
         ...Object.entries(store().icons).map(([key, saved]) => {
@@ -768,7 +768,7 @@ const LABEL = { text: 'All objects', document: 'Paper', sign: 'Signs', screen: '
 const NOUN = { document: 'paper', sign: 'sign', screen: 'screen' };
 const nounOf = row => NOUN[row.key] ?? labelOf(row).toLowerCase();
 const labelOf = row => LABEL[row.key] ?? row.label;
-const PROPERTY = { font: 'Font', size: 'Size', color: 'Colour', bg: 'Background', accent: 'Accent', labelFont: 'Label font', signature: 'Signature', masthead: 'Masthead', written: 'Written', radius: 'Corners', tail: 'Tail' };
+const PROPERTY = { font: 'Font', size: 'Size', color: 'Colour', bg: 'Background', accent: 'Accent', labelFont: 'Label font', signature: 'Signature', masthead: 'Masthead', written: 'Written', columns: 'Columns', radius: 'Corners', tail: 'Tail' };
 /** The families a class's font list opens on. */
 const FACE_FAMILIES = { document: ['Serif', 'Handwriting', 'Typewriter'], sign: ['Sans', 'Serif', 'Classical'], screen: ['Sans', 'Mono', 'Tech', 'Pixel'] };
 const WAY_SLOT = { printed: 'printed', typed: 'typed', till: 'till', handwritten: 'hand', cursive: 'cursive' };
@@ -779,6 +779,7 @@ const THEMED = new Set(['hud', 'dashboard', 'terminal']);
 const LETTER = 'Dear Tom,\nThe spare key is under the mat, as it always was.\n<signature>Mara</signature>';
 /** What each kind of paper usually says, as its sample. None names a way of writing, which would hide the kind's own font. */
 const PAPERS = {
+    letter: `<letter><date>March 3</date>\n${LETTER}</letter>`,
     note: '<note>Gone to the shop.\nThe key is under the mat.\n<signature>M.</signature></note>',
     postcard: '<postcard>The sea is freezing and the chips are good.\nBack on Sunday.\n<signature>Ann</signature></postcard>',
     diary: '<diary><date>March 3</date>\nFound the key at last. It was under the mat all along.</diary>',
@@ -805,9 +806,9 @@ function sampleTags(row) {
     if (row.way || row.key === 'text') return `<letter${row.way ? ` class="${row.key}"` : ''}><date>March 3</date>\n${LETTER}</letter>`;
     if (Object.hasOwn(PAPERS, row.key)) return PAPERS[row.key];
     return {
-        document: `<document${named}><date>March 3</date>\n${LETTER}</document>`,
-        sign: `<sign${named}>Open daily\nNine till five</sign>`,
-        screen: `<screen${named} title="Status"><hp>40/50</hp><location>Hull</location>\nAll systems nominal.</screen>`,
+        document: `<document${named}><date>March 3</date><room>12</room><ref>0317</ref><keys>2</keys>\n${LETTER}</document>`,
+        sign: `<sign${named}>Open daily\n<weekdays>9 to 5</weekdays><saturday>10 to 4</saturday><sunday>Closed</sunday></sign>`,
+        screen: `<screen${named} title="Status"><hp>40/50</hp><location>Hull</location><crew>12</crew><shift>Night</shift>\nAll systems nominal.</screen>`,
         sms: '<sms from="Ann">See you at eight?</sms>',
         dm: '<dm from="Ann" app="Chatter">See you at eight?</dm>',
         email: '<email from="Ann" subject="Dinner">See you at eight.</email>',
@@ -850,7 +851,7 @@ function probeAll(rows) {
     return found;
 }
 
-/** Each change is drawn at once; the written look is the renderer's, so the chat's tags are drawn again. */
+/** Each change is drawn at once; the written look and the columns are the renderer's, so the chat's tags are drawn again. */
 function redrawChat() {
     const { chat, updateMessageBlock, streamingProcessor } = SillyTavern.getContext();
     if (typeof updateMessageBlock !== 'function') return;
@@ -864,9 +865,13 @@ function redrawChat() {
     }
 }
 
-/** The nearest class above with a value for this property in what is drawn, for "Same as Document". */
+/** The nearest class above with a value for this property in what is drawn, for "Same as Document"; none where the
+ *  class, or one nearer, sets its own, as a receipt does its columns. */
 function inheritedFrom(row, field) {
-    for (let at = ROW[row.parent]; at; at = ROW[at.parent]) if (drawnPicks().defaults?.[at.key]?.[field] !== undefined) return at;
+    for (let at = row; at && !at.sets?.includes(field);) {
+        at = ROW[at.parent];
+        if (at && drawnPicks().defaults?.[at.key]?.[field] !== undefined) return at;
+    }
     return null;
 }
 
@@ -879,7 +884,7 @@ function control(row, use, redraw, drawn, parent) {
     const every = () => everyPicks().defaults?.[key]?.[field];
     const set = (value, again = true) => {
         setPicks(picks => setPick(picks, 'defaults', key, value, field));
-        if (use === 'written') redrawChat();
+        if (use === 'written' || use === 'columns') redrawChat();
         if (again) redraw();
     };
     const reset = el('div', { className: 'menu_button', textContent: 'Reset', title: 'Back to what it inherits' });
@@ -943,6 +948,19 @@ function control(row, use, redraw, drawn, parent) {
             el('option', { value: 'off', textContent: 'A form: fields as labelled rows' }));
         select.value = own() === undefined ? '' : own() ? 'on' : 'off';
         select.addEventListener('change', () => set(select.value ? select.value === 'on' : undefined));
+        return line(select);
+    }
+    if (use === 'columns') {
+        const named = { auto: 'automatic', 1: 'one per line' };
+        const say = value => named[value] ?? String(value);
+        const select = el('select', { className: 'text_pole' },
+            el('option', { value: '', textContent: fromEvery(every() === undefined ? undefined : say(every()),
+                from ? `Same as ${labelOf(from)} (${say(drawnPicks().defaults[from.key].columns)})` : `Default (${say(row.columns)})`) }),
+            el('option', { value: 'auto', textContent: 'Automatic: boxes sized to what they hold' }),
+            el('option', { value: '1', textContent: 'One per line, with no boxes' }),
+            ...[2, 3, 4].map(n => el('option', { value: String(n), textContent: `${n} even columns, fewer where narrow` })));
+        select.value = String(own() ?? '');
+        select.addEventListener('change', () => set(select.value === 'auto' ? 'auto' : Number(select.value) || undefined));
         return line(select);
     }
     // A colour: unset, the picker shows what is drawn.
@@ -1275,7 +1293,7 @@ async function stylesPopup() {
             el('h3', { textContent: labelOf(chosen) }),
             el('small', { className: 'eyemessage-note', textContent: reach(chosen) }),
             sampleNode(chosen, true),
-            ...(chosen.key === 'callout' ? calloutControls(draw, drawn) : chosen.uses.map(use => control(chosen, use, draw, drawn, body))));
+            ...(chosen.key === 'callout' ? calloutControls(draw, drawn) : chosen.uses.filter(use => use !== 'columns' || !isWritten(chosen.key)).map(use => control(chosen, use, draw, drawn, body))));
         // A reset that is gone hands the keyboard to the control beside it.
         if (focused >= 0) { const all = stops(); (all.slice(0, focused + 1).reverse().find(node => !node.hidden && node.offsetParent) ?? all[0])?.focus({ preventScroll: true }); }
     };

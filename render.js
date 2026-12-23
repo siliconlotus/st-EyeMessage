@@ -1,6 +1,6 @@
 // EyeMessage renderer. Pure functions, no SillyTavern imports, so node can test them (see test.mjs).
 import { cssValue, escapeHtml, htmlColours, parseAttrs, inlineMarks, lines, safeAlign, safeColour, exactColour, span, unescapeHtml, withStyle } from './html.js';
-import { structuredBody, builtIns, namedCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead, MAKER, makerOf, titleLine } from './structure.js';
+import { structuredBody, builtIns, namedCss, classNames, BUILT_INS, chatStyleNames, LINES, calloutOf, calloutHead, MAKER, makerOf, titleLine, isColumns, columnsOf } from './structure.js';
 import { cleanName, libraryFace, faceRules } from './fonts.js';
 
 /**
@@ -130,7 +130,8 @@ class Text {
     static maker = null;
     /** Whether it has a page number of its own. */
     static folio = false;
-    /** The columns its short values are set in: 'auto' packs them into boxes side by side, 1 gives each a line. */
+    /** The columns its short values are set in: 'auto' packs them into boxes side by side, 1 gives
+     *  each a line, and 2 to 6 is even columns, at most that many. This is only its default. */
     static columns = 'auto';
     /** Whether it is laid out by what each value is: a price, a total, the message. */
     static parts = false;
@@ -162,7 +163,7 @@ class Surface extends Text {
         const { text: body, foot, marks } = takeFoot(given ? given.body : rawBody, this.folio ? folioOf(a) : '');
         // Drawn as text, a <styles> block would show its CSS; its definitions are read from the message itself.
         const text = body.replace(/<styles>[\s\S]*?<\/styles>/gi, '');
-        const inside = structuredBody(body, { sectionStyle: a['section-style'], columns: this.columns, parts: this.parts }) ?? bodyHtml(text, htmlColours);
+        const inside = structuredBody(body, { sectionStyle: a['section-style'], columns: columnsOf(a) ?? settingOf(this, 'columns'), parts: this.parts }) ?? bodyHtml(text, htmlColours);
         return `\n\n${boxOpen(this, a, w, true)}${top}${w.head}${title}${marks(inside)}${foot}</div>\n\n`;
     }
 }
@@ -270,21 +271,23 @@ export const HTML_ELEMENTS = new Set(`a abbr acronym address applet area article
 
 // A way of writing its class names (MAKER) sets its letterforms. With none named, its class's face is drawn,
 // which for paper is printed. A kind implies none.
-// The reader's Written switch by class word, which comes before the class's own and is inherited as it is.
-let readerWritten = Object.create(null);
-/** Takes the reader's values by class; a class's written, if set, is what it and the classes under it are. */
-export const setWritten = (defaults = {}) => {
-    readerWritten = Object.assign(Object.create(null), Object.fromEntries(Object.entries(defaults ?? {})
-        .filter(([, values]) => typeof values?.written === 'boolean').map(([key, values]) => [key, values.written])));
-};
-/** Whether a class is written: the reader's choice for it or the nearest class above with one, else its own. */
-const writtenOf = (cls) => {
+// The reader's values by class word, as the Styles window sets them. What the drawing itself reads of them, whether a
+// class is written and how many columns it is set in, comes before the class's own and is inherited as it is.
+let readerValues = {};
+/** Takes the reader's values by class; one set for a class is its and the classes' under it. */
+export const setReaderValues = (defaults) => { readerValues = defaults ?? {}; };
+const VALID = { written: value => typeof value === 'boolean', columns: isColumns };
+/** A class's value for a field: the reader's for it or the nearest class above with one, else its own. */
+const settingOf = (cls, field) => {
     for (let at = cls; at; at = parentOf(at)) {
-        if (wordOf(at) in readerWritten) return readerWritten[wordOf(at)];
-        if (Object.hasOwn(at, 'written')) return at.written;
+        const value = Object.hasOwn(readerValues, wordOf(at)) ? readerValues[wordOf(at)]?.[field] : undefined;
+        if (VALID[field](value)) return value;
+        if (Object.hasOwn(at, field)) return at[field];
     }
-    return false;
 };
+const writtenOf = cls => settingOf(cls, 'written');
+/** Whether objects of this kind are written now, by its row's key. */
+export const isWritten = key => writtenOf(KIND[key] ?? OBJECT[key]);
 
 // A saved style is a tag too, drawn as a screen of that style, unless its name is already a word: a tag, a kind,
 // a built-in look, a maker or an HTML element. Such a style still works as a class.
@@ -1424,8 +1427,10 @@ export const STYLE_ROWS = (() => {
             ...(cls === Document ? ['signature'] : []),
             ...(cls === Newspaper ? ['masthead'] : []),
             ...(BUBBLES.has(key) ? ['radius', 'tail'] : []),
-            ...(cls.surface ? ['written'] : [])];
-        rows.push({ key, label: cls.name, depth, tag, words: [key, ...ownWords(cls)], kinds: kindChain(cls), uses, written: cls.written,
+            ...(cls.surface ? ['written', 'columns'] : [])];
+        rows.push({ key, label: cls.name, depth, tag, words: [key, ...ownWords(cls)], kinds: kindChain(cls), uses, written: cls.written, columns: cls.columns,
+            // What it sets itself, which a choice for a class above does not change.
+            sets: ['written', 'columns'].filter(field => cls.surface && Object.hasOwn(cls, field)),
             parent: depth > 1 ? wordOf(parentOf(cls)) : 'text', selector: `.custom-eye-${tag}${kindChain(cls).map(word => `.custom-eye-k-${word}`).join('')}` });
         KIND_CLASSES.filter(kind => parentOf(kind) === cls).forEach(kind => add(kind, depth + 1));
     };
