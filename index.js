@@ -1183,9 +1183,9 @@ const reach = row => row.key === 'text' ? 'The size of every object; each class 
  */
 async function stylesPopup() {
     const { callGenericPopup, POPUP_TYPE, POPUP_RESULT } = SillyTavern.getContext();
-    // What this chat draws, each object by its own class: a memo, not also paper.
+    // What this chat draws, the most recent first, each object by its own class: a memo, not also paper.
     const classes = STYLE_ROWS.filter(row => !row.way && row.key !== 'text');
-    const seen = [...new Set([...document.querySelectorAll('#chat .custom-eye')].filter(node => !node.parentElement.closest('.custom-eye'))
+    const seen = [...new Set([...document.querySelectorAll('#chat .custom-eye')].reverse().filter(node => !node.parentElement.closest('.custom-eye'))
         .map(node => classes.filter(row => node.matches(row.selector)).sort((a, b) => b.depth - a.depth)[0]).filter(Boolean))];
     if (inChat(CALLOUT_ROW)) seen.push(CALLOUT_ROW);
     let chosen = seen[0] ?? ROW.document;
